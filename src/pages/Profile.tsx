@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSfx } from '@/hooks/useSfx';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { Camera as CapCamera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { useTranslation } from 'react-i18next';
@@ -27,8 +27,13 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { User, Settings, BarChart3, LogOut, Camera as CameraIcon, Lock, Save, GraduationCap, Info, FileText, AlertTriangle, Volume2, VolumeX, Shield } from 'lucide-react';
+import { User, Settings, BarChart3, LogOut, Camera as CameraIcon, Lock, Save, GraduationCap, Info, FileText, AlertTriangle, Volume2, VolumeX, Shield, Users } from 'lucide-react';
 import { toast } from 'sonner';
+import { FriendsTab } from '@/components/FriendsTab';
+import { ProfileInventory } from '@/components/inventory/ProfileInventory';
+import { useInventory } from '@/hooks/useInventory';
+import inventoryBagImg from '@/assets/inventory-bag.png';
+import { useFriends } from '@/hooks/useFriends';
 
 const LANGUAGES = [
   { code: 'fr', name: 'Français' },
@@ -49,6 +54,24 @@ const Profile = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const { data: cardStats = { total: 0, common: 0, rare: 0, epic: 0, legendary: 0 } } = useUserCardStats(user?.id);
+  const { totalFriends } = useFriends();
+  const { totalItemCount } = useInventory();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(() => searchParams.get('tab') || 'profile');
+
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab) setActiveTab(tab);
+  }, [searchParams]);
+
+  const handleTabChange = (val: string) => {
+    setActiveTab(val);
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      next.set('tab', val);
+      return next;
+    }, { replace: true });
+  };
   const [profile, setProfile] = useState<ProfileData>({
     username: '',
     avatar_url: null,
@@ -341,11 +364,35 @@ const Profile = () => {
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="profile" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-4">
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+          <TabsList className="grid w-full grid-cols-5 mb-4">
             <TabsTrigger value="profile" className="flex items-center gap-1.5">
               <User className="w-4 h-4" />
               <span className="hidden sm:inline">{t('profile.tabs.profile')}</span>
+            </TabsTrigger>
+            <TabsTrigger 
+              value="inventory" 
+              className="flex flex-col sm:flex-row items-center gap-1 py-2 px-1 relative data-[state=active]:bg-purple-600/25 data-[state=active]:text-purple-300 data-[state=active]:border-purple-500/40"
+            >
+              <img src={inventoryBagImg} alt="Inventaire" className="w-4 h-4 object-contain inline-block" />
+              <span className="text-[11px] sm:text-xs font-semibold">{t('profile.tabs.inventory', 'Inventaire')}</span>
+              {totalItemCount > 0 && (
+                <span className="px-1.5 py-0.5 text-[9px] bg-purple-600 text-white rounded-full font-bold leading-none">
+                  {totalItemCount}
+                </span>
+              )}
+            </TabsTrigger>
+            <TabsTrigger 
+              value="friends" 
+              className="flex flex-col sm:flex-row items-center gap-1 py-2 px-1 relative data-[state=active]:bg-blue-600/25 data-[state=active]:text-blue-300 data-[state=active]:border-blue-500/40"
+            >
+              <Users className="w-4 h-4 text-blue-400" />
+              <span className="text-[11px] sm:text-xs font-semibold">{t('profile.tabs.friends', 'Amis')}</span>
+              {totalFriends > 0 && (
+                <span className="px-1.5 py-0.5 text-[9px] bg-blue-600 text-white rounded-full font-bold leading-none">
+                  {totalFriends}
+                </span>
+              )}
             </TabsTrigger>
             <TabsTrigger value="stats" className="flex items-center gap-1.5">
               <BarChart3 className="w-4 h-4" />
@@ -437,6 +484,16 @@ const Profile = () => {
             </Button>
           </TabsContent>
 
+                    {/* Inventory Tab */}
+          <TabsContent value="inventory" className="space-y-4">
+            <ProfileInventory />
+          </TabsContent>
+
+          {/* Friends Tab */}
+          <TabsContent value="friends" className="space-y-4">
+            <FriendsTab />
+          </TabsContent>
+
           {/* Stats Tab */}
           <TabsContent value="stats" className="space-y-4">
             <Card>
@@ -500,7 +557,7 @@ const Profile = () => {
 
                 {/* SFX */}
                 <div className="space-y-3">
-                  <Label>Effets sonores (SFX)</Label>
+                  <Label>{t('settings.sfx', 'Effets sonores (SFX)')}</Label>
                   <div className="flex items-center justify-between p-3 rounded-lg bg-muted/40 border border-border/50">
                     <div className="flex items-center gap-3">
                       {sfxMuted
@@ -508,8 +565,8 @@ const Profile = () => {
                         : <Volume2 className="w-5 h-5 text-primary" />
                       }
                       <div>
-                        <p className="text-sm font-medium">{sfxMuted ? 'Sons désactivés' : 'Sons activés'}</p>
-                        <p className="text-xs text-muted-foreground">Effets sonores en jeu</p>
+                        <p className="text-sm font-medium">{sfxMuted ? t('settings.sfxDisabled', 'Sons désactivés') : t('settings.sfxEnabled', 'Sons activés')}</p>
+                        <p className="text-xs text-muted-foreground">{t('settings.sfxInGame', 'Effets sonores en jeu')}</p>
                       </div>
                     </div>
                     <button
@@ -564,13 +621,13 @@ const Profile = () => {
 
                 {(isAdmin || isModerator) && (
                   <div className="space-y-2">
-                    <Label>Onglet Modérateur / Admin</Label>
+                    <Label>{t('settings.adminTab', 'Onglet Modérateur / Admin')}</Label>
                     <div className="flex items-center justify-between p-3 rounded-lg bg-muted/40 border border-border/50">
                       <div className="flex items-center gap-3">
                         <Shield className="w-5 h-5 text-primary" />
                         <div>
-                          <p className="text-sm font-medium">{hideAdmin ? 'Onglet masqué' : 'Onglet visible'}</p>
-                          <p className="text-xs text-muted-foreground">Afficher ou masquer l'onglet modérateur dans la barre de navigation</p>
+                          <p className="text-sm font-medium">{hideAdmin ? t('settings.adminTabHidden', 'Onglet masqué') : t('settings.adminTabVisible', 'Onglet visible')}</p>
+                          <p className="text-xs text-muted-foreground">{t('settings.adminTabDesc', "Afficher ou masquer l'onglet modérateur dans la barre de navigation")}</p>
                         </div>
                       </div>
                       <button

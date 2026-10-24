@@ -7,12 +7,13 @@ import { RarityTabs } from '@/components/RarityTabs';
 import { GameCard, Rarity } from '@/types/card';
 import { BookOpen, Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useAllCards, useUserCards, useClaimMilestone } from '@/hooks/useCards';
+import { compareObtainedAtDesc, useAllCards, useUserCards, useClaimMilestone } from '@/hooks/useCards';
 import { useBoosters, useBoosterCards } from '@/hooks/useBoosters';
 import { useNewCardIndicator } from '@/hooks/useNewCardIndicator';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { PackRevealFlow } from '@/components/shop/PackRevealFlow';
+import { TradeOverviewDialog } from '@/components/shop/TradeOverviewDialog';
 
 const CardDetailDialog = lazy(() => import('@/components/CardDetailDialog').then(m => ({ default: m.CardDetailDialog })));
 
@@ -47,7 +48,13 @@ const Collection = () => {
   }, [rawCards, boosterCards, boosters, activeBooster]);
   const userCards = useMemo(() => {
     const ids = new Set(allCards.map(c => c.id));
-    return rawUserCards.filter((c: any) => ids.has(c.id));
+    return rawUserCards
+      .filter((c: any) => ids.has(c.id))
+      .sort((a: any, b: any) => {
+        const byDate = compareObtainedAtDesc(a.obtained_at, b.obtained_at);
+        if (byDate !== 0) return byDate;
+        return a.id.localeCompare(b.id);
+      });
   }, [rawUserCards, allCards]);
   const { newCardIds, markAsSeen } = useNewCardIndicator();
   const claimMilestone = useClaimMilestone();
@@ -96,12 +103,9 @@ const Collection = () => {
 
   // Collected cards in the same order as the book — used for card-by-card navigation in the detail view
   const navigableCards = useMemo(() => {
-    const collected = allCards.filter(c => collectedCardIds.has(c.id));
-    if (activeRarity !== 'all') return collected.filter(c => c.rarity === activeRarity);
-    return collected.sort((a, b) =>
-      (obtainedAtMap.get(b.id) || '').localeCompare(obtainedAtMap.get(a.id) || '')
-    );
-  }, [allCards, activeRarity, collectedCardIds, obtainedAtMap]);
+    if (activeRarity === 'all') return userCards;
+    return userCards.filter(c => c.rarity === activeRarity);
+  }, [userCards, activeRarity]);
   
   const totalCardsCollected = useMemo(() => userCards.reduce((sum, card) => sum + card.count, 0), [userCards]);
   
@@ -264,6 +268,7 @@ const Collection = () => {
         ) : (
           <CollectionBook 
             allCards={allCards}
+            userCards={userCards}
             collectedCardIds={collectedCardIds}
             cardCountMap={cardCountMap}
             obtainedAtMap={obtainedAtMap}

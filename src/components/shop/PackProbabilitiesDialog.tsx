@@ -29,11 +29,11 @@ export const PackProbabilitiesDialog = () => {
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Probabilités par paquet</DialogTitle>
+          <DialogTitle>{t('shop.probabilitiesTitle', 'Probabilités par paquet')}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <p className="text-sm text-muted-foreground">
-            Conformément aux directives de l'App Store, voici les chances exactes d'obtenir chaque rareté de carte par type de pack.
+            {t('shop.probabilitiesDesc', "Conformément aux directives de l'App Store, voici les chances exactes d'obtenir chaque rareté de carte par type de pack.")}
           </p>
           
           {isLoading ? (

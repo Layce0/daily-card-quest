@@ -42,10 +42,10 @@ Deno.serve(async (req) => {
     const userId = user.id;
     const adminClient = createClient(supabaseUrl, supabaseServiceKey);
 
-    // 1. Determine today's card (same seeded logic as client)
+    // 1. Determine today's card (1h slot logic)
     const now = new Date();
     const today = now.toISOString().split("T")[0];
-    const period = now.getUTCHours() < 12 ? 0 : 1;
+    const period = now.getUTCHours(); // 0-23 for hourly slots
 
     const { data: cards, error: cardsError } = await adminClient
       .from("cards")
@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Seeded random — must match client logic exactly
+    // Seeded random — 1h slot per user
     const seed = `${today}-${period}-${userId}`;
     let hash = 0;
     for (let i = 0; i < seed.length; i++) {
@@ -75,14 +75,13 @@ Deno.serve(async (req) => {
     const index = Math.abs(hash) % cards.length;
     const todayCard = cards[index];
 
-    const twelveHoursAgo = new Date(now.getTime() - 12 * 60 * 60 * 1000);
+    const oneHourAgo = new Date(now.getTime() - 1 * 60 * 60 * 1000);
 
     // 2. Atomically claim the cooldown slot in the database.
-    //    This avoids stale REST schema-cache issues when reading/updating new profile columns.
     const { data: claimed, error: claimError } = await adminClient.rpc("claim_daily_card_cooldown", {
       _user_id: userId,
       _claimed_at: now.toISOString(),
-      _cooldown_cutoff: twelveHoursAgo.toISOString(),
+      _cooldown_cutoff: oneHourAgo.toISOString(),
     });
 
     if (claimError) throw claimError;

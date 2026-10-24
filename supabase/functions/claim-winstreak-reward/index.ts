@@ -109,11 +109,9 @@ Deno.serve(async (req) => {
     // Process reward ÔÇö same logic as redeem-code
     let boostExpiresAt: string | null = null
     if (rewardType === 'boost_luck' || rewardType === 'boost_pack') {
-      const durationHours = config.duration_hours || 1
-      boostExpiresAt = new Date(Date.now() + durationHours * 3600000).toISOString()
+      boostExpiresAt = null
       rewardDetails.config = config
-      rewardDetails.boost_expires_at = boostExpiresAt
-      rewardDetails.message = 'Boost activ├® !'
+      rewardDetails.message = 'Potion reçue !'
     } else if (rewardType === 'card') {
       const cardId = config.card_id
       if (cardId) {

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,6 +23,31 @@ export const ModeratorTools = () => {
   const run = async (action: ActionKey, extra: Record<string, unknown> = {}) => {
     setLoadingKey(action);
     try {
+      if (action === 'skip_my_daily_timer') {
+        // Handle skip daily timer 100% locally for instantaneous testing
+        const authResult = await supabase.auth.getUser();
+        const userId = authResult.data.user?.id;
+        if (userId) {
+          // Clear local storage and set profile database time to 2 hours ago so stock is 2/2
+          localStorage.removeItem(`flipz_last_daily_card_${userId}`);
+          sessionStorage.removeItem(`flipz_last_drawn_daily_${userId}`);
+          const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+          
+          await supabase
+            .from('profiles')
+            .update({ last_daily_card_at: twoHoursAgo })
+            .eq('id', userId);
+
+          toast.success("Timer réinitialisé ! Votre stock est maintenant à 2/2.");
+          
+          window.dispatchEvent(new CustomEvent('flipz_daily_timer_reset'));
+          window.dispatchEvent(new CustomEvent('flipz_cards_updated'));
+          queryClient.invalidateQueries({ queryKey: ['last-daily-card-at'] });
+          queryClient.invalidateQueries({ queryKey: ['today-card'] });
+          return;
+        }
+      }
+
       const { data, error } = await invokeEdgeFunction('manage-user-account', {
         body: { action, ...extra },
       });

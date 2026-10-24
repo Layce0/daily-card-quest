@@ -788,3 +788,56 @@
     backface-visibility: hidden;
   }
 }
+
+/* Hide scrollbars utility */
+.no-scrollbar::-webkit-scrollbar {
+  display: none !important;
+}
+.no-scrollbar {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+
+/* ── ULTRA LUXURY TRADING UI ENHANCEMENTS ── */
+@layer utilities {
+  .trade-modal-glow {
+    box-shadow: 0 30px 100px -10px rgba(0, 0, 0, 0.95),
+                0 0 50px -5px rgba(168, 85, 247, 0.25),
+                0 0 80px -10px rgba(234, 179, 8, 0.15),
+                inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  }
+
+  .gold-sheen-button {
+    background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 35%, #d97706 70%, #b45309 100%);
+    box-shadow: 0 4px 20px rgba(245, 158, 11, 0.45),
+                0 0 30px rgba(251, 191, 36, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
+
+  .gold-sheen-button:hover {
+    background: linear-gradient(135deg, #fbbf24 0%, #fde047 35%, #f59e0b 70%, #d97706 100%);
+    box-shadow: 0 6px 28px rgba(245, 158, 11, 0.6),
+                0 0 45px rgba(251, 191, 36, 0.35),
+                inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+
+  .holo-card-reflection {
+    background: linear-gradient(
+      115deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.03) 30%,
+      rgba(255, 255, 255, 0.18) 45%,
+      rgba(255, 255, 255, 0.3) 50%,
+      rgba(255, 255, 255, 0.18) 55%,
+      rgba(255, 255, 255, 0.03) 70%,
+      transparent 100%
+    );
+  }
+
+  .cyber-grid-pattern {
+    background-size: 20px 20px;
+    background-image: 
+      linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  }
+}

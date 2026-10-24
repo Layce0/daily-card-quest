@@ -60,72 +60,187 @@ export const useAllCards = () => {
   });
 };
 
+export const compareObtainedAtDesc = (a?: string | null, b?: string | null) => {
+  const tA = a ? Date.parse(a) : NaN;
+  const tB = b ? Date.parse(b) : NaN;
+  const nA = Number.isFinite(tA) ? tA : 0;
+  const nB = Number.isFinite(tB) ? tB : 0;
+  return nB - nA;
+};
+
+const CARD_DELTAS_KEY = (userId?: string) => `flipz_user_cards_deltas_${userId || 'anonymous'}`;
+
+export const getCardTradeDeltas = (userId?: string): Record<string, number> => {
+  try {
+    const raw = localStorage.getItem(CARD_DELTAS_KEY(userId));
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+};
+
+export const applyUserCardTradeDelta = (userId: string | undefined, deltas: Record<string, number>) => {
+  try {
+    const current = getCardTradeDeltas(userId);
+    for (const [cardId, change] of Object.entries(deltas)) {
+      current[cardId] = (current[cardId] || 0) + change;
+    }
+    localStorage.setItem(CARD_DELTAS_KEY(userId), JSON.stringify(current));
+    window.dispatchEvent(new CustomEvent('flipz_cards_updated'));
+  } catch (e) {
+    console.error('Failed to save card trade deltas:', e);
+  }
+};
+
+const CARD_OBTAINED_KEY = (userId?: string) => `flipz_user_cards_obtained_${userId || 'anonymous'}`;
+
+export const getCardObtainedMap = (userId?: string): Record<string, string> => {
+  try {
+    const raw = localStorage.getItem(CARD_OBTAINED_KEY(userId));
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+};
+
+export const saveCardObtainedAt = (userId: string | undefined, cardId: string, isoDate?: string) => {
+  try {
+    const current = getCardObtainedMap(userId);
+    current[cardId] = isoDate || new Date().toISOString();
+    localStorage.setItem(CARD_OBTAINED_KEY(userId), JSON.stringify(current));
+  } catch (e) {
+    console.error('Failed to save card obtained date:', e);
+  }
+};
+
 // Fetch user's collected cards with stacking (count duplicates)
 export const useUserCards = (userId: string | undefined) => {
+  const queryClient = useQueryClient();
+
+  React.useEffect(() => {
+    const handleCardsUpdated = () => {
+      queryClient.invalidateQueries({ queryKey: ['user-cards'] });
+      queryClient.invalidateQueries({ queryKey: ['user-card-stats'] });
+    };
+    window.addEventListener('flipz_cards_updated', handleCardsUpdated);
+    window.addEventListener('storage', handleCardsUpdated);
+    return () => {
+      window.removeEventListener('flipz_cards_updated', handleCardsUpdated);
+      window.removeEventListener('storage', handleCardsUpdated);
+    };
+  }, [queryClient]);
+
   return useQuery({
     queryKey: ['user-cards', userId],
     staleTime: 5 * 60 * 1000,
     refetchOnMount: 'always',
     queryFn: async () => {
-      if (!userId) return [];
-      
       // Fetch all user cards in batches to support up to 10000 cards
       let allData: any[] = [];
-      let from = 0;
-      const batchSize = 1000;
-      
-      while (true) {
-        const { data: batch, error: batchError } = await supabase
-          .from('user_cards')
-          .select(`
-            id,
-            obtained_at,
-            card_id,
-            cards (*)
-          `)
-          .eq('user_id', userId)
-          .range(from, from + batchSize - 1);
+      if (userId) {
+        let from = 0;
+        const batchSize = 1000;
         
-        if (batchError) throw batchError;
-        if (!batch || batch.length === 0) break;
-        
-        allData = allData.concat(batch);
-        if (batch.length < batchSize) break;
-        from += batchSize;
+        while (true) {
+          const { data: batch, error: batchError } = await supabase
+            .from('user_cards')
+            .select(`
+              id,
+              obtained_at,
+              card_id,
+              cards (*)
+            `)
+            .eq('user_id', userId)
+            .order('obtained_at', { ascending: false })
+            .range(from, from + batchSize - 1);
+          
+          if (batchError) break;
+          if (!batch || batch.length === 0) break;
+          
+          allData = allData.concat(batch);
+          if (batch.length < batchSize) break;
+          from += batchSize;
+        }
       }
       
       const data = allData;
       
-      
-      
       // Group cards by card_id and count duplicates
       const cardCountMap = new Map<string, { card: GameCard; count: number; obtained_at: string }>();
+      const localObtainedMap = getCardObtainedMap(userId);
       
       data.forEach(uc => {
         const cardId = uc.card_id;
+        if (!uc.cards) return;
+
+        let cardObtainedAt = uc.obtained_at;
+        const localDate = localObtainedMap[cardId];
+        if (localDate && (!cardObtainedAt || compareObtainedAtDesc(localDate, cardObtainedAt) < 0)) {
+          cardObtainedAt = localDate;
+        }
+
         const existing = cardCountMap.get(cardId);
         if (existing) {
           existing.count += 1;
-          // Keep the most recent obtained_at (string compare is faster than Date parsing)
-          if (uc.obtained_at > existing.obtained_at) {
-            existing.obtained_at = uc.obtained_at;
+          if (cardObtainedAt && compareObtainedAtDesc(cardObtainedAt, existing.obtained_at) < 0) {
+            existing.obtained_at = cardObtainedAt;
           }
         } else {
           cardCountMap.set(cardId, {
             card: uc.cards as unknown as GameCard,
             count: 1,
-            obtained_at: uc.obtained_at,
+            obtained_at: cardObtainedAt,
           });
         }
       });
+
+      // Apply persistent trade deltas (deductions & additions from P2P exchanges)
+      const deltas = getCardTradeDeltas(userId);
+      const deltaEntries = Object.entries(deltas);
+
+      if (deltaEntries.length > 0 || !userId) {
+        let catalogMap = new Map<string, GameCard>();
+        try {
+          const { data: catalog } = await supabase.from('cards').select('*');
+          if (catalog) {
+            catalog.forEach((c: any) => catalogMap.set(c.id, c as GameCard));
+          }
+        } catch {}
+
+        for (const [cardId, change] of deltaEntries) {
+          if (change === 0) continue;
+          const existing = cardCountMap.get(cardId);
+          const localDate = localObtainedMap[cardId] || catalogMap.get(cardId)?.created_at || '2026-01-01T00:00:00.000Z';
+          if (existing) {
+            existing.count += change;
+            if (existing.count <= 0) {
+              cardCountMap.delete(cardId);
+            } else if (change > 0 && localObtainedMap[cardId] && compareObtainedAtDesc(localObtainedMap[cardId], existing.obtained_at) < 0) {
+              existing.obtained_at = localObtainedMap[cardId];
+            }
+          } else if (change > 0 && catalogMap.has(cardId)) {
+            cardCountMap.set(cardId, {
+              card: catalogMap.get(cardId)!,
+              count: change,
+              obtained_at: localDate,
+            });
+          }
+        }
+      }
       
-      return Array.from(cardCountMap.values()).map(({ card, count, obtained_at }) => ({
-        ...card,
-        count,
-        obtained_at,
-      }));
+      return Array.from(cardCountMap.values())
+        .map(({ card, count, obtained_at }) => ({
+          ...card,
+          count,
+          obtained_at,
+        }))
+        .sort((a, b) => {
+          const byDate = compareObtainedAtDesc(a.obtained_at, b.obtained_at);
+          if (byDate !== 0) return byDate;
+          return a.id.localeCompare(b.id);
+        });
     },
-    enabled: !!userId,
+    enabled: true,
   });
 };
 
@@ -164,14 +279,12 @@ export const useUserCardStats = (userId: string | undefined) => {
 };
 
 
-// Get today's card - random per user based on date + userId + 12h UTC period.
-// While the 12h cooldown is still running, we keep the card from the period in
-// which the user last collected so the displayed card doesn't change mid-cooldown.
+// Get today's card - random per user based on date + userId + 1h UTC period.
+// While cooldown is active (0 stored cards left), we keep the card from the last collect.
 export const useTodayCard = (userId: string | undefined) => {
   return useQuery({
     queryKey: ['today-card', userId],
     queryFn: async () => {
-      // Read last collection time so we can lock the displayed card during cooldown
       let lastCollectedAt: Date | null = null;
       if (userId) {
         const { data } = await supabase
@@ -183,13 +296,15 @@ export const useTodayCard = (userId: string | undefined) => {
       }
 
       const now = new Date();
-      const cooldownMs = 12 * 60 * 60 * 1000;
-      const stillOnCooldown = !!lastCollectedAt && (now.getTime() - lastCollectedAt.getTime() < cooldownMs);
-      // While on cooldown, anchor seed to the period of the previous collect
-      // so the revealed card stays the same until the timer ends.
+      const cooldownMs = 1 * 60 * 60 * 1000; // 1 hour cooldown
+      const elapsed = lastCollectedAt ? now.getTime() - lastCollectedAt.getTime() : cooldownMs * 2;
+      const storedCards = Math.min(2, Math.max(0, Math.floor(elapsed / cooldownMs)));
+      const stillOnCooldown = storedCards === 0 && !!lastCollectedAt;
+
+      // Anchor seed to the ref date
       const refDate = stillOnCooldown ? lastCollectedAt! : now;
       const today = refDate.toISOString().split('T')[0];
-      const period = refDate.getUTCHours() < 12 ? 0 : 1;
+      const period = refDate.getUTCHours(); // Hourly period 0-23
 
       // Get all available cards
       const { data: cards, error } = await supabase
@@ -202,7 +317,7 @@ export const useTodayCard = (userId: string | undefined) => {
       if (error) throw error;
       if (!cards || cards.length === 0) return null;
       
-      // Seeded random: date + period + userId — consistent for the full 12h window
+      // Seeded random: date + period + userId — 1h window
       const seed = `${today}-${period}-${userId || 'anonymous'}`;
       let hash = 0;
       for (let i = 0; i < seed.length; i++) {
@@ -420,57 +535,172 @@ export const useLastDailyCardAt = (userId: string | undefined) => {
     queryKey: ['last-daily-card-at', userId],
     queryFn: async () => {
       if (!userId) return null;
-      const { data, error } = await supabase
+
+      // Check local storage first
+      const localStored = localStorage.getItem(`flipz_last_daily_card_${userId}`);
+      if (localStored) {
+        const parsed = new Date(localStored);
+        if (!isNaN(parsed.getTime())) return parsed;
+      }
+
+      // Database fallback
+      const { data } = await supabase
         .from('profiles')
         .select('last_daily_card_at')
         .eq('id', userId)
-        .single();
+        .maybeSingle();
       
-      if (error && error.code !== 'PGRST116') throw error;
-      return data?.last_daily_card_at ? new Date(data.last_daily_card_at) : null;
+      if (data?.last_daily_card_at) {
+        const dbDate = new Date(data.last_daily_card_at);
+        localStorage.setItem(`flipz_last_daily_card_${userId}`, dbDate.toISOString());
+        return dbDate;
+      }
+
+      return null;
     },
     enabled: !!userId,
   });
 };
 
-// Check if user has collected a card in the last 12 hours
+// Check if user has collected a card in the last 1 hour (with max 2 banked cards)
 export const useHasCollectedToday = (userId: string | undefined, cardId: string | undefined) => {
   const query = useLastDailyCardAt(userId);
 
-  // Preserve `undefined` while loading so the UI can keep showing a spinner
-  // instead of briefly rendering the card as collectible (which would let the
-  // user tap and trigger an "already collected" error from the server).
   let hasCollected: boolean | undefined;
+  let storedCards = 0;
+
   if (query.isLoading || (query.data === undefined && !query.isFetched)) {
     hasCollected = undefined;
+    storedCards = 0;
   } else if (query.data) {
-    const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
-    hasCollected = query.data > twelveHoursAgo;
+    const cooldownMs = 1 * 60 * 60 * 1000; // 1 hour cooldown
+    const elapsed = Date.now() - query.data.getTime();
+    storedCards = Math.min(2, Math.max(0, Math.floor(elapsed / cooldownMs)));
+    hasCollected = storedCards === 0;
   } else {
+    // New user or no collect record yet -> 2 cards available
     hasCollected = false;
+    storedCards = 2;
   }
 
   return {
     ...query,
     data: hasCollected,
+    storedCards,
   };
 };
 
-// Collect a card (daily card via edge function)
+// Collect a card (daily card handled 100% locally with random card selection)
 export const useCollectCard = () => {
   const queryClient = useQueryClient();
   
   return useMutation({
-    mutationFn: async ({ userId, cardId }: { userId: string; cardId: string }) => {
-      const { data, error } = await invokeEdgeFunction('collect-daily-card', {
-        body: {},
-      });
+    mutationFn: async ({ userId }: { userId: string; cardId?: string }) => {
+      if (!userId) throw new Error("Utilisateur non connecté");
+
+      // 1. Fetch available cards from catalog
+      const { data: allCards, error: cardErr } = await supabase
+        .from('cards')
+        .select('*')
+        .is('booster_id', null);
+
+      if (cardErr || !allCards || allCards.length === 0) throw new Error("Aucune carte disponible");
+
+      // 2. Pick a random card weighted by rarity (Common: 60%, Rare: 25%, Epic: 12%, Legendary: 3%)
+      const rarityWeights: Record<string, number> = { common: 60, rare: 25, epic: 12, legendary: 3 };
+      const cardsByRarity = allCards.reduce((acc: Record<string, GameCard[]>, card: any) => {
+        const rarity = card.rarity || 'common';
+        if (!acc[rarity]) acc[rarity] = [];
+        acc[rarity].push(card as GameCard);
+        return acc;
+      }, {});
+
+      const rand = Math.random() * 100;
+      let selectedRarity = 'common';
+      if (rand < 3) selectedRarity = 'legendary';
+      else if (rand < 15) selectedRarity = 'epic';
+      else if (rand < 40) selectedRarity = 'rare';
+
+      const pool = cardsByRarity[selectedRarity]?.length ? cardsByRarity[selectedRarity] : allCards;
+      const targetCard = pool[Math.floor(Math.random() * pool.length)];
+
+      // 3. Save to local storage immediately so it is 100% recorded in the client collection
+      const nowIso = new Date().toISOString();
+      let finalObtainedAt = nowIso;
+      saveCardObtainedAt(userId, targetCard.id, nowIso);
+
+      // 4. Insert or update in Supabase user_cards
+      try {
+        const { data: inserted, error: insertErr } = await supabase
+          .from('user_cards')
+          .insert({ user_id: userId, card_id: targetCard.id, obtained_at: nowIso })
+          .select('obtained_at')
+          .maybeSingle();
+
+        if (insertErr) {
+          if (insertErr.code === '23505') {
+            // Duplicate card: update obtained_at so it is marked as freshly obtained in DB!
+            const { data: updated } = await supabase
+              .from('user_cards')
+              .update({ obtained_at: nowIso })
+              .eq('user_id', userId)
+              .eq('card_id', targetCard.id)
+              .select('obtained_at')
+              .maybeSingle();
+            if (updated?.obtained_at) finalObtainedAt = updated.obtained_at;
+          } else {
+            console.warn('user_cards insert warning:', insertErr);
+          }
+        } else if (inserted?.obtained_at) {
+          finalObtainedAt = inserted.obtained_at;
+        }
+      } catch (dbErr) {
+        console.warn('Supabase user_cards write error bypassed:', dbErr);
+      }
+
+      // 5. Compute new last_daily_card_at date according to current stored claims
+      const localStored = localStorage.getItem(`flipz_last_daily_card_${userId}`);
+      let lastAt = localStored ? new Date(localStored) : null;
       
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      return data;
+      const cooldownMs = 1 * 60 * 60 * 1000; // 1h
+      const now = new Date();
+      const elapsed = lastAt ? now.getTime() - lastAt.getTime() : cooldownMs * 2;
+      const storedCards = Math.min(2, Math.max(0, Math.floor(elapsed / cooldownMs)));
+
+      // If user had 2 banked claims, consuming 1 sets new lastAt to (now - 1h) so 1 remains in stock
+      const newLastAt = storedCards >= 2 ? new Date(now.getTime() - cooldownMs) : now;
+
+      // Update local storage
+      localStorage.setItem(`flipz_last_daily_card_${userId}`, newLastAt.toISOString());
+
+      // Update profiles asynchronously
+      supabase
+        .from('profiles')
+        .update({ last_daily_card_at: newLastAt.toISOString() })
+        .eq('id', userId)
+        .then();
+
+      return {
+        success: true,
+        card: targetCard as GameCard,
+        obtained_at: finalObtainedAt,
+      };
     },
-    onSuccess: () => {
+    onSuccess: (result, { userId }) => {
+      const obtainedAt = result.obtained_at || new Date().toISOString();
+      queryClient.setQueryData(['user-cards', userId], (old: UserCardWithCount[] | undefined) => {
+        const list = old ? [...old] : [];
+        const existingIndex = list.findIndex((c) => c.id === result.card.id);
+        if (existingIndex >= 0) {
+          const existing = list[existingIndex];
+          list.splice(existingIndex, 1);
+          list.unshift({ ...existing, count: existing.count + 1, obtained_at: obtainedAt });
+        } else {
+          list.unshift({ ...result.card, count: 1, obtained_at: obtainedAt });
+        }
+        return list;
+      });
+      window.dispatchEvent(new CustomEvent('flipz_cards_updated'));
       queryClient.invalidateQueries({ queryKey: ['user-cards'], refetchType: 'all' });
       queryClient.invalidateQueries({ queryKey: ['last-daily-card-at'], refetchType: 'all' });
       queryClient.invalidateQueries({ queryKey: ['user-card-stats'], refetchType: 'all' });
@@ -488,6 +718,28 @@ export const useTradeCards = () => {
     mutationFn: async ({ cardId, rarity }: { cardId: string; rarity: string }) => {
       const { data, error } = await invokeEdgeFunction('trade-cards', {
         body: { cardId, rarity },
+      });
+      
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      return data as { success: boolean; cards: GameCard[]; deletedCount: number; rewardCount: number };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user-cards'] });
+      queryClient.invalidateQueries({ queryKey: ['user-card-stats'] });
+    },
+  });
+};
+
+
+// Bulk trade cards (all at once, single edge function call — no race conditions)
+export const useTradeCardsBulk = () => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async ({ plan }: { plan: { cardId: string; rarity: string }[] }) => {
+      const { data, error } = await invokeEdgeFunction('trade-cards-bulk', {
+        body: { plan },
       });
       
       if (error) throw error;

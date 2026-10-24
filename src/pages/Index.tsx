@@ -7,9 +7,11 @@ import { MysteryCard } from '@/components/MysteryCard';
 import { Navigation } from '@/components/Navigation';
 
 import { WinstreakBadge } from '@/components/WinstreakBadge';
-import { Clock, Loader2 } from 'lucide-react';
+import { Clock, Loader2, Sparkles, Layers } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
-import { useTodayCard, useHasCollectedToday, useCollectCard, useUserCards, useAllCards, isCardNew, useLastDailyCardAt } from '@/hooks/useCards';
+import { useHasCollectedToday, useCollectCard, useUserCards, useAllCards, isCardNew, useLastDailyCardAt } from '@/hooks/useCards';
+import { GameCard } from '@/types/card';
 import { useUserStreak, useUpdateStreak } from '@/hooks/useWinstreak';
 import { useNotifications } from '@/hooks/useNotifications';
 import { toast } from 'sonner';
@@ -17,11 +19,37 @@ import { StreakLostDialog } from '@/components/StreakLostDialog';
 import { useSfx } from '@/hooks/useSfx';
 const flipzLogo = '/flipz-logo-new.png';
 
+const MYSTERY_PLACEHOLDER: GameCard = {
+  id: 'mystery-pending',
+  title: '',
+  description: '',
+  image_url: '',
+  rarity: 'common',
+  release_date: '',
+  created_at: '',
+};
+
+const lastDrawnKey = (userId: string) => `flipz_last_drawn_daily_${userId}`;
+
+const readLastDrawn = (userId?: string): GameCard | null => {
+  if (!userId) return null;
+  try {
+    const raw = sessionStorage.getItem(lastDrawnKey(userId));
+    return raw ? (JSON.parse(raw) as GameCard) : null;
+  } catch {
+    return null;
+  }
+};
+
 // Isolated timer component to avoid re-rendering the entire page every second
-const CountdownTimer = ({ lastCollectedAt, timerHours = 12 }: { lastCollectedAt: Date | null | undefined, timerHours?: number }) => {
+const CountdownTimer = ({ lastCollectedAt, timerHours = 1, storedCards = 0 }: { lastCollectedAt: Date | null | undefined, timerHours?: number, storedCards?: number }) => {
   const { t } = useTranslation();
   const timerRef = useRef<HTMLSpanElement>(null);
-  const [isAvailable, setIsAvailable] = useState(false);
+  const [isAvailable, setIsAvailable] = useState(storedCards > 0);
+
+  useEffect(() => {
+    setIsAvailable(storedCards > 0);
+  }, [storedCards]);
 
   useEffect(() => {
     const updateTimer = () => {
@@ -54,17 +82,22 @@ const CountdownTimer = ({ lastCollectedAt, timerHours = 12 }: { lastCollectedAt:
     updateTimer();
     const interval = setInterval(updateTimer, 1000);
     return () => clearInterval(interval);
-  }, [lastCollectedAt]);
+  }, [lastCollectedAt, timerHours]);
 
   return (
-    <div data-tour="timer" className="relative flex items-center gap-2 bg-card/80 px-5 py-2.5 rounded-full mb-4 mt-[-0.5rem] timer-glow-border">
-      <Clock className="w-4 h-4 text-primary" />
-      <span className="text-sm text-muted-foreground">{t('home.nextCard')}</span>
-      {isAvailable ? (
-        <span className="font-semibold text-green-400">Carte disponible !</span>
-      ) : (
-        <span ref={timerRef} className="font-mono text-primary font-semibold">00:00:00</span>
-      )}
+    <div data-tour="timer" className="relative flex flex-col items-center gap-1 mb-4 mt-[-0.5rem]">
+      <div className="flex items-center gap-2 bg-card/80 px-5 py-2.5 rounded-full timer-glow-border">
+        <Clock className="w-4 h-4 text-primary" />
+        <span className="text-sm text-muted-foreground">{t('home.nextCard')}</span>
+        {isAvailable ? (
+          <span className="font-semibold text-green-400">{t('home.cardAvailable')}</span>
+        ) : (
+          <span ref={timerRef} className="font-mono text-primary font-semibold">00:00:00</span>
+        )}
+      </div>
+      <span className="text-[11px] text-amber-300/90 font-medium bg-amber-500/10 px-3 py-0.5 rounded-full border border-amber-500/20">
+        {t('home.storedStock', { current: storedCards, max: 2 })}
+      </span>
     </div>
   );
 };
@@ -74,6 +107,9 @@ const Index = () => {
   const [catData, setCatData] = useState<any>(null);
   const [catRunData, setCatRunData] = useState<any>(null);
   const [lostStreak, setLostStreak] = useState<number | null>(null);
+  const [revealedCard, setRevealedCard] = useState<GameCard | null>(null);
+  const [cardNonce, setCardNonce] = useState(0);
+  const drawingRef = useRef(false);
   const { user, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -91,19 +127,31 @@ const Index = () => {
     }
   }, [user, authLoading, navigate]);
   
-  const { data: todayCard, isLoading: cardLoading } = useTodayCard(user?.id);
-  const { data: hasCollected, isLoading: collectedLoading } = useHasCollectedToday(user?.id, todayCard?.id);
+  const { data: hasCollected, storedCards = 0, isLoading: collectedLoading } = useHasCollectedToday(user?.id, undefined);
   const { data: lastCollectedAt } = useLastDailyCardAt(user?.id);
   const { data: userCards = [] } = useUserCards(user?.id);
   const collectCard = useCollectCard();
   const { data: streakData } = useUserStreak(user?.id);
   const updateStreak = useUpdateStreak();
-  const streakUpdatedRef = useRef(false);
 
   const hasUpdatedStreakToday = streakData?.last_streak_date === new Date().toISOString().split('T')[0];
   useNotifications(hasCollected, hasUpdatedStreakToday);
 
-  // Prefetch collection data in background so it's ready when user navigates
+  // Si des tirages sont disponibles et qu'aucun tirage n'a Ã©tÃ© fait dans cette session,
+  // la carte mystÃ¨re doit Ãªtre de dos prÃªte Ã  Ãªtre rÃ©vÃ©lÃ©e (aucune ancienne carte ne doit persister)
+  const shownCard = revealedCard ?? (storedCards === 0 ? readLastDrawn(user?.id) : null);
+  const displayedCard = shownCard || MYSTERY_PLACEHOLDER;
+  const isRevealed = !!shownCard;
+
+  useEffect(() => {
+    const resetDailyCard = () => {
+      setRevealedCard(null);
+      setCardNonce((n) => n + 1);
+      if (user?.id) sessionStorage.removeItem(lastDrawnKey(user.id));
+    };
+    window.addEventListener('flipz_daily_timer_reset', resetDailyCard);
+    return () => window.removeEventListener('flipz_daily_timer_reset', resetDailyCard);
+  }, [user?.id]);
   useAllCards();
 
   const handleReveal = useCallback(async () => {
@@ -111,13 +159,24 @@ const Index = () => {
       navigate('/auth');
       return;
     }
+    if (drawingRef.current) return;
 
-    if (!todayCard) return;
-    
+    const cooldownMs = 60 * 60 * 1000;
+    const localStored = localStorage.getItem(`flipz_last_daily_card_${user.id}`);
+    const lastAt = localStored ? new Date(localStored) : null;
+    const elapsed = lastAt ? Date.now() - lastAt.getTime() : cooldownMs * 2;
+    const available = Math.min(2, Math.max(0, Math.floor(elapsed / cooldownMs)));
+    if (lastAt && available <= 0) return;
+
+    drawingRef.current = true;
     try {
-      const result = await collectCard.mutateAsync({ userId: user.id, cardId: todayCard.id });
+      const result = await collectCard.mutateAsync({ userId: user.id });
       
-      // Streak update is optional and might fail during rapid testing (server-side cooldown)
+      if (result?.card) {
+        setRevealedCard(result.card);
+        sessionStorage.setItem(lastDrawnKey(user.id), JSON.stringify(result.card));
+      }
+
       try {
         const streakRes = await updateStreak.mutateAsync(user.id);
         if (streakRes?.streak_reset) {
@@ -127,26 +186,43 @@ const Index = () => {
         console.warn('Streak update skipped or blocked by server limit');
       }
       
-      if (result?.code === 'ALREADY_COLLECTED' || result?.bypassed) {
-        toast.info(t('home.alreadyCollected'));
-      } else {
-        play('collectSuccess');
-        toast.success(t('home.cardAdded'));
-      }
+      play('collectSuccess');
+      toast.success(t('home.cardAdded'));
     } catch (error: any) {
       if (error?.code !== '23505') {
         toast.error(t('common.error'));
       }
+    } finally {
+      drawingRef.current = false;
     }
-  }, [user, todayCard, navigate, collectCard, updateStreak, t]);
+  }, [user, navigate, collectCard, updateStreak, t, play, streakData]);
 
-  const isLoading = (cardLoading && !todayCard) || (collectedLoading && hasCollected === undefined);
-  const isRevealed = hasCollected === true;
+  const [isStockOpening, setIsStockOpening] = useState(false);
+
+  const handleStockReveal = useCallback(async () => {
+    if (!user || drawingRef.current || isStockOpening) return;
+    setIsStockOpening(true);
+    play('navClick');
+    try {
+      if (user?.id) {
+        sessionStorage.removeItem(lastDrawnKey(user.id));
+      }
+      setRevealedCard(null);
+      setCardNonce((n) => n + 1);
+      // Pause pour laisser la carte se remettre de dos avec fluiditÃ© avant le prochain tirage
+      await new Promise((r) => setTimeout(r, 220));
+      await handleReveal();
+    } finally {
+      setIsStockOpening(false);
+    }
+  }, [user, isStockOpening, handleReveal, play]);
+
+  const isLoading = collectedLoading && hasCollected === undefined;
 
   const isNewCard = useMemo(() => {
-    if (!todayCard) return false;
-    return isCardNew(todayCard.id, userCards);
-  }, [todayCard, userCards]);
+    if (!displayedCard) return false;
+    return isCardNew(displayedCard.id, userCards);
+  }, [displayedCard, userCards]);
 
   const handleCatClick = useCallback(() => {
     play('catMeow');
@@ -168,36 +244,58 @@ const Index = () => {
           </div>
         )}
         <div className="translate-y-[10px]" data-tour="logo">
-          <img src={flipzLogo} alt="FLIPZ" className="w-[calc(42rem+125px)] sm:w-[calc(50rem+125px)] mx-auto" fetchPriority="high" />
+          <img src={flipzLogo} alt="FLIPZ" className="w-[calc(42rem+125px)] sm:w-[calc(50rem+125px)] mx-auto" />
         </div>
         <p className="text-muted-foreground text-sm relative z-10 mb-3">{t('home.subtitle')}</p>
       </header>
 
       {/* Daily card section */}
       <main className="px-4 flex flex-col items-center">
-        <CountdownTimer lastCollectedAt={lastCollectedAt} timerHours={12} />
+        <CountdownTimer lastCollectedAt={lastCollectedAt} timerHours={1} storedCards={storedCards} />
 
         {isLoading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="w-10 h-10 animate-spin text-primary" />
           </div>
-        ) : !todayCard ? (
+        ) : !displayedCard ? (
           <div className="text-center py-20">
             <p className="text-muted-foreground mb-4">{t('home.noCard')}</p>
             <p className="text-sm text-muted-foreground/70">{t('home.comeBackTomorrow')}</p>
           </div>
         ) : (
           <>
-            <div className="relative mb-8" data-tour="card">
+            <div className="relative mb-8 flex flex-col items-center gap-4" data-tour="card">
               <div className="absolute -inset-8 bg-gradient-radial from-primary/20 via-transparent to-transparent blur-2xl" />
               <MysteryCard 
-                card={todayCard} 
+                key={`daily-${cardNonce}`}
+                card={displayedCard} 
                 isRevealed={isRevealed}
-                onReveal={handleReveal}
+                onReveal={storedCards > 0 && !shownCard ? handleReveal : undefined}
                 size="lg"
                 isNew={isNewCard}
                 persistFlip
+                flipOnClick={false}
               />
+
+              {storedCards > 0 && !!shownCard && (
+                <button
+                  onClick={handleStockReveal}
+                  disabled={isStockOpening}
+                  className="group flex items-center gap-2 px-4 py-2 mt-3 rounded-full bg-primary/10 border border-primary/30 hover:bg-primary/20 hover:border-primary/60 text-primary text-sm font-semibold backdrop-blur-md transition-all duration-300 active:scale-95 disabled:opacity-50 animate-in fade-in duration-300"
+                >
+                  {isStockOpening ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-4 h-4" />
+                  )}
+                  <span>{isStockOpening ? t('home.stockOpening') : t('home.stockReserve')}</span>
+                  {!isStockOpening && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
+                      {storedCards}
+                    </span>
+                  )}
+                </button>
+              )}
             </div>
           </>
         )}

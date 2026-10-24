@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect } from 'react';
+﻿import { useState, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Flame, Gift, Check, Lock, ChevronLeft, ChevronRight, Package, Sparkles, Zap, Crown, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,11 @@ import { toast } from 'sonner';
 import { GameCard } from '@/types/card';
 import { PackRevealFlow } from '@/components/shop/PackRevealFlow';
 import { PackAnimationType } from '@/components/PackOpeningAnimation';
+import { useInventory, getPotionLabel, getPotionDescription } from '@/hooks/useInventory';
+import { ReceivePotionDialog } from '@/components/inventory/ReceivePotionDialog';
 import packClassicImg from '@/assets/pack-classic-reward.png';
+import boostLuckImg from '@/assets/boost-luck.png';
+import boostPackImg from '@/assets/boost-pack.png';
 
 interface WinstreakDialogProps {
   open: boolean;
@@ -21,6 +26,7 @@ const CARDS_PER_STREAK = 2;
 const TIMER_HOURS = 36;
 
 const ExpiryCountdown = ({ updatedAt }: { updatedAt: string | undefined }) => {
+  const { t } = useTranslation();
   const [label, setLabel] = useState('--:--:--');
   const [expired, setExpired] = useState(false);
 
@@ -31,7 +37,7 @@ const ExpiryCountdown = ({ updatedAt }: { updatedAt: string | undefined }) => {
       const remaining = Math.max(0, Math.floor((end - Date.now()) / 1000));
       if (remaining <= 0) {
         setExpired(true);
-        setLabel('Expirée');
+        setLabel(t('winstreak.expired', 'Expirée'));
         return;
       }
       setExpired(false);
@@ -54,7 +60,7 @@ const ExpiryCountdown = ({ updatedAt }: { updatedAt: string | undefined }) => {
     )}>
       <Clock className="w-3.5 h-3.5" />
       <span className="font-mono tabular-nums">{label}</span>
-      {!expired && <span className="text-muted-foreground/70 font-normal">avant reset</span>}
+      {!expired && <span className="text-muted-foreground/70 font-normal">{t('winstreak.beforeReset', 'avant reset')}</span>}
     </div>
   );
 };
@@ -127,6 +133,9 @@ const DayCell = ({
   isPending: boolean;
   onClaim: () => void;
 }) => {
+  const { t } = useTranslation();
+  const dayAbbr = t('winstreak.dayAbbr', 'J');
+  const claimText = t('winstreak.claim', 'Récupérer');
   const RewardIcon = reward ? getRewardIcon(reward.reward_type) : null;
   const hasCustomIcon = reward?.icon_url && !isClaimed;
 
@@ -165,7 +174,7 @@ const DayCell = ({
         "text-[9px] font-bold uppercase tracking-widest z-10 leading-none",
         isClaimed ? "text-emerald-400/90" : isCurrentDay ? "text-orange-300" : "text-muted-foreground/50"
       )}>
-        J{day}
+        {dayAbbr}{day}
       </span>
 
       {/* Icon area */}
@@ -209,7 +218,7 @@ const DayCell = ({
       {/* Small label under icon for current day reward */}
       {isCurrentDay && !isClaimed && reward && (
         <span className="text-[7px] font-semibold text-orange-300/80 z-10 leading-none mt-0.5 truncate max-w-full px-1">
-          Récupérer
+          {claimText}
         </span>
       )}
     </button>
@@ -217,6 +226,7 @@ const DayCell = ({
 };
 
 export const WinstreakDialog = ({ open, onOpenChange, streak }: WinstreakDialogProps) => {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { data: rewards = [] } = useWinstreakRewards();
   const { data: claims = [] } = useWinstreakClaims(user?.id);
@@ -229,6 +239,13 @@ export const WinstreakDialog = ({ open, onOpenChange, streak }: WinstreakDialogP
   const [revealedCards, setRevealedCards] = useState<GameCard[]>([]);
   const [isRevealing, setIsRevealing] = useState(false);
   const [revealPackType, setRevealPackType] = useState<PackAnimationType>('free');
+  const { addPotion, activatePotionDirectly } = useInventory();
+  const [pendingPotion, setPendingPotion] = useState<{
+    type: 'boost_luck' | 'boost_pack';
+    name: string;
+    description: string;
+    config: Record<string, any>;
+  } | null>(null);
   const claimingRef = useRef(false);
 
   const startDay = page * DAYS_PER_PAGE + 1;
@@ -240,7 +257,18 @@ export const WinstreakDialog = ({ open, onOpenChange, streak }: WinstreakDialogP
     try {
       const result = await claimReward.mutateAsync({ userId: user.id, rewardId, dayNumber });
       const reward = result?.reward;
-      if (reward?.cards && reward.cards.length > 0) {
+      if (reward?.type === 'boost_luck' || reward?.type === 'boost_pack' || (reward?.type && reward.type.startsWith('boost_'))) {
+        const config = reward.config || {};
+        const pName = getPotionLabel(reward.type, config);
+        const pDesc = getPotionDescription(reward.type, config);
+        setPendingPotion({
+          type: reward.type as any,
+          name: pName,
+          description: pDesc,
+          config,
+        });
+        onOpenChange(false);
+      } else if (reward?.cards && reward.cards.length > 0) {
         const rewardType = reward.type || 'pack';
         const animType: PackAnimationType = rewardType === 'pack_ultra' ? 'ultra' : rewardType === 'pack_lucky' ? 'lucky' : 'standard';
         setRevealPackType(animType);
@@ -290,11 +318,11 @@ export const WinstreakDialog = ({ open, onOpenChange, streak }: WinstreakDialogP
                       {streak}
                     </span>
                     <span className="text-sm font-medium text-muted-foreground">
-                      jour{streak > 1 ? 's' : ''}
+                      {streak > 1 ? t('winstreak.days', 'jours') : t('winstreak.day', 'jour')}
                     </span>
                   </div>
                   <span className="text-[10px] text-orange-400/70 font-medium tracking-wide uppercase -mt-0.5">
-                    Série en cours
+                    {t('winstreak.currentStreak', 'Série en cours')}
                   </span>
                 </div>
                 {streak >= 7 && (
@@ -372,7 +400,7 @@ export const WinstreakDialog = ({ open, onOpenChange, streak }: WinstreakDialogP
                     : "bg-gradient-to-r from-orange-400/10 via-amber-500/8 to-orange-400/10 text-orange-300 border-orange-400/20 shadow-[inset_0_0_20px_hsl(25_100%_50%_/_0.05)]"
                 )}>
                   {isClaimed
-                    ? <span className="flex items-center justify-center gap-1.5"><Check className="w-3.5 h-3.5" /> Récompense récupérée</span>
+                    ? <span className="flex items-center justify-center gap-1.5"><Check className="w-3.5 h-3.5" /> {t('winstreak.rewardClaimed', 'Récompense récupérée')}</span>
                     : <span className="flex items-center justify-center gap-1.5"><Gift className="w-3.5 h-3.5" /> {getRewardLabel(currentReward.reward_type, currentReward.reward_config as Record<string, any>)}</span>
                   }
                 </div>
@@ -393,7 +421,7 @@ export const WinstreakDialog = ({ open, onOpenChange, streak }: WinstreakDialogP
             </Button>
             <div className="flex flex-col items-center">
               <span className="text-xs text-muted-foreground/80 font-mono tabular-nums">
-                Jours {startDay}–{Math.min(startDay + DAYS_PER_PAGE - 1, MAX_DAYS)}
+                {t('winstreak.daysRange', 'Jours')} {startDay}–{Math.min(startDay + DAYS_PER_PAGE - 1, MAX_DAYS)}
               </span>
             </div>
             <Button
@@ -415,6 +443,28 @@ export const WinstreakDialog = ({ open, onOpenChange, streak }: WinstreakDialogP
         onClose={handleCloseReveal}
         packType={revealPackType}
       />
+
+      {pendingPotion && (
+        <ReceivePotionDialog
+          open={!!pendingPotion}
+          type={pendingPotion.type}
+          name={pendingPotion.name}
+          description={pendingPotion.description}
+          config={pendingPotion.config}
+          onUseNow={() => {
+            const p = pendingPotion;
+            setPendingPotion(null);
+            activatePotionDirectly(p);
+            toast.success(t('inventory.potionActivated', p.name + ' activée !'));
+          }}
+          onSendToInventory={() => {
+            const p = pendingPotion;
+            setPendingPotion(null);
+            addPotion(p);
+            toast.success(t('inventory.potionSentToInventory', p.name + ' ajoutée à votre inventaire !'));
+          }}
+        />
+      )}
     </>
   );
 };

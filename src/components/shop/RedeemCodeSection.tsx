@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Capacitor } from '@capacitor/core';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { GameCard } from '@/types/card';
 import { PackRevealFlow } from '@/components/shop/PackRevealFlow';
 import { UserCardWithCount } from '@/hooks/useCards';
+import { useInventory, getPotionLabel, getPotionDescription } from '@/hooks/useInventory';
+import { ReceivePotionDialog } from '@/components/inventory/ReceivePotionDialog';
 
 interface RedeemCodeSectionProps {
   userCards: UserCardWithCount[];
@@ -17,6 +20,7 @@ interface RedeemCodeSectionProps {
 
 export const RedeemCodeSection = ({ userCards }: RedeemCodeSectionProps) => {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const [code, setCode] = useState('');
   const [isRedeeming, setIsRedeeming] = useState(false);
   const queryClient = useQueryClient();
@@ -32,6 +36,13 @@ export const RedeemCodeSection = ({ userCards }: RedeemCodeSectionProps) => {
   const [revealPackType, setRevealPackType] = useState<'standard' | 'lucky' | 'ultra' | 'free'>('free');
   const [revealBooster, setRevealBooster] = useState<{ name: string; image_url: string | null } | null>(null);
   const redeemingRef = useRef(false);
+  const { addPotion, activatePotionDirectly } = useInventory();
+  const [pendingPotion, setPendingPotion] = useState<{
+    type: 'boost_luck' | 'boost_pack';
+    name: string;
+    description: string;
+    config: Record<string, any>;
+  } | null>(null);
 
   const handleRedeem = async () => {
     if (!code.trim() || !user || redeemingRef.current) return;
@@ -58,7 +69,17 @@ export const RedeemCodeSection = ({ userCards }: RedeemCodeSectionProps) => {
 
       const reward = data.reward;
 
-      if (reward?.type === 'pack' || reward?.type === 'pack_lucky' || reward?.type === 'pack_ultra' || reward?.type === 'booster' || (reward?.type === 'card' && reward?.cards?.length)) {
+      if (reward?.type === 'boost_luck' || reward?.type === 'boost_pack' || (reward?.type && reward.type.startsWith('boost'))) {
+        const config = reward.config || {};
+        const pName = getPotionLabel(reward.type, config);
+        const pDesc = getPotionDescription(reward.type, config);
+        setPendingPotion({
+          type: reward.type,
+          name: pName,
+          description: pDesc,
+          config,
+        });
+      } else if (reward?.type === 'pack' || reward?.type === 'pack_lucky' || reward?.type === 'pack_ultra' || reward?.type === 'booster' || (reward?.type === 'card' && reward?.cards?.length)) {
         const cards = (reward.cards || []) as GameCard[];
         const animType = reward.type === 'pack_ultra' ? 'ultra' : reward.type === 'pack_lucky' ? 'lucky' : reward.type === 'card' ? 'free' : 'standard';
         setRevealPackType(animType);
@@ -73,7 +94,10 @@ export const RedeemCodeSection = ({ userCards }: RedeemCodeSectionProps) => {
 
       setCode('');
       queryClient.invalidateQueries({ queryKey: ['user-cards'] });
-      queryClient.invalidateQueries({ queryKey: ['active-boosts'] });
+      // If it is not a boost, invalidate active-boosts. If it is a boost, the user chooses in ReceivePotionDialog!
+      if (!reward?.type?.startsWith('boost')) {
+        queryClient.invalidateQueries({ queryKey: ['active-boosts'] });
+      }
     } catch (error: any) {
       toast.error('Erreur lors de l\'utilisation du code');
     } finally {
@@ -95,20 +119,20 @@ export const RedeemCodeSection = ({ userCards }: RedeemCodeSectionProps) => {
         <div className="flex items-center gap-2 mb-3">
           <Ticket className="w-5 h-5 text-primary" />
           <h2 className="font-display text-lg text-foreground">
-            {isNativeIOS ? 'Code cadeau 🎁' : 'Code Promo 🎁'}
+            {t('shop.redeemCodeTitle', 'Code Promo')}
           </h2>
         </div>
         <div className="p-4 rounded-2xl bg-card/60 border border-border">
           <p className="text-xs text-muted-foreground mb-3 leading-snug">
             {isNativeIOS
-              ? "Entre un code cadeau gratuit offert par l'équipe FLIPZ ou lors d'un événement."
-              : "Entre un code cadeau distribué sur nos réseaux sociaux ou caché dans l'application."}
+              ? t('shop.redeemCodeDescIOS', "Entre un code cadeau gratuit offert par l'équipe FLIPZ ou lors d'un événement.")
+              : t('shop.redeemCodeDesc', "Entre un code cadeau distribué sur nos réseaux sociaux ou caché dans l'application.")}
           </p>
           <div className="flex gap-2">
             <Input
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder="Entrer un code..."
+              placeholder={t('shop.redeemPlaceholder', 'Entrer un code...')}
               className="bg-background border-border uppercase font-mono tracking-wider"
               maxLength={30}
               onKeyDown={(e) => e.key === 'Enter' && handleRedeem()}
@@ -139,6 +163,28 @@ export const RedeemCodeSection = ({ userCards }: RedeemCodeSectionProps) => {
         packImageUrl={revealBooster?.image_url}
         packName={revealBooster?.name}
       />
+
+      {pendingPotion && (
+        <ReceivePotionDialog
+          open={!!pendingPotion}
+          type={pendingPotion.type}
+          name={pendingPotion.name}
+          description={pendingPotion.description}
+          config={pendingPotion.config}
+          onUseNow={() => {
+            const p = pendingPotion;
+            setPendingPotion(null);
+            activatePotionDirectly(p);
+            toast.success(`${p.name} activée pour 1h !`);
+          }}
+          onSendToInventory={() => {
+            const p = pendingPotion;
+            setPendingPotion(null);
+            addPotion(p);
+            toast.success(`${p.name} ajoutée à votre inventaire !`);
+          }}
+        />
+      )}
     </>
   );
 };

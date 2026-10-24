@@ -23,9 +23,10 @@ interface MysteryCardProps {
   size?: 'sm' | 'md' | 'lg';
   isNew?: boolean;
   persistFlip?: boolean;
+  flipOnClick?: boolean;
 }
 
-export const MysteryCard = memo(({ card, isRevealed = false, onReveal, size = 'md', isNew = false, persistFlip = false }: MysteryCardProps) => {
+export const MysteryCard = memo(({ card, isRevealed = false, onReveal, size = 'md', isNew = false, persistFlip = false, flipOnClick = true }: MysteryCardProps) => {
   const { getTitle, getDescription } = useLocalizedCard();
   const { play } = useSfx();
   const [flipped, setFlipped] = useState(() => isRevealed);
@@ -34,16 +35,24 @@ export const MysteryCard = memo(({ card, isRevealed = false, onReveal, size = 'm
   const [particles, setParticles] = useState<Particle[]>([]);
   const [showLegendaryReveal, setShowLegendaryReveal] = useState(false);
   const [showRing, setShowRing] = useState(false);
+  const revealedOnMountRef = useRef(isRevealed);
 
   useEffect(() => {
     if (isRevealed && !flipped) {
-      setSkipTransition(true);
       setFlipped(true);
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => setSkipTransition(false));
-      });
+      if (revealedOnMountRef.current) {
+        setSkipTransition(true);
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => setSkipTransition(false));
+        });
+      } else {
+        play('cardFlip');
+        if (card.rarity === 'legendary' || card.rarity === 'epic') {
+          play('legendaryReveal');
+        }
+        spawnParticles();
+      }
     } else if (skipTransition) {
-      // Clear skip flag after initial mount
       requestAnimationFrame(() => {
         requestAnimationFrame(() => setSkipTransition(false));
       });
@@ -76,12 +85,14 @@ export const MysteryCard = memo(({ card, isRevealed = false, onReveal, size = 'm
 
   const handleClick = () => {
     if (!flipped && onReveal) {
-      setFlipped(true);
-      play('cardFlip');
-      if (card.rarity === 'legendary' || card.rarity === 'epic') {
-        play('legendaryReveal');
+      if (flipOnClick) {
+        setFlipped(true);
+        play('cardFlip');
+        if (card.rarity === 'legendary' || card.rarity === 'epic') {
+          play('legendaryReveal');
+        }
+        spawnParticles();
       }
-      spawnParticles();
       onReveal();
     }
   };

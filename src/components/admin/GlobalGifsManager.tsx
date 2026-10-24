@@ -943,9 +943,7 @@ export const GlobalGifsManager = () => {
                         bg_color: 'transparent', font_color: '#ffffff', font_size: 14, percentage_val: 0, z_index: 35, action_url: null,
                         hide_selector: `[data-editor-uid="${el.uid}"]`,
                       });
-                      if (created && created[0]) setSelectedId(created[0].id);
-                      else if (created?.id) setSelectedId(created.id);
-                      else if (created) setSelectedId((created as any).id || (created as any)[0]?.id);
+                      if (created?.id) setSelectedId(created.id);
                     } catch (e) {}
                   }}>
                   <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: el.color }} />
@@ -1043,9 +1041,7 @@ export const GlobalGifsManager = () => {
                     action_url: null,
                     hide_selector: autoHideSelector,
                   });
-                  if (created && created[0]) setSelectedId(created[0].id);
-                  else if (created?.id) setSelectedId(created.id);
-                  else if (created) setSelectedId((created as any).id || (created as any)[0]?.id);
+                  if (created?.id) setSelectedId(created.id);
                 } catch (e) {
                   console.error(e);
                 }

@@ -1,5 +1,6 @@
 import { cardDisplayColor, rarityBadgeStyle } from '@/lib/boosterAppearance';
-import { useState, useMemo, memo, useCallback, useRef } from 'react';
+import { useState, useMemo, memo, useCallback } from 'react';
+import { compareObtainedAtDesc } from '@/hooks/useCards';
 import { GameCard, Rarity, RARITY_CONFIG } from '@/types/card';
 import { cn } from '@/lib/utils';
 import { ChevronLeft, ChevronRight, HelpCircle, Lock } from 'lucide-react';
@@ -8,6 +9,7 @@ import { useLocalizedCard } from '@/hooks/useLocalizedCard';
 
 interface CollectionBookProps {
   allCards: GameCard[];
+  userCards?: (GameCard & { count?: number; obtained_at?: string })[];
   collectedCardIds: Set<string>;
   cardCountMap: Map<string, number>;
   obtainedAtMap?: Map<string, string>;
@@ -16,32 +18,29 @@ interface CollectionBookProps {
   onCardClick?: (card: GameCard, count: number) => void;
 }
 
-export const CollectionBook = memo(({ allCards, collectedCardIds, cardCountMap, obtainedAtMap, activeRarity, newCardIds, onCardClick }: CollectionBookProps) => {
+export const CollectionBook = memo(({ allCards, userCards, collectedCardIds, cardCountMap, obtainedAtMap, activeRarity, newCardIds, onCardClick }: CollectionBookProps) => {
   const [currentPage, setCurrentPage] = useState(0);
   const [flipDirection, setFlipDirection] = useState<'next' | 'prev' | null>(null);
   const cardsPerPage = 4;
 
   const filteredCards = useMemo(() => {
-    const filtered = activeRarity === 'all' 
+    const filteredAll = activeRarity === 'all' 
       ? allCards 
       : allCards.filter(card => card.rarity === activeRarity);
     
-    if (activeRarity === 'all') {
-      const collected = filtered.filter(c => collectedCardIds.has(c.id));
-      const uncollected = filtered.filter(c => !collectedCardIds.has(c.id));
-      
-      // String comparison is faster than Date parsing
-      collected.sort((a, b) => {
-        const dateA = obtainedAtMap?.get(a.id) || '';
-        const dateB = obtainedAtMap?.get(b.id) || '';
-        return dateB.localeCompare(dateA);
-      });
-      
-      return [...collected, ...uncollected];
-    }
+    // Cartes possédées : déjà triées par date d'obtention la plus récente en premier
+    const collected = (userCards && userCards.length > 0)
+      ? userCards.filter(card => activeRarity === 'all' || card.rarity === activeRarity)
+      : filteredAll.filter(c => collectedCardIds.has(c.id)).sort((a, b) => {
+          const byDate = compareObtainedAtDesc(obtainedAtMap?.get(a.id), obtainedAtMap?.get(b.id));
+          if (byDate !== 0) return byDate;
+          return a.id.localeCompare(b.id);
+        });
     
-    return filtered;
-  }, [allCards, activeRarity, collectedCardIds, obtainedAtMap]);
+    const uncollected = filteredAll.filter(c => !collectedCardIds.has(c.id));
+    
+    return [...collected, ...uncollected];
+  }, [allCards, userCards, activeRarity, collectedCardIds, obtainedAtMap]);
 
   const totalPages = Math.ceil(filteredCards.length / cardsPerPage);
   

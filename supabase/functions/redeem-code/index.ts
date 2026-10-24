@@ -125,11 +125,8 @@ Deno.serve(async (req) => {
 
     // Process reward based on type
     if (rewardType === 'boost_luck' || rewardType === 'boost_pack') {
-      // Boosts expire 1h after activation
-      const expiry = new Date()
-      expiry.setHours(expiry.getHours() + 1)
-      boostExpiresAt = expiry.toISOString()
-      rewardDetails.boost_expires_at = boostExpiresAt
+      // Do not activate boost automatically: let user choose in modal whether to use now or store in inventory
+      boostExpiresAt = null
       rewardDetails.config = config
     } else if (rewardType === 'card') {
       // Give specific card(s) to user

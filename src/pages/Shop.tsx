@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Navigation } from '@/components/Navigation';
 import { PackSection } from '@/components/shop/PackSection';
 import { TradeOverviewDialog } from '@/components/shop/TradeOverviewDialog';
+import { TradeHistoryDialog } from '@/components/shop/TradeHistoryDialog';
+import { History } from 'lucide-react';
 import { PackRevealFlow } from '@/components/shop/PackRevealFlow';
 import { Button } from '@/components/ui/button';
 import { Loader2, Sparkles, RefreshCw, AlertTriangle } from 'lucide-react';
@@ -18,6 +20,8 @@ import { invokeEdgeFunction } from '@/lib/edgeFunctions';
 import { useGoogleBilling } from '@/hooks/useGoogleBilling';
 import { useAppleBilling } from '@/hooks/useAppleBilling';
 import { PackProbabilitiesDialog } from '@/components/shop/PackProbabilitiesDialog';
+import { PackPurchasedDialog } from '@/components/shop/PackPurchasedDialog';
+import { useInventory } from '@/hooks/useInventory';
 
 const Shop = () => {
   const { user, isModerator } = useAuth();
@@ -29,8 +33,15 @@ const Shop = () => {
   const appleBilling = useAppleBilling();
   const { storeError, retryInit } = appleBilling;
 
+  const { addPack } = useInventory();
+  const [pendingPurchasedPack, setPendingPurchasedPack] = useState<{
+    packId: string;
+    packType: string;
+    cards: any[];
+  } | null>(null);
   const [loadingPackId, setLoadingPackId] = useState<string | null>(null);
   const [isTrading, setIsTrading] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [purchasedCards, setPurchasedCards] = useState<any[]>([]);
   const [purchasedPackType, setPurchasedPackType] = useState<string>('standard');
   const [purchasedPackId, setPurchasedPackId] = useState<string>('');
@@ -54,6 +65,18 @@ const Shop = () => {
     }
   }, [searchParams]);
 
+  const handlePurchaseSuccess = (cards: any[], packType: string, packId: string) => {
+    setPurchasedCards(cards);
+    setPurchasedPackType(packType);
+    setPurchasedPackId(packId);
+    setPendingPurchasedPack({
+      packId,
+      packType,
+      cards,
+    });
+    refetchCards();
+  };
+
   const verifyPurchase = async (sessionId: string) => {
     try {
       const { data, error } = await invokeEdgeFunction('verify-pack-purchase', {
@@ -63,10 +86,9 @@ const Shop = () => {
       if (error) throw error;
 
       if (data.cards && data.cards.length > 0) {
-        setPurchasedCards(data.cards);
-        setShowPurchaseReward(true);
+        const pType = (data.packId || 'standard').split('_')[0];
+        handlePurchaseSuccess(data.cards, pType, data.packId || 'standard_5');
         toast.success(t('shop.cardsReceived', { count: data.cardCount }));
-        refetchCards();
       }
     } catch (error: any) {
       toast.error(t('shop.purchaseError'));
@@ -86,11 +108,7 @@ const Shop = () => {
     // Native iOS: use Apple Billing
     if (appleBilling.isNativeIOS) {
       await appleBilling.purchase(packId, (cards, packType) => {
-        setPurchasedCards(cards);
-        setPurchasedPackType(packType);
-        setPurchasedPackId(packId);
-        setShowPurchaseReward(true);
-        refetchCards();
+        handlePurchaseSuccess(cards, packType, packId);
       });
       return;
     }
@@ -98,11 +116,7 @@ const Shop = () => {
     // Native Android: use Google Play Billing
     if (googleBilling.isNative) {
       await googleBilling.purchase(packId, (cards, packType) => {
-        setPurchasedCards(cards);
-        setPurchasedPackType(packType);
-        setPurchasedPackId(packId);
-        setShowPurchaseReward(true);
-        refetchCards();
+        handlePurchaseSuccess(cards, packType, packId);
       });
       return;
     }
@@ -119,12 +133,8 @@ const Shop = () => {
         if (error) throw error;
 
         if (data.cards && data.cards.length > 0) {
-          setPurchasedCards(data.cards);
-          setPurchasedPackType(derivedPackType);
-          setPurchasedPackId(packId);
-          setShowPurchaseReward(true);
+          handlePurchaseSuccess(data.cards, derivedPackType, packId);
           toast.success(t('shop.cardsReceived', { count: data.cardCount }));
-          refetchCards();
         }
       } else {
         const { data, error } = await invokeEdgeFunction('create-pack-checkout', {
@@ -180,29 +190,7 @@ const Shop = () => {
   const luckyPacks = useMemo(() => getPacksByType('lucky'), []);
   const ultraPacks = useMemo(() => getPacksByType('ultra'), []);
 
-  if (!user) {
-    return (
-      <div className="min-h-screen pb-24">
-        <header className="pt-12 pb-6 px-4">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
-              <Sparkles className="w-6 h-6 text-primary" />
-            </div>
-            <div>
-              <h1 className="font-display text-2xl text-foreground">{t('shop.title')}</h1>
-              <p className="text-sm text-muted-foreground">{t('shop.loginRequired')}</p>
-            </div>
-          </div>
-        </header>
-        <main className="px-4">
-          <p className="text-center text-muted-foreground py-12">
-            {t('shop.loginRequiredMessage')}
-          </p>
-        </main>
-        <Navigation />
-      </div>
-    );
-  }
+  // Allow guest viewing of shop, trades and history
 
   return (
     <div className="min-h-screen pb-24 relative">
@@ -222,13 +210,29 @@ const Shop = () => {
             <p className="text-sm text-muted-foreground">{t('shop.subtitle')}</p>
           </div>
         </div>
-        <div className="flex gap-2">
-          {!cardsLoading && <TradeOverviewDialog userCards={userCards} />}
+        <div className="flex flex-wrap gap-2">
+          <TradeOverviewDialog userCards={userCards || []} />
+          <Button
+            variant="outline"
+            onClick={() => setHistoryOpen(true)}
+            className="gap-2 border-amber-500/30 hover:border-amber-400/60 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 hover:text-amber-200 transition-all font-bold"
+          >
+            <History className="w-4 h-4 text-amber-400" />
+            {t('shop.history', 'Historique')}
+          </Button>
           <PackProbabilitiesDialog />
         </div>
       </header>
 
       <main className="px-4 space-y-8 mt-6 relative z-10">
+        {!user && (
+          <div className="flex items-center justify-between p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs">
+            <span>{t('shop.guestBanner', 'Connectez-vous pour acheter des boosters et sauvegarder votre collection en ligne.')}</span>
+            <Link to="/auth" className="px-3 py-1.5 bg-amber-400 text-black font-bold rounded-xl hover:bg-amber-300 flex-shrink-0 ml-2">
+              {t('shop.login', 'Connexion')}
+            </Link>
+          </div>
+        )}
         {verifyingPurchase ? (
           <div className="flex flex-col items-center justify-center py-12 gap-4">
             <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -291,6 +295,32 @@ const Shop = () => {
         <RedeemCodeSection userCards={userCards} />
       </main>
 
+      {/* Pack Purchased Dialog (Choice: Open Now or Send to Inventory) */}
+      {pendingPurchasedPack && (
+        <PackPurchasedDialog
+          open={!!pendingPurchasedPack}
+          packId={pendingPurchasedPack.packId}
+          onOpenNow={() => {
+            setPendingPurchasedPack(null);
+            setShowPurchaseReward(true);
+          }}
+          onSendToInventory={() => {
+            const p = pendingPurchasedPack;
+            setPendingPurchasedPack(null);
+            const pType = p.packId.split('_')[0];
+            const pName = pType === 'ultra' ? 'Booster Ultra' : pType === 'lucky' ? 'Booster Chance' : 'Booster Standard';
+            addPack({
+              packId: p.packId,
+              packType: p.packType as any,
+              name: pName,
+              cardCount: p.cards.length,
+              cards: p.cards,
+            });
+            toast.success(t('inventory.packSentToInventory', 'Booster ajouté à votre inventaire !'));
+          }}
+        />
+      )}
+
       {/* Purchase Reward - now uses PackRevealFlow with sachet animation */}
       <PackRevealFlow
         cards={purchasedCards}
@@ -301,6 +331,13 @@ const Shop = () => {
       />
 
       <Navigation />
+
+      {/* Direct Trade History Dialog */}
+      <TradeHistoryDialog
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        defaultTab="all"
+      />
     </div>
   );
 };
