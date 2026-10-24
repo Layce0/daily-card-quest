@@ -1,4 +1,4 @@
-import { cardDisplayColor, rarityBadgeStyle } from '@/lib/boosterAppearance';
+﻿import { cardDisplayColor, rarityBadgeStyle } from '@/lib/boosterAppearance';
 import { useState, useEffect, useCallback, memo, useRef } from 'react';
 import { useSfx } from '@/hooks/useSfx';
 import { GameCard, RARITY_CONFIG } from '@/types/card';
@@ -52,6 +52,8 @@ export const MysteryCard = memo(({ card, isRevealed = false, onReveal, size = 'm
         }
         spawnParticles();
       }
+    } else if (!isRevealed && flipped) {
+      setFlipped(false);
     } else if (skipTransition) {
       requestAnimationFrame(() => {
         requestAnimationFrame(() => setSkipTransition(false));
