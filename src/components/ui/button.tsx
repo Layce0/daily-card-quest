@@ -17,6 +17,7 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
         mystical: "bg-gradient-to-r from-accent to-secondary text-foreground border border-primary/30 hover:border-primary/60 hover:shadow-[0_0_20px_hsl(45_90%_55%_/_0.3)] transition-all duration-300",
         gold: "bg-gradient-to-r from-primary via-yellow-400 to-primary text-primary-foreground font-display tracking-wide hover:shadow-[0_0_30px_hsl(45_90%_55%_/_0.5)] transition-all duration-300",
+        halloween: "bg-gradient-to-r from-orange-600 via-amber-500 to-orange-600 text-white font-display tracking-wide border border-orange-500/50 shadow-[0_0_18px_rgba(255,107,0,0.35)] hover:shadow-[0_0_32px_rgba(255,107,0,0.6)] transition-all duration-300",
       },
       size: {
         default: "h-10 px-4 py-2",

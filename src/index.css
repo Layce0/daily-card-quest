@@ -5,6 +5,14 @@
 @tailwind utilities;
 
 @layer base {
+  html.halloween-theme body {
+    background: radial-gradient(circle at 50% 8%, hsl(24 100% 50% / 0.22) 0%, transparent 60%), var(--gradient-mystical) !important;
+  }
+
+  html.halloween-theme body::before {
+    background: radial-gradient(ellipse 120% 60% at 50% 100%, hsl(24 100% 50% / 0.35) 0%, hsl(275 80% 30% / 0.3) 40%, transparent 75%) !important;
+  }
+
   :root {
     --background: 240 20% 6%;
     --foreground: 45 30% 95%;
@@ -44,14 +52,14 @@
     --rarity-special: 170 80% 38%;
 
     /* Custom gradients */
-    --gradient-mystical: linear-gradient(180deg, hsl(0 0% 2%) 0%, hsl(270 40% 8%) 60%, hsl(270 60% 15%) 85%, hsl(275 70% 25%) 100%);
+    --gradient-mystical: linear-gradient(180deg, hsl(270 50% 5%) 0%, hsl(285 45% 8%) 22%, hsl(16 65% 12%) 50%, hsl(25 85% 16%) 78%, hsl(20 90% 10%) 100%);
     --gradient-gold: linear-gradient(135deg, hsl(45 100% 60%) 0%, hsl(35 90% 50%) 50%, hsl(45 100% 65%) 100%);
     --gradient-card: linear-gradient(180deg, hsl(240 15% 15%) 0%, hsl(240 15% 10%) 100%);
     
     /* Shadows */
-    --shadow-glow-gold: 0 0 30px hsl(45 90% 55% / 0.4);
+    --shadow-glow-gold: 0 0 35px rgba(255, 119, 0, 0.55);
     --shadow-glow-purple: 0 0 40px hsl(280 60% 45% / 0.3);
-    --shadow-card: 0 10px 40px hsl(0 0% 0% / 0.5);
+    --shadow-card: 0 12px 45px rgba(0, 0, 0, 0.75), 0 0 25px rgba(255, 107, 0, 0.2);
 
     --sidebar-background: 240 15% 10%;
     --sidebar-foreground: 45 30% 95%;
@@ -62,6 +70,54 @@
     --sidebar-border: 240 15% 20%;
     --sidebar-ring: 45 90% 55%;
   }
+
+  html.halloween-theme {
+    --background: 270 45% 4%;
+    --foreground: 30 35% 96%;
+
+    --card: 270 35% 7%;
+    --card-foreground: 30 35% 96%;
+
+    --popover: 270 40% 6%;
+    --popover-foreground: 30 35% 96%;
+
+    --primary: 24 100% 50%;
+    --primary-foreground: 270 50% 5%;
+
+    --secondary: 275 60% 16%;
+    --secondary-foreground: 30 35% 96%;
+
+    --muted: 270 25% 12%;
+    --muted-foreground: 270 15% 65%;
+
+    --accent: 280 85% 60%;
+    --accent-foreground: 30 35% 96%;
+
+    --destructive: 0 75% 50%;
+    --destructive-foreground: 30 35% 96%;
+
+    --border: 270 25% 18%;
+    --input: 270 25% 14%;
+    --ring: 24 100% 50%;
+
+    --gradient-mystical: linear-gradient(180deg, hsl(275 60% 3%) 0%, hsl(285 50% 5%) 20%, hsl(16 85% 7%) 50%, hsl(24 100% 10%) 80%, hsl(20 100% 6%) 100%);
+    --gradient-gold: linear-gradient(135deg, hsl(24 100% 54%) 0%, hsl(36 100% 50%) 50%, hsl(15 100% 50%) 100%);
+    --gradient-card: linear-gradient(180deg, hsl(270 35% 9%) 0%, hsl(270 35% 5%) 100%);
+
+    --shadow-glow-gold: 0 0 35px rgba(255, 107, 0, 0.75);
+    --shadow-glow-purple: 0 0 40px rgba(168, 85, 247, 0.55);
+    --shadow-card: 0 12px 45px rgba(0, 0, 0, 0.85), 0 0 25px rgba(255, 107, 0, 0.35);
+
+    --sidebar-background: 270 40% 6%;
+    --sidebar-foreground: 30 35% 96%;
+    --sidebar-primary: 24 100% 50%;
+    --sidebar-primary-foreground: 270 50% 5%;
+    --sidebar-accent: 280 85% 60%;
+    --sidebar-accent-foreground: 30 35% 96%;
+    --sidebar-border: 270 25% 18%;
+    --sidebar-ring: 24 100% 50%;
+  }
+
 }
 
 @layer base {
@@ -71,7 +127,7 @@
 
   body {
     @apply bg-background text-foreground font-body antialiased;
-    background: var(--gradient-mystical);
+    background: radial-gradient(circle at 50% 10%, hsl(25 95% 45% / 0.28) 0%, transparent 60%), var(--gradient-mystical);
     min-height: 100vh;
     position: relative;
     overflow-x: hidden;
@@ -84,7 +140,7 @@
     left: 0;
     right: 0;
     height: 40%;
-    background: radial-gradient(ellipse 120% 60% at 50% 100%, hsl(275 80% 50% / 0.4) 0%, hsl(270 70% 40% / 0.2) 30%, transparent 70%);
+    background: radial-gradient(ellipse 120% 60% at 50% 100%, hsl(25 95% 45% / 0.35) 0%, hsl(280 75% 35% / 0.25) 35%, transparent 75%);
     pointer-events: none;
     z-index: 0;
   }
@@ -139,7 +195,7 @@
   }
 
   .bg-mystical {
-    background: var(--gradient-mystical);
+    background: radial-gradient(circle at 50% 10%, hsl(25 95% 45% / 0.28) 0%, transparent 60%), var(--gradient-mystical);
   }
 
   .glow-gold {
@@ -840,4 +896,149 @@
       linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
       linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
   }
+}
+
+
+/* -- HALLOWEEN THEME ENHANCEMENTS & ATMOSPHERE -- */
+@keyframes fly-bat {
+  0% {
+    transform: translateX(-80px) translateY(0px) scale(0.9);
+  }
+  25% {
+    transform: translateX(25vw) translateY(-25px) scale(1);
+  }
+  50% {
+    transform: translateX(55vw) translateY(15px) scale(0.95);
+  }
+  75% {
+    transform: translateX(85vw) translateY(-15px) scale(1.05);
+  }
+  100% {
+    transform: translateX(calc(100vw + 80px)) translateY(5px) scale(0.9);
+  }
+}
+
+@keyframes fly-bat-reverse {
+  0% {
+    transform: translateX(calc(100vw + 80px)) translateY(0px) scaleX(-1) scale(0.85);
+  }
+  25% {
+    transform: translateX(75vw) translateY(20px) scaleX(-1) scale(0.95);
+  }
+  50% {
+    transform: translateX(45vw) translateY(-20px) scaleX(-1) scale(1.05);
+  }
+  75% {
+    transform: translateX(15vw) translateY(10px) scaleX(-1) scale(0.9);
+  }
+  100% {
+    transform: translateX(-80px) translateY(0px) scaleX(-1) scale(0.85);
+  }
+}
+
+@keyframes bat-wings {
+  0% {
+    transform: scaleY(0.7) rotate(2deg);
+  }
+  100% {
+    transform: scaleY(1.25) rotate(-2deg);
+  }
+}
+
+@keyframes spider-swing {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(7deg);
+  }
+  75% {
+    transform: rotate(-7deg);
+  }
+}
+
+@keyframes ghost-float {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  30% {
+    transform: translateY(-16px) rotate(3deg);
+  }
+  70% {
+    transform: translateY(12px) rotate(-3deg);
+  }
+}
+
+@keyframes fog-drift {
+  0% {
+    transform: translateX(-5%) skewX(-2deg);
+  }
+  100% {
+    transform: translateX(5%) skewX(2deg);
+  }
+}
+
+@keyframes fog-drift-reverse {
+  0% {
+    transform: translateX(6%) skewX(3deg);
+  }
+  100% {
+    transform: translateX(-6%) skewX(-3deg);
+  }
+}
+
+@keyframes witch-hat-tilt {
+  0%, 100% {
+    transform: rotate(-6deg) translateY(0px);
+  }
+  50% {
+    transform: rotate(-1deg) translateY(-3px);
+  }
+}
+
+@keyframes pumpkin-flicker {
+  0%, 100% {
+    opacity: 0.95;
+    filter: drop-shadow(0 0 12px rgba(255, 119, 0, 0.8));
+  }
+  25% {
+    opacity: 0.75;
+    filter: drop-shadow(0 0 6px rgba(234, 88, 12, 0.6));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 16px rgba(255, 140, 0, 0.95));
+  }
+  75% {
+    opacity: 0.85;
+    filter: drop-shadow(0 0 9px rgba(245, 158, 11, 0.7));
+  }
+}
+
+/* Halloween Spooky Aura & Styling classes */
+.halloween-card-aura {
+  box-shadow: 0 0 40px rgba(255, 119, 0, 0.35),
+              0 0 70px rgba(168, 85, 247, 0.25),
+              inset 0 0 20px rgba(255, 140, 0, 0.2);
+}
+
+.halloween-border-glow {
+  border-color: rgba(249, 115, 22, 0.4);
+  box-shadow: 0 0 15px rgba(249, 115, 22, 0.25);
+}
+
+.halloween-gradient-bg {
+  background: radial-gradient(circle at 50% 0%, #2e0854 0%, #150528 50%, #0a0214 100%);
+}
+
+@keyframes bat-flutter {
+  0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+  50% { transform: translate(25px, 15px) scale(0.95) rotate(-6deg); }
+  100% { transform: translate(45px, -8px) scale(1.05) rotate(5deg); }
+}
+
+@keyframes bat-flutter-reverse {
+  0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+  50% { transform: translate(-30px, -12px) scale(1.05) rotate(6deg); }
+  100% { transform: translate(-55px, 10px) scale(0.9) rotate(-5deg); }
 }

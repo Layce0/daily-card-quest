@@ -80,7 +80,7 @@ export const PackRevealFlow = ({ cards, isOpen, onClose, initialOwnedCardIds, pa
         setCurrentCardIndex(prev => prev + 1);
         setCardRevealed(false);
       } else {
-        handleClose();
+        setShowSummary(true);
       }
       setSlideDir(null);
       setDragX(0);

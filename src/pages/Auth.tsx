@@ -9,8 +9,9 @@ import { Mail, Lock, LogIn, UserPlus, Eye, EyeOff, Check, X } from 'lucide-react
 import { toast } from 'sonner';
 import { z } from 'zod';
 const Lottie = lazy(() => import('lottie-react'));
-const flipzLogo = '/flipz-logo-new.png';
+
 import { ForgotPasswordDialog } from '@/components/ForgotPasswordDialog';
+import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
 
 const passwordRules = [
   { key: 'minLength', test: (p: string) => p.length >= 8, label: '8 caractères minimum' },
@@ -24,6 +25,8 @@ const MAX_ATTEMPTS = 5;
 const LOCKOUT_SECONDS = 120;
 
 const Auth = () => {
+  const { data: activeDailyBooster } = useActiveDailyBooster();
+  const flipzLogo = activeDailyBooster?.is_daily_replacement ? '/flipz-logo-halloween.png' : '/flipz-logo-new.png';
   const [catData, setCatData] = useState<any>(null);
 
   useEffect(() => {
@@ -48,6 +51,13 @@ const Auth = () => {
   // deep links) come back here after login/signup. Reject anything that
   // isn't a same-origin relative path.
   const nextParam = searchParams.get('next');
+  const refParam = searchParams.get('ref');
+
+  useEffect(() => {
+    if (refParam) {
+      localStorage.setItem('flipz_pending_referral_code', refParam.toUpperCase());
+    }
+  }, [refParam]);
   const safeNext = nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/';
 
   const authSchema = z.object({

@@ -7,7 +7,7 @@ const config: CapacitorConfig = {
   plugins: {
     AdMob: {
       appIdAndroid: 'ca-app-pub-6710624405927150~8366517843',
-      appIdIos: 'ca-app-pub-6340983480597130~9251933354',
+      appIdIos: 'ca-app-pub-6710624405927150~1172824240',
     },
   },
 };

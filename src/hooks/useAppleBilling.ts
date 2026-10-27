@@ -20,6 +20,11 @@ const PACK_TO_PRODUCT: Record<string, string> = {
   ultra_10: 'pack_ultra_10',
   ultra_20: 'pack_ultra_20',
   ultra_50: 'pack_ultra_50',
+  // Halloween packs -> réutilisent les mêmes ID produits App Store existants
+  halloween_10: 'pack_standard_10',
+  halloween_50: 'pack_standard_50',
+  halloween_lucky_10: 'pack_lucky_10',
+  halloween_lucky_50: 'pack_lucky_50',
 };
 
 /**
@@ -127,7 +132,8 @@ export const useAppleBilling = () => {
 
     // 1. Register all products
     try {
-      const productsToRegister = Object.values(PACK_TO_PRODUCT).map(productId => ({
+      const uniqueProductIds = [...new Set(Object.values(PACK_TO_PRODUCT))];
+      const productsToRegister = uniqueProductIds.map(productId => ({
         id: productId,
         type: CdvPurchase.ProductType.CONSUMABLE,
         platform: CdvPurchase.Platform.APPLE_APPSTORE,
@@ -152,16 +158,15 @@ export const useAppleBilling = () => {
           .when()
           .productUpdated((product: any) => {
             if (product?.pricing?.price) {
-              const packId = Object.keys(PACK_TO_PRODUCT).find(
-                key => PACK_TO_PRODUCT[key] === product.id
-              );
-              if (packId) {
-                setPrices(prev =>
-                  prev[packId] === product.pricing.price
-                    ? prev
-                    : { ...prev, [packId]: product.pricing.price }
-                );
-              }
+              Object.entries(PACK_TO_PRODUCT).forEach(([key, prodId]) => {
+                if (prodId === product.id) {
+                  setPrices(prev =>
+                    prev[key] === product.pricing.price
+                      ? prev
+                      : { ...prev, [key]: product.pricing.price }
+                  );
+                }
+              });
             }
           })
           .approved(async (transaction: any) => {
@@ -358,12 +363,29 @@ export const useAppleBilling = () => {
         }
 
         await new Promise<void>((resolve, reject) => {
+          let safetyTimeout: any = setTimeout(() => {
+            if (pendingRef.current && !pendingRef.current.finished) {
+              pendingRef.current.finished = true;
+              pendingRef.current = null;
+              reject(new Error("Délai d'attente du paiement dépassé"));
+            }
+          }, 60000);
+
+          const safeResolve = () => {
+            if (safetyTimeout) clearTimeout(safetyTimeout);
+            resolve();
+          };
+          const safeReject = (err: any) => {
+            if (safetyTimeout) clearTimeout(safetyTimeout);
+            reject(err);
+          };
+
           // Register pending purchase context for the global listener
           pendingRef.current = {
             packId,
             productId,
-            resolve,
-            reject,
+            resolve: safeResolve,
+            reject: safeReject,
             onSuccess,
             finished: false,
           };

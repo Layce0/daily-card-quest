@@ -100,7 +100,8 @@ export const ParticlesBackground = memo(() => {
         }
 
         ctx.globalAlpha = currentOpacity;
-        ctx.fillStyle = 'hsl(275, 85%, 80%)';
+        const hue = Math.floor(Math.random() * 2) === 0 ? 25 : 275;
+        ctx.fillStyle = hue === 25 ? 'hsl(25, 95%, 65%)' : 'hsl(275, 80%, 72%)';
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fill();

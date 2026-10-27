@@ -17,8 +17,11 @@ import { GameCard } from '@/types/card';
 import { cn } from '@/lib/utils';
 import packBoosterImg from '@/assets/pack-booster.png';
 import { useSfx } from '@/hooks/useSfx';
+import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
 
 const Packs = () => {
+  const { data: activeDailyBooster } = useActiveDailyBooster();
+  const isHalloweenActive = !!activeDailyBooster?.is_daily_replacement;
   const { user, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -285,7 +288,7 @@ const Packs = () => {
           {/* Button directly below booster */}
           <div className="flex flex-col items-center z-10">
           <Button 
-            variant="gold" 
+            variant={isHalloweenActive ? "halloween" : "gold"} 
             size="xl" 
             onClick={handleWatchAd}
             disabled={isWatchingAd}
@@ -324,8 +327,7 @@ const Packs = () => {
           }}
         />
       ) : (
-          <div className="fixed inset-0 z-[60] bg-background flex flex-col items-center justify-center p-4 select-none"
-            style={{ touchAction: 'pan-y' }}
+          <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center p-4 select-none" style={{ background: isHalloweenActive ? "radial-gradient(ellipse at 50% 60%, #1c0738 0%, #0a0117 60%, #040009 100%)" : undefined, touchAction: "pan-y" }}
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
             onMouseLeave={handleMouseUp}

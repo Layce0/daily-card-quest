@@ -49,7 +49,7 @@
     "stockReserve": "Card in reserve",
     "stockOpening": "Opening...",
     "cardAvailable": "Card available!",
-    "storedStock": "Holding stock: {{current}}/{{max}}"
+    "storedStock": "{{current}}/{{max}} in reserve"
   },
   "profile": {
     "title": "Profile",

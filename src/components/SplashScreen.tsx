@@ -232,7 +232,7 @@ export const SplashScreen = ({ isAuthReady }: SplashScreenProps) => {
       }}
     >
       {/* Dynamic Overlay gradient for bottom legibility */}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#0f0d17]/85 via-transparent to-[#0f0d17]/20 z-0 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#0a0117]/90 via-[#0d0422]/50 to-transparent z-0 pointer-events-none" />
 
       {/* Glassmorphic Loading Area */}
       <div className="relative w-full flex flex-col items-center gap-3 px-6 pb-[12vh] z-10">
@@ -253,7 +253,7 @@ export const SplashScreen = ({ isAuthReady }: SplashScreenProps) => {
                 ? 'bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 shadow-[0_0_12px_rgba(245,158,11,0.6)]'
                 : progressInt >= 100
                   ? 'bg-gradient-to-r from-green-400 via-emerald-300 to-green-500 shadow-[0_0_12px_rgba(52,211,153,0.6)]'
-                  : 'bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 shadow-[0_0_12px_rgba(245,158,11,0.6)]'
+                  : 'bg-gradient-to-r from-orange-500 via-amber-400 to-purple-500 shadow-[0_0_14px_rgba(255,107,0,0.7)]'
             }`}
             style={{ width: `${displayProgress}%` }}
           />

@@ -16,18 +16,22 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUserCards, useTradeCards, UserCardWithCount } from '@/hooks/useCards';
 import { RedeemCodeSection } from '@/components/shop/RedeemCodeSection';
+import { ReferralSection } from '@/components/shop/ReferralSection';
 import { invokeEdgeFunction } from '@/lib/edgeFunctions';
 import { useGoogleBilling } from '@/hooks/useGoogleBilling';
 import { useAppleBilling } from '@/hooks/useAppleBilling';
 import { PackProbabilitiesDialog } from '@/components/shop/PackProbabilitiesDialog';
 import { PackPurchasedDialog } from '@/components/shop/PackPurchasedDialog';
 import { useInventory } from '@/hooks/useInventory';
+import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
 
 const Shop = () => {
   const { user, isModerator } = useAuth();
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: userCards = [], isLoading: cardsLoading, refetch: refetchCards } = useUserCards(user?.id);
+  const { data: activeDailyBooster } = useActiveDailyBooster();
+  const isHalloweenActive = !!activeDailyBooster?.is_daily_replacement;
   const tradeCards = useTradeCards();
   const googleBilling = useGoogleBilling();
   const appleBilling = useAppleBilling();
@@ -124,35 +128,55 @@ const Shop = () => {
     // Web / Moderator flow
     setLoadingPackId(packId);
 
+    // Map Halloween pack IDs to existing base pack IDs for backend Stripe/simulation
+    const HALLOWEEN_TO_BASE_PACK: Record<string, string> = {
+      halloween_10: 'standard_10',
+      halloween_50: 'standard_50',
+      halloween_lucky_10: 'lucky_10',
+      halloween_lucky_50: 'lucky_50',
+    };
+    const packIdToCharge = HALLOWEEN_TO_BASE_PACK[packId] || packId;
+
     try {
       if (isModerator) {
-        const { data, error } = await invokeEdgeFunction('simulate-payment', {
-          body: { packId }
-        });
+        // Try with original packId first, fallback to basePackId if backend has legacy configs
+        let res = await invokeEdgeFunction('simulate-payment', { body: { packId } });
+        if (res.error && packIdToCharge !== packId) {
+          res = await invokeEdgeFunction('simulate-payment', { body: { packId: packIdToCharge } });
+        }
 
-        if (error) throw error;
+        if (res.error) throw res.error;
 
-        if (data.cards && data.cards.length > 0) {
-          handlePurchaseSuccess(data.cards, derivedPackType, packId);
-          toast.success(t('shop.cardsReceived', { count: data.cardCount }));
+        if (res.data?.cards && res.data.cards.length > 0) {
+          handlePurchaseSuccess(res.data.cards, derivedPackType, packId);
+          toast.success(t('shop.cardsReceived', { count: res.data.cardCount || res.data.cards.length }));
         }
       } else {
-        const { data, error } = await invokeEdgeFunction('create-pack-checkout', {
-          body: { packId }
-        });
+        // Try with original packId first, fallback to basePackId if backend has legacy configs
+        let res = await invokeEdgeFunction('create-pack-checkout', { body: { packId } });
+        if (res.error && packIdToCharge !== packId) {
+          res = await invokeEdgeFunction('create-pack-checkout', { body: { packId: packIdToCharge } });
+        }
 
-        if (error) throw error;
+        if (res.error) throw res.error;
 
-        if (data.url) {
-          window.open(data.url, '_blank');
+        if (res.data?.url) {
+          const win = window.open(res.data.url, '_blank');
+          if (!win || win.closed || typeof win.closed === 'undefined') {
+            window.location.href = res.data.url;
+          }
+        } else {
+          throw new Error('Lien de paiement non reçu');
         }
       }
     } catch (error: any) {
-      toast.error(t('shop.paymentError'));
+      console.error('Purchase failed:', error);
+      const detail = error?.message || error?.error_description || (typeof error === 'string' ? error : '');
+      toast.error(detail ? `${t('shop.paymentError')} [${detail}]` : t('shop.paymentError'));
     } finally {
       setLoadingPackId(null);
     }
-  }, [user, isModerator, t, refetchCards, googleBilling]);
+  }, [user, isModerator, t, refetchCards, googleBilling, appleBilling]);
 
   const handleTrade = async (card: UserCardWithCount): Promise<any[]> => {
     if (!user) {
@@ -189,6 +213,7 @@ const Shop = () => {
   const standardPacks = useMemo(() => getPacksByType('standard'), []);
   const luckyPacks = useMemo(() => getPacksByType('lucky'), []);
   const ultraPacks = useMemo(() => getPacksByType('ultra'), []);
+  const halloweenPacks = useMemo(() => getPacksByType('halloween'), []);
 
   // Allow guest viewing of shop, trades and history
 
@@ -262,6 +287,32 @@ const Shop = () => {
               </div>
             )}
 
+            {isHalloweenActive && (
+              <div className="p-4 rounded-2xl border-2 border-orange-500/40 bg-gradient-to-br from-orange-950/40 via-card to-purple-950/30 shadow-[0_0_30px_rgba(249,115,22,0.2)] space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xl">🎃</span>
+                    <div>
+                      <h2 className="font-display text-lg font-bold text-orange-200">Boutique Spéciale Halloween</h2>
+                      <p className="text-xs text-orange-300/70">Boosters exclusifs disponibles pendant l'événement !</p>
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-orange-500/20 text-orange-400 border border-orange-500/40 animate-pulse">
+                    Événement
+                  </span>
+                </div>
+                <PackSection
+                  title="Boosters Halloween"
+                  description="Débloquez des cartes exclusives d'Halloween avec ou sans bonus de chance !"
+                  packs={halloweenPacks}
+                  onPurchase={handlePurchase}
+                  isLoading={!!loadingPackId || googleBilling.loading || appleBilling.loading}
+                  loadingPackId={loadingPackId || googleBilling.loadingPackId || appleBilling.loadingPackId}
+                  localPrices={{ ...googleBilling.prices, ...appleBilling.prices }}
+                />
+              </div>
+            )}
+
             <PackSection
               title={t('shop.standardPacks')}
               description={t('shop.standardPacksDesc')}
@@ -292,6 +343,7 @@ const Shop = () => {
           </>
         )}
 
+        <ReferralSection />
         <RedeemCodeSection userCards={userCards} />
       </main>
 

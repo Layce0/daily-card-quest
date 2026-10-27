@@ -6,7 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Lock, Eye, EyeOff, Check, X } from 'lucide-react';
 import { toast } from 'sonner';
-const flipzLogo = '/flipz-logo-new.jpeg';
+import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
+
 
 const passwordRules = [
   { key: 'minLength', test: (p: string) => p.length >= 8, label: '8 caractères minimum' },
@@ -17,6 +18,8 @@ const passwordRules = [
 ];
 
 const ResetPassword = () => {
+  const { data: activeDailyBooster } = useActiveDailyBooster();
+  const flipzLogo = activeDailyBooster?.is_daily_replacement ? '/flipz-logo-halloween.png' : '/flipz-logo-new.jpeg';
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);

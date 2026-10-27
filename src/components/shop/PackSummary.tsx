@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { useTranslation } from 'react-i18next';
 import { useLocalizedCard } from '@/hooks/useLocalizedCard';
 import { cn } from '@/lib/utils';
+import { ShareBestCard } from '@/components/shop/ShareBestCard';
+import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
 
 interface PackSummaryProps {
   cards: GameCard[];
@@ -16,6 +18,8 @@ interface PackSummaryProps {
 export const PackSummary = ({ cards, ownedSnapshot, onClose }: PackSummaryProps) => {
   const { t } = useTranslation();
   const { getTitle, getDescription } = useLocalizedCard();
+  const { data: activeDailyBooster } = useActiveDailyBooster();
+  const isHalloween = !!activeDailyBooster?.is_daily_replacement;
   const [selectedCard, setSelectedCard] = useState<GameCard | null>(null);
 
   const seen = new Set<string>();
@@ -33,18 +37,21 @@ export const PackSummary = ({ cards, ownedSnapshot, onClose }: PackSummaryProps)
 
   return (
     <div className="fixed inset-0 z-[70] bg-background flex flex-col items-center p-4 overflow-y-auto">
-      <div className="w-full max-w-md flex flex-col items-center pt-6 pb-24">
+      <div className="w-full max-w-md flex flex-col items-center pt-6 pb-28">
         <h2 className="font-display text-2xl font-bold text-gradient-gold mb-1">
           {t('packs.summaryTitle', 'Résumé du pack')}
         </h2>
-        <p className="text-sm text-muted-foreground mb-6">
+        <p className="text-sm text-muted-foreground mb-4">
           {t('packs.summarySubtitle', '{{newCount}} nouvelle(s) · {{total}} carte(s)', {
             newCount,
             total: cards.length,
           })}
         </p>
 
-        <div className="grid grid-cols-3 gap-3 w-full">
+        {/* Bloc de partage de la meilleure carte & parrainage */}
+        <ShareBestCard cards={cards} isHalloween={isHalloween} />
+
+        <div className="grid grid-cols-3 gap-3 w-full mt-2">
           {enriched.map(({ card, isNew }, idx) => {
             const rarity = RARITY_CONFIG[card.rarity];
             const rarityColor = card.custom_rarity_color && card.custom_rarity ? cardDisplayColor(card) : card.custom_rarity ? 'hsl(var(--rarity-special))' : `hsl(var(--rarity-${card.rarity}))`;
@@ -82,7 +89,7 @@ export const PackSummary = ({ cards, ownedSnapshot, onClose }: PackSummaryProps)
         </div>
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-background via-background to-transparent">
+      <div className="fixed bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-background via-background to-transparent z-10">
         <div className="max-w-md mx-auto">
           <Button variant="gold" size="xl" className="w-full" onClick={onClose}>
             {t('common.finish', 'Terminer')}

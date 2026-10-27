@@ -6,7 +6,7 @@ import packLuckyImg from '@/assets/pack-lucky.png';
 import packUltraImg from '@/assets/pack-ultra.png';
 import packBoosterImg from '@/assets/pack-booster.png';
 
-export type PackAnimationType = 'standard' | 'lucky' | 'ultra' | 'free';
+export type PackAnimationType = 'standard' | 'lucky' | 'ultra' | 'free' | 'halloween';
 
 interface PackOpeningAnimationProps {
   isOpen: boolean;
@@ -22,6 +22,7 @@ const GLOW_COLORS: Record<string, string> = {
   standard: 'hsl(210 100% 60%)',
   lucky: 'hsl(145 80% 50%)',
   ultra: 'hsl(280 90% 65%)',
+  halloween: 'hsl(25 100% 50%)',
 };
 
 export const PackOpeningAnimation = ({ isOpen, onComplete, packType = 'free', packId, packImageUrl, packName }: PackOpeningAnimationProps) => {
@@ -31,6 +32,7 @@ export const PackOpeningAnimation = ({ isOpen, onComplete, packType = 'free', pa
     if (packImageUrl) return packImageUrl;
     if (packType === 'ultra') return packUltraImg;
     if (packType === 'lucky') return packLuckyImg;
+    if (packType === 'halloween') return packBoosterImg;
     return packSachetImg;
   }, [packType, packImageUrl]);
   
@@ -123,8 +125,9 @@ export const PackOpeningAnimation = ({ isOpen, onComplete, packType = 'free', pa
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex flex-col items-center justify-center overflow-hidden premium-bg"
-      style={{ touchAction: 'none', cursor: 'pointer' }}
+      className="fixed inset-0 z-[70] flex flex-col items-center justify-center overflow-hidden"
+      style={{ background: "radial-gradient(ellipse at 50% 60%, #1a0535 0%, #0d0019 50%, #060008 100%)", touchAction: "none" }}
+
       onClick={handleTap}
     >
       {/* Floating ambient particles (always on) */}
@@ -132,7 +135,7 @@ export const PackOpeningAnimation = ({ isOpen, onComplete, packType = 'free', pa
         {ambientParticles.map((p) => (
           <div
             key={p.id}
-            className="absolute rounded-full bg-white"
+            className="absolute rounded-full"
             style={{
               width: p.width,
               height: p.height,

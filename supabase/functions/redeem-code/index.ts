@@ -90,6 +90,50 @@ Deno.serve(async (req) => {
       })
     }
 
+    // Check community event milestone condition if code is linked to a milestone
+    try {
+      const { data: configRow } = await supabaseAdmin
+        .from('app_config')
+        .select('value')
+        .eq('key', 'community_event')
+        .maybeSingle()
+
+      if (configRow?.value) {
+        let commConfig = configRow.value
+        if (typeof commConfig === 'string') {
+          try {
+            commConfig = JSON.parse(commConfig)
+          } catch {}
+        }
+
+        if (commConfig && Array.isArray(commConfig.milestones)) {
+          const matchedMilestone = commConfig.milestones.find(
+            (m: any) => m.reward_code && m.reward_code.trim().toUpperCase() === normalizedCode
+          )
+
+          if (matchedMilestone) {
+            const currentDownloads = Number(commConfig.current_downloads) || 0
+            const requiredDownloads = Number(matchedMilestone.downloads) || 0
+            const isActive = commConfig.is_active !== false
+
+            if (!isActive || currentDownloads < requiredDownloads) {
+              return new Response(
+                JSON.stringify({
+                  error: "Ce code appartient à l'événement communautaire et sera actif dès le palier de " + requiredDownloads.toLocaleString('fr-FR') + " téléchargements atteint ! (" + currentDownloads.toLocaleString('fr-FR') + " actuels)"
+                }),
+                {
+                  status: 400,
+                  headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+                }
+              )
+            }
+          }
+        }
+      }
+    } catch (commErr) {
+      console.warn('Community event verification error:', commErr)
+    }
+
     // Check max uses
     if (rewardCode.max_uses) {
       const { count } = await supabaseAdmin

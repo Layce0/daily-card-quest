@@ -25,6 +25,11 @@ const PACK_CONFIGS: Record<string, { priceId: string; cardCount: number; type: s
   'ultra_10': { priceId: 'price_1Sz299DcvxD9sOlh8Ldb9wv4', cardCount: 10, type: 'ultra', multiplier: 5 },
   'ultra_20': { priceId: 'price_1Sz29ADcvxD9sOlhl3duA3wD', cardCount: 20, type: 'ultra', multiplier: 5 },
   'ultra_50': { priceId: 'price_1Sz29BDcvxD9sOlhMpuQUioR', cardCount: 50, type: 'ultra', multiplier: 5 },
+  // Packs Spéciaux Halloween (même priceId Stripe que les packs standards et chanceux existants)
+  'halloween_10': { priceId: 'price_1Sz28xDcvxD9sOlhQ0sMekyO', cardCount: 10, type: 'halloween', multiplier: 1 }, // même que standard_10 (1.79€)
+  'halloween_50': { priceId: 'price_1Sz294DcvxD9sOlhfhz1Fbkl', cardCount: 50, type: 'halloween', multiplier: 1 }, // même que standard_50 (6.49€)
+  'halloween_lucky_10': { priceId: 'price_1Sz296DcvxD9sOlhOJfyfK4g', cardCount: 10, type: 'halloween', multiplier: 2 }, // même que lucky_10 (2.99€)
+  'halloween_lucky_50': { priceId: 'price_1Sz297DcvxD9sOlhDJb7ffI4', cardCount: 50, type: 'halloween', multiplier: 2 }, // même que lucky_50 (10.49€)
 };
 
 // Simple in-memory rate limiter (per function instance)

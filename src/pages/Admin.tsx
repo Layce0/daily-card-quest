@@ -7,7 +7,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Shield, Plus, Trash2, Upload, Loader2, Gift, Save, Pencil, Layers, ExternalLink } from 'lucide-react';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { 
+  Shield, Plus, Trash2, Upload, Loader2, Gift, Save, Pencil, 
+  Layers, ExternalLink, Sparkles, CreditCard, Package, Users, BarChart3, Flame 
+} from 'lucide-react';
+import { EventsManager } from '@/components/admin/EventsManager';
 import { RewardCodesManager } from '@/components/admin/RewardCodesManager';
 import { WinstreakRewardsManager } from '@/components/admin/WinstreakRewardsManager';
 import { PackProbabilitiesManager } from '@/components/admin/PackProbabilitiesManager';
@@ -20,7 +25,6 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAllCards, useCreateCard, useDeleteCard, useUploadCardImage, useGiveCard, useAllProfiles } from '@/hooks/useCards';
 import { useUpdateCard } from '@/hooks/useUpdateCard';
-
 import { cn } from '@/lib/utils';
 
 const Admin = () => {
@@ -66,8 +70,7 @@ const Admin = () => {
     release_date: new Date().toISOString().split('T')[0],
   });
 
-  // Note: AdminRoute wrapper in App.tsx handles auth/admin validation
-  // This effect is kept as a safety fallback
+  // Admin validation fallback
   useEffect(() => {
     if (!authLoading && (!user || !isAdmin)) {
       navigate('/');
@@ -220,382 +223,449 @@ const Admin = () => {
         </div>
       </header>
 
-      <main className="px-4 space-y-8">
-        <GlobalStatsPanel />
+      <main className="px-4">
+        <Tabs defaultValue="events" className="w-full space-y-6">
+          {/* Tab Navigation Bar */}
+          <div className="overflow-x-auto pb-1 scrollbar-none">
+            <TabsList className="flex w-max min-w-full justify-start gap-1 bg-card/80 p-1.5 border border-border rounded-2xl h-auto">
+              <TabsTrigger 
+                value="events" 
+                className="flex items-center gap-2 py-2.5 px-4 text-xs sm:text-sm font-bold rounded-xl data-[state=active]:bg-orange-500 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all"
+              >
+                <Sparkles className="w-4 h-4 text-orange-300" />
+                Événements
+              </TabsTrigger>
 
-        {/* Visual CMS / Canvas Studio Banner */}
-        <div className="relative overflow-hidden rounded-2xl border border-primary/40 bg-gradient-to-r from-primary/10 via-primary/5 to-card p-5 shadow-xl">
-          <div className="flex items-center justify-between flex-wrap gap-4">
-            <div className="space-y-1 max-w-md">
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-primary text-primary-foreground">
-                  Studio Visuel WYSIWYG
-                </span>
-                <span className="text-xs text-muted-foreground">Autonome & Live</span>
-              </div>
-              <h3 className="text-lg font-extrabold text-foreground flex items-center gap-2">
-                <Layers className="w-5 h-5 text-primary" /> Canvas Studio
-              </h3>
-              <p className="text-xs text-muted-foreground">
-                Modifiez en direct les textes, boutons, badges, jauges et overlays de n'importe quelle page de l'application sans recompiler ni passer par Lovable.
-              </p>
-            </div>
-            <Button asChild size="default" className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2 shadow-lg">
-              <Link to="/admin/canvas">
-                Ouvrir le Studio <ExternalLink className="w-4 h-4" />
-              </Link>
-            </Button>
+              <TabsTrigger 
+                value="cards" 
+                className="flex items-center gap-2 py-2.5 px-4 text-xs sm:text-sm font-bold rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all"
+              >
+                <CreditCard className="w-4 h-4" />
+                Cartes ({cards.length})
+              </TabsTrigger>
+
+              <TabsTrigger 
+                value="boosters" 
+                className="flex items-center gap-2 py-2.5 px-4 text-xs sm:text-sm font-bold rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all"
+              >
+                <Package className="w-4 h-4" />
+                Boosters & Packs
+              </TabsTrigger>
+
+              <TabsTrigger 
+                value="rewards" 
+                className="flex items-center gap-2 py-2.5 px-4 text-xs sm:text-sm font-bold rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all"
+              >
+                <Gift className="w-4 h-4" />
+                Codes & Récompenses
+              </TabsTrigger>
+
+              <TabsTrigger 
+                value="users" 
+                className="flex items-center gap-2 py-2.5 px-4 text-xs sm:text-sm font-bold rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all"
+              >
+                <Users className="w-4 h-4" />
+                Joueurs & Modération
+              </TabsTrigger>
+
+              <TabsTrigger 
+                value="stats" 
+                className="flex items-center gap-2 py-2.5 px-4 text-xs sm:text-sm font-bold rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all"
+              >
+                <BarChart3 className="w-4 h-4" />
+                Statistiques
+              </TabsTrigger>
+            </TabsList>
           </div>
-        </div>
 
-        {/* Create card form */}
-        <section>
-          <h2 className="font-display text-lg mb-4 text-foreground">Créer une carte</h2>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Title FR */}
-            <div className="space-y-2">
-              <Label htmlFor="title">Titre 🇫🇷</Label>
-              <Input
-                id="title"
-                value={formData.title}
-                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                placeholder="Ex: Dragon Ancestral"
-                required
-                className="bg-card border-border"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-2">
-                <Label htmlFor="title_en">Titre 🇬🇧</Label>
-                <Input
-                  id="title_en"
-                  value={formData.title_en}
-                  onChange={(e) => setFormData({ ...formData, title_en: e.target.value })}
-                  placeholder="Ancestral Dragon"
-                  className="bg-card border-border"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="title_es">Titre 🇪🇸</Label>
-                <Input
-                  id="title_es"
-                  value={formData.title_es}
-                  onChange={(e) => setFormData({ ...formData, title_es: e.target.value })}
-                  placeholder="Dragón Ancestral"
-                  className="bg-card border-border"
-                />
-              </div>
-            </div>
+          {/* TAB 1: Événements */}
+          <TabsContent value="events" className="mt-0 focus-visible:outline-none">
+            <EventsManager />
+          </TabsContent>
 
-            {/* Description FR */}
-            <div className="space-y-2">
-              <Label htmlFor="description">Description 🇫🇷</Label>
-              <Textarea
-                id="description"
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                placeholder="Une courte description..."
-                required
-                className="bg-card border-border min-h-20"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-2">
-                <Label htmlFor="desc_en">Description 🇬🇧</Label>
-                <Textarea
-                  id="desc_en"
-                  value={formData.description_en}
-                  onChange={(e) => setFormData({ ...formData, description_en: e.target.value })}
-                  placeholder="A short description..."
-                  className="bg-card border-border min-h-20"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="desc_es">Description 🇪🇸</Label>
-                <Textarea
-                  id="desc_es"
-                  value={formData.description_es}
-                  onChange={(e) => setFormData({ ...formData, description_es: e.target.value })}
-                  placeholder="Una breve descripción..."
-                  className="bg-card border-border min-h-20"
-                />
-              </div>
-            </div>
+          {/* TAB 2: Cartes */}
+          <TabsContent value="cards" className="mt-0 space-y-8 focus-visible:outline-none">
+            {/* Create card form */}
+            <section className="bg-card/40 border border-border p-5 rounded-2xl">
+              <h2 className="font-display text-lg mb-4 text-foreground">Créer une carte</h2>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                {/* Title FR */}
+                <div className="space-y-2">
+                  <Label htmlFor="title">Titre 🇫🇷</Label>
+                  <Input
+                    id="title"
+                    value={formData.title}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    placeholder="Ex: Dragon Ancestral"
+                    required
+                    className="bg-card border-border"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="title_en">Titre 🇬🇧</Label>
+                    <Input
+                      id="title_en"
+                      value={formData.title_en}
+                      onChange={(e) => setFormData({ ...formData, title_en: e.target.value })}
+                      placeholder="Ancestral Dragon"
+                      className="bg-card border-border"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="title_es">Titre 🇪🇸</Label>
+                    <Input
+                      id="title_es"
+                      value={formData.title_es}
+                      onChange={(e) => setFormData({ ...formData, title_es: e.target.value })}
+                      placeholder="Dragón Ancestral"
+                      className="bg-card border-border"
+                    />
+                  </div>
+                </div>
 
-            {/* Image upload */}
-            <div className="space-y-2">
-              <Label>Image</Label>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleImageUpload}
-                className="hidden"
-              />
-              <div className="flex gap-2">
-                <Input
-                  value={formData.image_url}
-                  onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-                  placeholder="URL de l'image ou uploadez"
-                  className="bg-card border-border"
-                />
+                {/* Description FR */}
+                <div className="space-y-2">
+                  <Label htmlFor="description">Description 🇫🇷</Label>
+                  <Textarea
+                    id="description"
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    placeholder="Une courte description..."
+                    required
+                    className="bg-card border-border min-h-20"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="desc_en">Description 🇬🇧</Label>
+                    <Textarea
+                      id="desc_en"
+                      value={formData.description_en}
+                      onChange={(e) => setFormData({ ...formData, description_en: e.target.value })}
+                      placeholder="A short description..."
+                      className="bg-card border-border min-h-20"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="desc_es">Description 🇪🇸</Label>
+                    <Textarea
+                      id="desc_es"
+                      value={formData.description_es}
+                      onChange={(e) => setFormData({ ...formData, description_es: e.target.value })}
+                      placeholder="Una breve descripción..."
+                      className="bg-card border-border min-h-20"
+                    />
+                  </div>
+                </div>
+
+                {/* Image upload */}
+                <div className="space-y-2">
+                  <Label>Image</Label>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    className="hidden"
+                  />
+                  <div className="flex gap-2">
+                    <Input
+                      value={formData.image_url}
+                      onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
+                      placeholder="URL de l'image ou uploadez"
+                      className="bg-card border-border"
+                    />
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      size="icon"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={uploadImage.isPending}
+                    >
+                      {uploadImage.isPending ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Upload className="w-4 h-4" />
+                      )}
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Preview */}
+                {formData.image_url && (
+                  <div className="aspect-video rounded-xl overflow-hidden bg-card border border-border max-w-xs">
+                    <img 
+                      src={formData.image_url} 
+                      alt="Preview" 
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+invalide';
+                      }}
+                    />
+                  </div>
+                )}
+
+                {/* Rarity */}
+                <div className="space-y-2">
+                  <Label>Rareté</Label>
+                  <Select 
+                    value={formData.rarity} 
+                    onValueChange={(value: Rarity) => setFormData({ ...formData, rarity: value })}
+                  >
+                    <SelectTrigger className="bg-card border-border">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(RARITY_CONFIG).map(([key, config]) => (
+                        <SelectItem key={key} value={key}>
+                          <span style={{ color: config.color }}>{config.label}</span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Release Date */}
+                <div className="space-y-2">
+                  <Label htmlFor="date">Date de sortie</Label>
+                  <Input
+                    id="date"
+                    type="date"
+                    value={formData.release_date}
+                    onChange={(e) => setFormData({ ...formData, release_date: e.target.value })}
+                    required
+                    className="bg-card border-border"
+                  />
+                </div>
+
                 <Button 
-                  type="button" 
-                  variant="outline" 
-                  size="icon"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={uploadImage.isPending}
+                  type="submit" 
+                  variant="gold" 
+                  className="w-full"
+                  disabled={createCard.isPending}
                 >
-                  {uploadImage.isPending ? (
+                  {createCard.isPending ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
-                    <Upload className="w-4 h-4" />
+                    <>
+                      <Plus className="w-4 h-4" />
+                      Créer la carte
+                    </>
                   )}
+                </Button>
+              </form>
+            </section>
+
+            {/* Give card to user */}
+            <section className="bg-card/40 border border-border p-5 rounded-2xl">
+              <h2 className="font-display text-lg mb-4 text-foreground flex items-center gap-2">
+                <Gift className="w-5 h-5 text-primary" />
+                Donner une carte
+              </h2>
+              <form onSubmit={handleGiveCard} className="space-y-4">
+                <div className="space-y-2">
+                  <Label>Utilisateur</Label>
+                  <Select 
+                    value={giveFormData.userId} 
+                    onValueChange={(value) => setGiveFormData({ ...giveFormData, userId: value })}
+                  >
+                    <SelectTrigger className="bg-card border-border">
+                      <SelectValue placeholder="Sélectionner un utilisateur" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {profilesLoading ? (
+                        <div className="flex justify-center py-2">
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        </div>
+                      ) : profiles.length === 0 ? (
+                        <div className="text-sm text-muted-foreground p-2">Aucun utilisateur</div>
+                      ) : (
+                        profiles.map((profile) => (
+                          <SelectItem key={profile.id} value={profile.id}>
+                            {profile.email}
+                          </SelectItem>
+                        ))
+                      )}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Carte à donner</Label>
+                  <Select 
+                    value={giveFormData.cardId} 
+                    onValueChange={(value) => setGiveFormData({ ...giveFormData, cardId: value })}
+                  >
+                    <SelectTrigger className="bg-card border-border">
+                      <SelectValue placeholder="Sélectionner une carte" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {cards.map((card) => (
+                        <SelectItem key={card.id} value={card.id}>
+                          <div className="flex items-center gap-2">
+                            <span>{card.title}</span>
+                            <span 
+                              className="text-xs"
+                              style={{ color: RARITY_CONFIG[card.rarity as Rarity]?.color }}
+                            >
+                              ({RARITY_CONFIG[card.rarity as Rarity]?.label})
+                            </span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <Button 
+                  type="submit" 
+                  variant="mystical" 
+                  className="w-full"
+                  disabled={giveCard.isPending}
+                >
+                  {giveCard.isPending ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <>
+                      <Gift className="w-4 h-4" />
+                      Donner la carte
+                    </>
+                  )}
+                </Button>
+              </form>
+            </section>
+
+            {/* Cartes existantes */}
+            <section className="bg-card/40 border border-border p-5 rounded-2xl">
+              <h2 className="font-display text-lg mb-4 text-foreground">
+                Cartes existantes ({cards.length})
+              </h2>
+              
+              {cardsLoading ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                </div>
+              ) : cards.length === 0 ? (
+                <p className="text-muted-foreground text-center py-8">Aucune carte créée</p>
+              ) : (
+                <div className="space-y-3">
+                  {cards.map((card) => {
+                    const rarityConfig = RARITY_CONFIG[card.rarity as Rarity];
+                    return (
+                      <div 
+                        key={card.id}
+                        className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border"
+                      >
+                        <img 
+                          src={card.image_url} 
+                          alt={card.title}
+                          className="w-12 h-16 object-cover rounded-lg"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-display text-sm truncate">{card.title}</h4>
+                          <span 
+                            className={cn(
+                              "inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase",
+                              rarityConfig.bgClass
+                            )}
+                            style={{ color: card.rarity === 'legendary' ? 'hsl(240, 20%, 6%)' : 'white' }}
+                          >
+                            {rarityConfig.label}
+                          </span>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleEditCard(card)}
+                          className="text-primary hover:text-primary hover:bg-primary/10"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDelete(card.id, card.title)}
+                          disabled={deleteCard.isPending}
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          </TabsContent>
+
+          {/* TAB 3: Boosters & Packs */}
+          <TabsContent value="boosters" className="mt-0 space-y-8 focus-visible:outline-none">
+            <BoostersManager />
+            <PackProbabilitiesManager />
+          </TabsContent>
+
+          {/* TAB 4: Codes & Récompenses */}
+          <TabsContent value="rewards" className="mt-0 space-y-8 focus-visible:outline-none">
+            <RewardCodesManager />
+            <WinstreakRewardsManager />
+          </TabsContent>
+
+          {/* TAB 5: Joueurs & Modération */}
+          <TabsContent value="users" className="mt-0 space-y-8 focus-visible:outline-none">
+            <UserAccountManager />
+            <ModeratorTools />
+          </TabsContent>
+
+          {/* TAB 6: Statistiques & Outils */}
+          <TabsContent value="stats" className="mt-0 space-y-8 focus-visible:outline-none">
+            <GlobalStatsPanel />
+
+            {/* Visual CMS / Canvas Studio Banner */}
+            <div className="relative overflow-hidden rounded-2xl border border-primary/40 bg-gradient-to-r from-primary/10 via-primary/5 to-card p-5 shadow-xl">
+              <div className="flex items-center justify-between flex-wrap gap-4">
+                <div className="space-y-1 max-w-md">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-primary text-primary-foreground">
+                      Studio Visuel WYSIWYG
+                    </span>
+                    <span className="text-xs text-muted-foreground">Autonome & Live</span>
+                  </div>
+                  <h3 className="text-lg font-extrabold text-foreground flex items-center gap-2">
+                    <Layers className="w-5 h-5 text-primary" /> Canvas Studio
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    Modifiez en direct les textes, boutons, badges, jauges et overlays de n'importe quelle page de l'application sans recompiler ni passer par Lovable.
+                  </p>
+                </div>
+                <Button asChild size="default" className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2 shadow-lg">
+                  <Link to="/admin/canvas">
+                    Ouvrir le Studio <ExternalLink className="w-4 h-4" />
+                  </Link>
                 </Button>
               </div>
             </div>
 
-            {/* Preview */}
-            {formData.image_url && (
-              <div className="aspect-video rounded-xl overflow-hidden bg-card border border-border max-w-xs">
-                <img 
-                  src={formData.image_url} 
-                  alt="Preview" 
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+invalide';
-                  }}
-                />
+            {/* Canvas Studio direct section */}
+            <section className="bg-card border border-primary/30 rounded-2xl p-5 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center shrink-0">
+                  <Layers className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <h2 className="font-bold text-base">Canvas Studio</h2>
+                  <p className="text-xs text-muted-foreground">Editez visuellement chaque page de l'app — GIFs, titres, boutons, fonds</p>
+                </div>
               </div>
-            )}
-
-            {/* Rarity */}
-            <div className="space-y-2">
-              <Label>Rareté</Label>
-              <Select 
-                value={formData.rarity} 
-                onValueChange={(value: Rarity) => setFormData({ ...formData, rarity: value })}
-              >
-                <SelectTrigger className="bg-card border-border">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(RARITY_CONFIG).map(([key, config]) => (
-                    <SelectItem key={key} value={key}>
-                      <span style={{ color: config.color }}>{config.label}</span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Release Date */}
-            <div className="space-y-2">
-              <Label htmlFor="date">Date de sortie</Label>
-              <Input
-                id="date"
-                type="date"
-                value={formData.release_date}
-                onChange={(e) => setFormData({ ...formData, release_date: e.target.value })}
-                required
-                className="bg-card border-border"
-              />
-            </div>
-
-            <Button 
-              type="submit" 
-              variant="gold" 
-              className="w-full"
-              disabled={createCard.isPending}
-            >
-              {createCard.isPending ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <>
-                  <Plus className="w-4 h-4" />
-                  Créer la carte
-                </>
-              )}
-            </Button>
-          </form>
-        </section>
-
-        {/* Give card to user */}
-        <section>
-          <h2 className="font-display text-lg mb-4 text-foreground flex items-center gap-2">
-            <Gift className="w-5 h-5 text-primary" />
-            Donner une carte
-          </h2>
-          <form onSubmit={handleGiveCard} className="space-y-4">
-            <div className="space-y-2">
-              <Label>Utilisateur</Label>
-              <Select 
-                value={giveFormData.userId} 
-                onValueChange={(value) => setGiveFormData({ ...giveFormData, userId: value })}
-              >
-                <SelectTrigger className="bg-card border-border">
-                  <SelectValue placeholder="Sélectionner un utilisateur" />
-                </SelectTrigger>
-                <SelectContent>
-                  {profilesLoading ? (
-                    <div className="flex justify-center py-2">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    </div>
-                  ) : profiles.length === 0 ? (
-                    <div className="text-sm text-muted-foreground p-2">Aucun utilisateur</div>
-                  ) : (
-                    profiles.map((profile) => (
-                      <SelectItem key={profile.id} value={profile.id}>
-                        {profile.email}
-                      </SelectItem>
-                    ))
-                  )}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Carte à donner</Label>
-              <Select 
-                value={giveFormData.cardId} 
-                onValueChange={(value) => setGiveFormData({ ...giveFormData, cardId: value })}
-              >
-                <SelectTrigger className="bg-card border-border">
-                  <SelectValue placeholder="Sélectionner une carte" />
-                </SelectTrigger>
-                <SelectContent>
-                  {cards.map((card) => (
-                    <SelectItem key={card.id} value={card.id}>
-                      <div className="flex items-center gap-2">
-                        <span>{card.title}</span>
-                        <span 
-                          className="text-xs"
-                          style={{ color: RARITY_CONFIG[card.rarity as Rarity]?.color }}
-                        >
-                          ({RARITY_CONFIG[card.rarity as Rarity]?.label})
-                        </span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <Button 
-              type="submit" 
-              variant="mystical" 
-              className="w-full"
-              disabled={giveCard.isPending}
-            >
-              {giveCard.isPending ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <>
-                  <Gift className="w-4 h-4" />
-                  Donner la carte
-                </>
-              )}
-            </Button>
-          </form>
-        </section>
-
-        {/* Pack Probabilities Manager */}
-        <PackProbabilitiesManager />
-
-        {/* Reward Codes Manager */}
-        <RewardCodesManager />
-
-        {/* Winstreak Rewards Manager */}
-        <WinstreakRewardsManager />
-
-        {/* Canvas Studio — page dédiée */}
-        <section className="bg-card border border-primary/30 rounded-2xl p-5 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center shrink-0">
-              <Layers className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <h2 className="font-bold text-base">Canvas Studio</h2>
-              <p className="text-xs text-muted-foreground">Editez visuellement chaque page de l'app — GIFs, titres, boutons, fonds</p>
-            </div>
-          </div>
-          <Button asChild className="shrink-0 gap-2">
-            <Link to="/admin/canvas">
-              <ExternalLink className="w-4 h-4" />
-              Ouvrir le Studio
-            </Link>
-          </Button>
-        </section>
-
-        {/* User Account Manager */}
-        <UserAccountManager />
-
-        {/* Moderator Tools */}
-        <ModeratorTools />
-
-        <BoostersManager />
-
-
-        <section>
-          <h2 className="font-display text-lg mb-4 text-foreground">
-            Cartes existantes ({cards.length})
-          </h2>
-          
-          {cardsLoading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-            </div>
-          ) : cards.length === 0 ? (
-            <p className="text-muted-foreground text-center py-8">Aucune carte créée</p>
-          ) : (
-            <div className="space-y-3">
-              {cards.map((card) => {
-                const rarityConfig = RARITY_CONFIG[card.rarity as Rarity];
-                return (
-                  <div 
-                    key={card.id}
-                    className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border"
-                  >
-                    <img 
-                      src={card.image_url} 
-                      alt={card.title}
-                      className="w-12 h-16 object-cover rounded-lg"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <h4 className="font-display text-sm truncate">{card.title}</h4>
-                      <span 
-                        className={cn(
-                          "inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase",
-                          rarityConfig.bgClass
-                        )}
-                        style={{ color: card.rarity === 'legendary' ? 'hsl(240, 20%, 6%)' : 'white' }}
-                      >
-                        {rarityConfig.label}
-                      </span>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleEditCard(card)}
-                      className="text-primary hover:text-primary hover:bg-primary/10"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleDelete(card.id, card.title)}
-                      disabled={deleteCard.isPending}
-                      className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
+              <Button asChild className="shrink-0 gap-2">
+                <Link to="/admin/canvas">
+                  <ExternalLink className="w-4 h-4" />
+                  Ouvrir le Studio
+                </Link>
+              </Button>
+            </section>
+          </TabsContent>
+        </Tabs>
       </main>
 
       {/* Edit Card Dialog */}

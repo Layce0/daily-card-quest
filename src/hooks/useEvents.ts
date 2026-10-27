@@ -1,0 +1,264 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { Booster, useBoosters } from './useBoosters';
+
+const db = supabase as any;
+
+export interface GameEvent {
+  id: string;
+  name: string;
+  description: string;
+  type: 'halloween' | 'booster_drop' | 'bonus_rates' | 'special';
+  is_active: boolean;
+  booster_id?: string | null;
+  daily_cycle_hours?: number;
+  start_at?: string | null;
+  end_at?: string | null;
+  theme?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+const STORAGE_KEY = 'flipz_game_events_config';
+
+const getDefaultHalloweenEvent = (boosters: Booster[] = []): GameEvent => {
+  const hwBooster = boosters.find(b => 
+    b.is_daily_replacement || 
+    b.name.toLowerCase().includes('halloween')
+  ) || boosters[0];
+
+  return {
+    id: 'event-halloween-main',
+    name: '🎃 Événement Halloween',
+    description: "Remplace la carte quotidienne par le booster Halloween avec animations citrouilles, toiles d'araignées et compte à rebours dédié.",
+    type: 'halloween',
+    is_active: !!hwBooster?.is_daily_replacement,
+    booster_id: hwBooster?.id || null,
+    daily_cycle_hours: hwBooster?.daily_cycle_hours || 12,
+    theme: 'halloween',
+    created_at: new Date().toISOString(),
+  };
+};
+
+const getLocalEvents = (boosters: Booster[] = []): GameEvent[] => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
+    }
+  } catch {}
+  return [getDefaultHalloweenEvent(boosters)];
+};
+
+export const useEvents = () => {
+  const qc = useQueryClient();
+  const { data: boosters = [] } = useBoosters();
+
+  const query = useQuery({
+    queryKey: ['events'],
+    staleTime: 10 * 1000,
+    initialData: () => getLocalEvents(boosters),
+    queryFn: async (): Promise<GameEvent[]> => {
+      try {
+        // 1. Lire depuis app_config
+        const { data: configRow } = await db
+          .from('app_config')
+          .select('value')
+          .eq('key', 'game_events_config')
+          .maybeSingle();
+
+        let eventsList: GameEvent[] = [];
+
+        if (configRow?.value) {
+          try {
+            const parsed = JSON.parse(configRow.value);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              eventsList = parsed;
+            }
+          } catch {}
+        }
+
+        // Si aucun événement stocké dans app_config, charger depuis le cache local ou le défaut
+        if (eventsList.length === 0) {
+          eventsList = getLocalEvents(boosters);
+        }
+
+        // Synchroniser l'état du booster quotidien si un événement halloween est présent
+        const hwEvent = eventsList.find(e => e.type === 'halloween' || e.id === 'event-halloween-main');
+        const activeReplacementBooster = boosters.find(b => b.is_daily_replacement);
+
+        if (hwEvent) {
+          // Si un booster est déjà marqué remplacement quotidien en base, aligner le statut de l'événement
+          if (activeReplacementBooster) {
+            hwEvent.is_active = true;
+            hwEvent.booster_id = activeReplacementBooster.id;
+            hwEvent.daily_cycle_hours = activeReplacementBooster.daily_cycle_hours || hwEvent.daily_cycle_hours || 12;
+          }
+        }
+
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(eventsList));
+        return eventsList;
+      } catch (err) {
+        console.warn('Failed to load events from supabase:', err);
+        return getLocalEvents(boosters);
+      }
+    },
+  });
+
+  // Sauvegarder la liste des événements et synchroniser l'activation du booster quotidien
+  const saveEventsList = async (newList: GameEvent[]) => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(newList));
+
+    // Mettre à jour app_config
+    try {
+      await db.from('app_config').upsert({
+        key: 'game_events_config',
+        value: JSON.stringify(newList),
+      }, { onConflict: 'key' });
+    } catch (e) {
+      console.warn('Could not save game_events_config to app_config:', e);
+    }
+
+    // Gérer l'événement Halloween ou le remplacement quotidien
+    const hwEvent = newList.find(e => e.type === 'halloween' || e.id === 'event-halloween-main');
+    const boosterId = hwEvent?.booster_id;
+    const isHwActive = !!hwEvent?.is_active;
+    const cycleHours = hwEvent?.daily_cycle_hours || 12;
+
+    if (isHwActive && boosterId) {
+      // Activer sur le booster
+      try {
+        // Trouver le booster en question
+        const { data: boosterData } = await db.from('boosters').select('*').eq('id', boosterId).maybeSingle();
+        if (boosterData) {
+          const colors = boosterData.rarity_colors || {};
+          colors.__event_replacement = 'true';
+          colors.__daily_cycle_hours = String(cycleHours);
+          await db.from('boosters').update({ rarity_colors: colors }).eq('id', boosterId);
+        }
+
+        // Désactiver sur les autres boosters
+        for (const b of boosters) {
+          if (b.id !== boosterId && b.rarity_colors?.__event_replacement === 'true') {
+            const cleanColors = { ...b.rarity_colors, __event_replacement: 'false' };
+            await db.from('boosters').update({ rarity_colors: cleanColors }).eq('id', b.id);
+          }
+        }
+      } catch (e) {
+        console.warn('Could not update booster rarity_colors:', e);
+      }
+
+      // Mettre à jour app_config event_daily_booster
+      try {
+        await db.from('app_config').upsert({
+          key: 'event_daily_booster',
+          value: JSON.stringify({
+            boosterId,
+            isDailyReplacement: true,
+            dailyCycleHours: cycleHours,
+            eventId: hwEvent.id,
+            eventName: hwEvent.name,
+          }),
+        }, { onConflict: 'key' });
+      } catch {}
+
+      // Mettre à jour localStorage
+      const targetBooster = boosters.find(b => b.id === boosterId);
+      if (targetBooster) {
+        localStorage.setItem('flipz_event_daily_booster', JSON.stringify({
+          isDailyReplacement: true,
+          booster: {
+            ...targetBooster,
+            is_daily_replacement: true,
+            daily_cycle_hours: cycleHours,
+          },
+          boosterId,
+          dailyCycleHours: cycleHours,
+        }));
+      }
+    } else {
+      // Désactiver le remplacement quotidien
+      try {
+        for (const b of boosters) {
+          if (b.rarity_colors?.__event_replacement === 'true') {
+            const cleanColors = { ...b.rarity_colors, __event_replacement: 'false' };
+            await db.from('boosters').update({ rarity_colors: cleanColors }).eq('id', b.id);
+          }
+        }
+      } catch (e) {
+        console.warn('Could not reset booster rarity_colors:', e);
+      }
+
+      try {
+        await db.from('app_config').upsert({
+          key: 'event_daily_booster',
+          value: JSON.stringify({
+            boosterId: null,
+            isDailyReplacement: false,
+          }),
+        }, { onConflict: 'key' });
+      } catch {}
+
+      localStorage.removeItem('flipz_event_daily_booster');
+    }
+
+    // Invalider les queries
+    qc.invalidateQueries({ queryKey: ['events'] });
+    qc.invalidateQueries({ queryKey: ['boosters'] });
+    qc.invalidateQueries({ queryKey: ['active-daily-booster'] });
+
+    // Émettre les événements globaux pour rafraîchir l'UI sans recharger la page
+    window.dispatchEvent(new CustomEvent('flipz_active_booster_changed'));
+    window.dispatchEvent(new CustomEvent('flipz_events_changed'));
+  };
+
+  const toggleEventActive = useMutation({
+    mutationFn: async ({ eventId, isActive }: { eventId: string; isActive: boolean }) => {
+      const currentList = query.data || getLocalEvents(boosters);
+      const updated = currentList.map(e => {
+        if (e.id === eventId) {
+          return { ...e, is_active: isActive, updated_at: new Date().toISOString() };
+        }
+        return e;
+      });
+      await saveEventsList(updated);
+      return updated;
+    },
+  });
+
+  const saveEvent = useMutation({
+    mutationFn: async (event: GameEvent) => {
+      const currentList = query.data || getLocalEvents(boosters);
+      const exists = currentList.some(e => e.id === event.id);
+      let updated: GameEvent[];
+      if (exists) {
+        updated = currentList.map(e => e.id === event.id ? { ...event, updated_at: new Date().toISOString() } : e);
+      } else {
+        updated = [...currentList, { ...event, created_at: new Date().toISOString() }];
+      }
+      await saveEventsList(updated);
+      return updated;
+    },
+  });
+
+  const deleteEvent = useMutation({
+    mutationFn: async (eventId: string) => {
+      const currentList = query.data || getLocalEvents(boosters);
+      const updated = currentList.filter(e => e.id !== eventId);
+      await saveEventsList(updated);
+      return updated;
+    },
+  });
+
+  return {
+    events: query.data || getLocalEvents(boosters),
+    isLoading: query.isLoading,
+    toggleEventActive,
+    saveEvent,
+    deleteEvent,
+    refetch: query.refetch,
+  };
+};

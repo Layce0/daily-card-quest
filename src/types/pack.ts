@@ -1,4 +1,4 @@
-export type PackType = 'standard' | 'lucky' | 'ultra';
+export type PackType = 'standard' | 'lucky' | 'ultra' | 'halloween';
 
 export interface PackConfig {
   id: string;
@@ -8,9 +8,23 @@ export interface PackConfig {
   type: PackType;
   multiplier: number;
   description: string;
+  isHalloween?: boolean;
 }
 
 export const PACK_CONFIGS: PackConfig[] = [
+  // Packs Spéciaux Événement Halloween (réutilisent exactement les prix des packs existants)
+  // 1. Booster Halloween 10 cartes = même prix que standard_10 (1,79 €)
+  { id: 'halloween_10', name: 'Booster Halloween', cardCount: 10, price: 179, type: 'halloween', multiplier: 1, description: '10 cartes exclusives Halloween', isHalloween: true },
+  
+  // 2. Booster Halloween 50 cartes = même prix que standard_50 (6,49 €)
+  { id: 'halloween_50', name: 'Booster Halloween', cardCount: 50, price: 649, type: 'halloween', multiplier: 1, description: '50 cartes exclusives Halloween', isHalloween: true },
+  
+  // 3. Booster Halloween x2 Chance 10 cartes = même prix que lucky_10 (2,99 €)
+  { id: 'halloween_lucky_10', name: 'Booster Halloween x2 Chance', cardCount: 10, price: 299, type: 'halloween', multiplier: 2, description: '10 cartes Halloween avec x2 chance', isHalloween: true },
+  
+  // 4. Booster Halloween x2 Chance 50 cartes = même prix que lucky_50 (10,49 €)
+  { id: 'halloween_lucky_50', name: 'Booster Halloween x2 Chance', cardCount: 50, price: 1049, type: 'halloween', multiplier: 2, description: '50 cartes Halloween avec x2 chance', isHalloween: true },
+
   // Standard packs
   { id: 'standard_5', name: 'Pack Standard', cardCount: 5, price: 99, type: 'standard', multiplier: 1, description: 'Probabilités standard' },
   { id: 'standard_10', name: 'Pack Standard', cardCount: 10, price: 179, type: 'standard', multiplier: 1, description: 'Probabilités standard' },

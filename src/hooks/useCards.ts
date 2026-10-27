@@ -47,7 +47,7 @@ export const useGiveCard = () => {
 export const useAllCards = () => {
   return useQuery({
     queryKey: ['cards'],
-    staleTime: 10 * 60 * 1000, // cards rarely change
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('cards')
@@ -55,7 +55,40 @@ export const useAllCards = () => {
         .order('created_at', { ascending: false });
       
       if (error) throw error;
-      return data as GameCard[];
+      if (!data) return [];
+
+      try {
+        const [bcRes, bRes] = await Promise.all([
+          supabase.from('booster_cards').select('card_id, booster_id, custom_rarity'),
+          supabase.from('boosters').select('id, rarity_colors, card_back_url'),
+        ]);
+
+        const boosterMap = new Map((bRes.data || []).map((b: any) => [b.id, b]));
+        const bcMap = new Map(
+          (bcRes.data || [])
+            .filter((bc: any) => bc.custom_rarity)
+            .map((bc: any) => [bc.card_id, bc])
+        );
+
+        return data.map((c: any) => {
+          const bc = bcMap.get(c.id);
+          const boosterId = bc?.booster_id || c.booster_id;
+          const booster = boosterId ? boosterMap.get(boosterId) : null;
+          const customRarity = bc?.custom_rarity || c.custom_rarity || null;
+          const customColor = customRarity && booster?.rarity_colors?.[customRarity] 
+            ? booster.rarity_colors[customRarity] 
+            : c.custom_rarity_color || null;
+
+          return {
+            ...c,
+            custom_rarity: customRarity,
+            custom_rarity_color: customColor,
+            card_back_url: booster?.card_back_url || c.card_back_url || null,
+          } as GameCard;
+        });
+      } catch (err) {
+        return data as GameCard[];
+      }
     },
   });
 };
@@ -228,6 +261,34 @@ export const useUserCards = (userId: string | undefined) => {
         }
       }
       
+      
+      // Enrich user cards with booster custom rarities and colors
+      try {
+        const [bcRes, bRes] = await Promise.all([
+          supabase.from('booster_cards').select('card_id, booster_id, custom_rarity'),
+          supabase.from('boosters').select('id, rarity_colors, card_back_url'),
+        ]);
+
+        const boosterMap = new Map((bRes.data || []).map((b: any) => [b.id, b]));
+        const bcMap = new Map(
+          (bcRes.data || [])
+            .filter((bc: any) => bc.custom_rarity)
+            .map((bc: any) => [bc.card_id, bc])
+        );
+
+        for (const item of cardCountMap.values()) {
+          const bc = bcMap.get(item.card.id);
+          const boosterId = bc?.booster_id || item.card.booster_id;
+          const booster = boosterId ? boosterMap.get(boosterId) : null;
+          const customRarity = bc?.custom_rarity || item.card.custom_rarity || null;
+          if (customRarity) {
+            item.card.custom_rarity = customRarity;
+            item.card.custom_rarity_color = booster?.rarity_colors?.[customRarity] || item.card.custom_rarity_color || null;
+            item.card.card_back_url = booster?.card_back_url || item.card.card_back_url || null;
+          }
+        }
+      } catch {}
+
       return Array.from(cardCountMap.values())
         .map(({ card, count, obtained_at }) => ({
           ...card,
@@ -296,7 +357,7 @@ export const useTodayCard = (userId: string | undefined) => {
       }
 
       const now = new Date();
-      const cooldownMs = 1 * 60 * 60 * 1000; // 1 hour cooldown
+      const cooldownMs = Math.max(1, cooldownHours) * 60 * 60 * 1000;
       const elapsed = lastCollectedAt ? now.getTime() - lastCollectedAt.getTime() : cooldownMs * 2;
       const storedCards = Math.min(2, Math.max(0, Math.floor(elapsed / cooldownMs)));
       const stillOnCooldown = storedCards === 0 && !!lastCollectedAt;
@@ -563,7 +624,7 @@ export const useLastDailyCardAt = (userId: string | undefined) => {
 };
 
 // Check if user has collected a card in the last 1 hour (with max 2 banked cards)
-export const useHasCollectedToday = (userId: string | undefined, cardId: string | undefined) => {
+export const useHasCollectedToday = (userId: string | undefined, cardId?: string | undefined, cooldownHours: number = 1) => {
   const query = useLastDailyCardAt(userId);
 
   let hasCollected: boolean | undefined;
@@ -573,7 +634,7 @@ export const useHasCollectedToday = (userId: string | undefined, cardId: string 
     hasCollected = undefined;
     storedCards = 0;
   } else if (query.data) {
-    const cooldownMs = 1 * 60 * 60 * 1000; // 1 hour cooldown
+    const cooldownMs = Math.max(1, cooldownHours) * 60 * 60 * 1000;
     const elapsed = Date.now() - query.data.getTime();
     storedCards = Math.min(2, Math.max(0, Math.floor(elapsed / cooldownMs)));
     hasCollected = storedCards === 0;

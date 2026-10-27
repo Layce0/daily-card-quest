@@ -7,6 +7,7 @@ import { MysteryCard } from '@/components/MysteryCard';
 import { Navigation } from '@/components/Navigation';
 
 import { WinstreakBadge } from '@/components/WinstreakBadge';
+import { CommunityEventBadge } from '@/components/CommunityEventBadge';
 import { Clock, Loader2, Sparkles, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
@@ -17,7 +18,8 @@ import { useNotifications } from '@/hooks/useNotifications';
 import { toast } from 'sonner';
 import { StreakLostDialog } from '@/components/StreakLostDialog';
 import { useSfx } from '@/hooks/useSfx';
-const flipzLogo = '/flipz-logo-new.png';
+import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
+
 
 const MYSTERY_PLACEHOLDER: GameCard = {
   id: 'mystery-pending',
@@ -95,14 +97,14 @@ const CountdownTimer = ({ lastCollectedAt, timerHours = 1, storedCards = 0 }: { 
           <span ref={timerRef} className="font-mono text-primary font-semibold">00:00:00</span>
         )}
       </div>
-      <span className="text-[11px] text-amber-300/90 font-medium bg-amber-500/10 px-3 py-0.5 rounded-full border border-amber-500/20">
-        {t('home.storedStock', { current: storedCards, max: 2 })}
-      </span>
+
     </div>
   );
 };
 
 const Index = () => {
+  const { data: activeDailyBooster } = useActiveDailyBooster();
+  const flipzLogo = activeDailyBooster?.is_daily_replacement ? '/flipz-logo-halloween.png' : '/flipz-logo-new.png';
   const [isRunning, setIsRunning] = useState(false);
   const [catData, setCatData] = useState<any>(null);
   const [catRunData, setCatRunData] = useState<any>(null);
@@ -238,11 +240,10 @@ const Index = () => {
     <div className="min-h-screen pb-24">
       {/* Header */}
       <header className="pb-0 px-4 text-center relative">
-        {streakData && (
-          <div className="absolute top-20 right-4 z-20">
-            <WinstreakBadge streak={streakData.current_streak} />
-          </div>
-        )}
+        <div className="absolute top-20 right-4 z-20 flex flex-col items-end gap-2">
+          {streakData && <WinstreakBadge streak={streakData.current_streak} />}
+          <CommunityEventBadge />
+        </div>
         <div className="translate-y-[10px]" data-tour="logo">
           <img src={flipzLogo} alt="FLIPZ" className="w-[calc(42rem+125px)] sm:w-[calc(50rem+125px)] mx-auto" />
         </div>

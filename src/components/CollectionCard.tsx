@@ -22,7 +22,7 @@ export const CollectionCard = memo(({ card, onClick }: CollectionCardProps) => {
     >
       <div 
         className={cn(
-          "absolute -inset-1 rounded-xl opacity-50 group-hover:opacity-100 transition-opacity blur-sm",
+          "absolute -inset-1 rounded-xl opacity-40 group-hover:opacity-90 transition-opacity duration-500 blur-md",
           card.rarity === 'legendary' && "animate-glow-pulse"
         )}
         style={{ background: cardDisplayColor(card) }}
@@ -38,10 +38,10 @@ export const CollectionCard = memo(({ card, onClick }: CollectionCardProps) => {
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
             loading="lazy"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-card via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0a0117]/90 via-transparent to-transparent" />
         </div>
 
-        <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-card to-transparent">
+        <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-[#0a0117]/95 to-transparent">
           <span 
             className={cn(
               "inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider mb-1",

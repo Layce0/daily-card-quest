@@ -20,6 +20,10 @@ const PACK_CONFIGS: Record<string, { cardCount: number; type: string; multiplier
   'ultra_10': { cardCount: 10, type: 'ultra', multiplier: 5 },
   'ultra_20': { cardCount: 20, type: 'ultra', multiplier: 5 },
   'ultra_50': { cardCount: 50, type: 'ultra', multiplier: 5 },
+  'halloween_10': { cardCount: 10, type: 'halloween', multiplier: 1 },
+  'halloween_50': { cardCount: 50, type: 'halloween', multiplier: 1 },
+  'halloween_lucky_10': { cardCount: 10, type: 'halloween', multiplier: 2 },
+  'halloween_lucky_50': { cardCount: 50, type: 'halloween', multiplier: 2 },
 };
 
 const logStep = (step: string, details?: any) => {
@@ -68,11 +72,54 @@ serve(async (req) => {
     }
     logStep("Role verified", { roles: roleData.map((r: any) => r.role) });
 
-    // Get all available cards
-    const { data: cards, error: cardsError } = await supabaseClient
-      .from('cards')
-      .select('*')
-      .is('booster_id', null);
+    const isHalloweenPack = packId.startsWith('halloween_');
+    let cards: any[] = [];
+    let boosterCardsMeta: any[] = [];
+
+    if (isHalloweenPack) {
+      // Récupérer le booster Halloween actif depuis app_config
+      const { data: confRow } = await supabaseClient
+        .from('app_config')
+        .select('value')
+        .eq('key', 'event_daily_booster')
+        .maybeSingle();
+
+      let boosterId = null;
+      if (confRow?.value) {
+        try {
+          const parsedConf = JSON.parse(confRow.value);
+          if (parsedConf.boosterId) boosterId = parsedConf.boosterId;
+        } catch {}
+      }
+
+      if (boosterId) {
+        const { data: bcLinks } = await supabaseClient
+          .from('booster_cards')
+          .select('card_id, custom_rarity')
+          .eq('booster_id', boosterId);
+
+        boosterCardsMeta = bcLinks || [];
+        const cardIds = (bcLinks || []).map((b: any) => b.card_id).filter(Boolean);
+
+        if (cardIds.length > 0) {
+          const { data: bCards } = await supabaseClient
+            .from('cards')
+            .select('*')
+            .or(`booster_id.eq.${boosterId},id.in.(${cardIds.join(',')})`);
+          cards = bCards || [];
+        }
+      }
+    }
+
+    if (!cards || cards.length === 0) {
+      const { data: defaultCards, error: cardsError } = await supabaseClient
+        .from('cards')
+        .select('*')
+        .is('booster_id', null);
+
+      if (cardsError) throw cardsError;
+      cards = defaultCards || [];
+    }
 
     if (cardsError) throw cardsError;
     if (!cards || cards.length === 0) throw new Error("No cards available");
@@ -137,7 +184,7 @@ serve(async (req) => {
 
     // Fetch probability tables from database
     let dbPackType = 'paid_standard';
-    if (packType === 'lucky') dbPackType = 'paid_lucky';
+    if (packType === 'lucky' || packConfig.multiplier === 2) dbPackType = 'paid_lucky';
     else if (packType === 'ultra' || packType === 'ultra_lucky') dbPackType = 'paid_ultra';
 
     const { data: probRows, error: probError } = await supabaseClient

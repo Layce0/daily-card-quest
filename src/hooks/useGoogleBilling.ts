@@ -32,6 +32,11 @@ const PACK_TO_PRODUCT: Record<string, string> = {
   ultra_10: 'pack_ultra_10',
   ultra_20: 'pack_ultra_20',
   ultra_50: 'pack_ultra_50',
+  // Halloween packs -> réutilisent les mêmes ID produits Google Play Store existants
+  halloween_10: 'pack_standard_10',
+  halloween_50: 'pack_standard_50',
+  halloween_lucky_10: 'pack_lucky_10',
+  halloween_lucky_50: 'pack_lucky_50',
 };
 
 export const useGoogleBilling = () => {
@@ -48,7 +53,7 @@ export const useGoogleBilling = () => {
 
     const fetchPrices = async () => {
       try {
-        const productIds = Object.values(PACK_TO_PRODUCT);
+        const productIds = [...new Set(Object.values(PACK_TO_PRODUCT))];
         const result = await BillingPlugin.getProducts({ productIds });
         if (result && result.prices) {
           // Inverse map to store prices by packId

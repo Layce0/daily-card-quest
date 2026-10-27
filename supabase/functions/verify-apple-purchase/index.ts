@@ -186,9 +186,53 @@ serve(async (req) => {
 
     const { cardCount, type: packType } = packConfig;
 
-    // Get all cards
-    const { data: cards, error: cardsError } = await supabase.from('cards').select('*').is('booster_id', null);
-    if (cardsError || !cards || cards.length === 0) throw new Error("Aucune carte disponible");
+    // Get all cards (may be overridden for Halloween)
+    let cards: any[] = [];
+    {
+      const { data: defaultCards, error: cardsError } = await supabase.from('cards').select('*').is('booster_id', null);
+      if (cardsError) throw cardsError;
+      cards = defaultCards || [];
+    }
+    if (!cards || cards.length === 0) throw new Error("Aucune carte disponible");
+
+    // === HALLOWEEN BOOSTER POOL ===
+    const isHalloweenPack = packId.startsWith('halloween_');
+    if (isHalloweenPack) {
+      logStep("Halloween pack detected, fetching booster pool", { packId });
+      const { data: confRow } = await supabase
+        .from('app_config')
+        .select('value')
+        .eq('key', 'event_daily_booster')
+        .maybeSingle();
+
+      let boosterId = null;
+      if (confRow?.value) {
+        try {
+          const parsedConf = JSON.parse(confRow.value);
+          if (parsedConf.boosterId) boosterId = parsedConf.boosterId;
+        } catch {}
+      }
+
+      if (boosterId) {
+        const { data: bcLinks } = await supabase
+          .from('booster_cards')
+          .select('card_id, custom_rarity')
+          .eq('booster_id', boosterId);
+
+        const cardIds = (bcLinks || []).map((b) => b.card_id).filter(Boolean);
+        if (cardIds.length > 0) {
+          const { data: bCards } = await supabase
+            .from('cards')
+            .select('*')
+            .or(`booster_id.eq.${boosterId},id.in.(${cardIds.join(',')})`);
+          if (bCards && bCards.length > 0) {
+            cards = bCards;
+            logStep("Using Halloween booster pool", { boosterId, poolSize: cards.length });
+          }
+        }
+      }
+    }
+    // === END HALLOWEEN BOOSTER POOL ===
 
     // Aggregate boosts (same logic as verify-pack-purchase)
     let luckMultiplier = 1;
@@ -249,7 +293,8 @@ serve(async (req) => {
 
     // Fetch probability tables from database
     let dbPackType = 'paid_standard';
-    if (packType === 'lucky') dbPackType = 'paid_lucky';
+    if (packType === 'halloween' && packId.includes('lucky')) dbPackType = 'paid_lucky';
+    else if (packType === 'lucky') dbPackType = 'paid_lucky';
     else if (packType === 'ultra') dbPackType = 'paid_ultra';
 
     const { data: probRows, error: probError } = await supabase

@@ -12,6 +12,9 @@ export interface Booster {
   custom_rarities: string[];
   is_active: boolean;
   created_at: string;
+  // Propriétés virtuelles calculées
+  is_daily_replacement?: boolean;
+  daily_cycle_hours?: number;
 }
 
 export interface BoosterCard {
@@ -25,6 +28,18 @@ export interface BoosterCard {
 
 const db = supabase as any;
 
+export const parseBoosterEventMeta = (b: any): Booster => {
+  if (!b) return b;
+  const colors = b.rarity_colors || {};
+  const isReplacement = colors.__event_replacement === 'true' || b.is_daily_replacement === true;
+  const cycleHours = parseInt(colors.__daily_cycle_hours || b.daily_cycle_hours || '12', 10);
+  return {
+    ...b,
+    is_daily_replacement: isReplacement,
+    daily_cycle_hours: isNaN(cycleHours) || cycleHours < 1 ? 12 : cycleHours,
+  };
+};
+
 export const useBoosters = () =>
   useQuery({
     queryKey: ['boosters'],
@@ -32,7 +47,7 @@ export const useBoosters = () =>
     queryFn: async () => {
       const { data, error } = await db.from('boosters').select('*').order('created_at', { ascending: false });
       if (error) throw error;
-      return (data || []) as Booster[];
+      return (data || []).map(parseBoosterEventMeta) as Booster[];
     },
   });
 

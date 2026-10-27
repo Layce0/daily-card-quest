@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNewCardIndicator } from '@/hooks/useNewCardIndicator';
 import { useSfx } from '@/hooks/useSfx';
+import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
 
 export const Navigation = memo(() => {
   const location = useLocation();
@@ -13,6 +14,8 @@ export const Navigation = memo(() => {
   const { t } = useTranslation();
   const { hasNewCards } = useNewCardIndicator();
   const { play } = useSfx();
+  const { data: activeDailyBooster } = useActiveDailyBooster();
+  const isHalloweenActive = !!activeDailyBooster?.is_daily_replacement;
 
   const [hideAdmin, setHideAdmin] = useState(() => localStorage.getItem('flipz_hide_admin') === 'true');
 
@@ -35,7 +38,14 @@ export const Navigation = memo(() => {
   const visibleItems = useMemo(() => navItems.filter(item => item.show), [navItems]);
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/90 backdrop-blur-lg border-t border-border safe-area-bottom">
+    <nav 
+      className={cn(
+        "fixed bottom-0 left-0 right-0 z-50 backdrop-blur-xl border-t safe-area-bottom transition-all duration-300",
+        isHalloweenActive
+          ? "bg-[#0b0114]/95 border-orange-500/40 shadow-[0_-5px_30px_rgba(255,107,0,0.22)]"
+          : "bg-card/95 border-border shadow-[0_-5px_20px_rgba(0,0,0,0.4)]"
+      )}
+    >
       <div className="flex items-center justify-around py-2 px-4 max-w-lg mx-auto">
         {visibleItems.map(({ path, icon: Icon, labelKey, badge, tour }) => {
           const isActive = location.pathname === path;
@@ -50,14 +60,23 @@ export const Navigation = memo(() => {
               className={cn(
                 "relative flex flex-col items-center gap-1 py-2 px-4 rounded-xl transition-all duration-300",
                 isActive 
-                  ? "text-primary bg-primary/10" 
+                  ? (isHalloweenActive
+                      ? "text-orange-400 bg-orange-500/15 shadow-[0_0_15px_rgba(255,107,0,0.25)]"
+                      : "text-primary bg-primary/10")
                   : "text-muted-foreground hover:text-foreground hover:bg-muted"
               )}
             >
-              <Icon className={cn("w-5 h-5", isActive && "drop-shadow-[0_0_8px_hsl(45_90%_55%)]")} />
+              <Icon 
+                className={cn(
+                  "w-5 h-5 transition-transform duration-200", 
+                  isActive && (isHalloweenActive 
+                    ? "drop-shadow-[0_0_12px_rgba(255,119,0,0.95)] scale-110" 
+                    : "drop-shadow-[0_0_8px_rgba(255,200,0,0.6)] scale-105")
+                )} 
+              />
               <span className="text-xs font-medium">{t(labelKey)}</span>
               {badge && (
-                <span className="absolute top-1 right-2 w-4 h-4 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center animate-pulse">
+                <span className="absolute top-1 right-2 w-4 h-4 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-black text-[10px] font-black flex items-center justify-center shadow-[0_0_8px_rgba(255,119,0,0.8)] animate-pulse">
                   !
                 </span>
               )}

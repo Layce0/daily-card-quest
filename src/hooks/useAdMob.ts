@@ -9,8 +9,8 @@ import { useAuth } from '@/contexts/AuthContext';
 // ---------------------------------------------------------------------------
 // Configuration des unités publicitaires
 // ---------------------------------------------------------------------------
-const ADMOB_APP_ID = 'ca-app-pub-6340983480597130~9251933354';
-const REWARDED_AD_UNIT_IOS = 'ca-app-pub-6340983480597130/7607679191';
+const ADMOB_APP_ID = 'ca-app-pub-6710624405927150~1172824240';
+const REWARDED_AD_UNIT_IOS = 'ca-app-pub-6710624405927150/1387023183';
 const REWARDED_AD_UNIT_ANDROID = 'ca-app-pub-6710624405927150/1193855607';
 
 // Unités de test officielles Google (mode test admin / dev uniquement)

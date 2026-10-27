@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Package, Plus, Trash2, Loader2, Pencil } from 'lucide-react';
+import { Package, Plus, Trash2, Loader2, Pencil, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAllCards, useUploadCardImage } from '@/hooks/useCards';
 import { useBoosters, useBoosterCards, Booster } from '@/hooks/useBoosters';
@@ -50,6 +50,8 @@ export const BoostersManager = () => {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [cardBackUrl, setCardBackUrl] = useState<string | null>(null);
   const [cardCount, setCardCount] = useState(5);
+  const [isDailyReplacement, setIsDailyReplacement] = useState(false);
+  const [dailyCycleHours, setDailyCycleHours] = useState(12);
   const [customRarities, setCustomRarities] = useState<string[]>([]);
   const [rarityColors, setRarityColors] = useState<Record<string, string>>({});
   const [newRarity, setNewRarity] = useState('');
@@ -74,6 +76,8 @@ export const BoostersManager = () => {
     qc.invalidateQueries({ queryKey: ['boosters'] });
     qc.invalidateQueries({ queryKey: ['booster-cards'] });
     qc.invalidateQueries({ queryKey: ['cards'] });
+    qc.invalidateQueries({ queryKey: ['active-daily-booster'] });
+    window.dispatchEvent(new CustomEvent('flipz_active_booster_changed'));
   };
 
   const openEditor = (b: Booster | null) => {
@@ -82,6 +86,8 @@ export const BoostersManager = () => {
     setImageUrl(b?.image_url ?? null);
     setCardBackUrl(b?.card_back_url ?? null);
     setCardCount(b?.card_count ?? 5);
+    setIsDailyReplacement(b?.is_daily_replacement ?? false);
+    setDailyCycleHours(b?.daily_cycle_hours ?? 12);
     setCustomRarities(b?.custom_rarities ?? []);
     setRarityColors(b?.rarity_colors ?? {});
     setNewRarity('');
@@ -93,25 +99,119 @@ export const BoostersManager = () => {
     if (!name.trim()) return toast.error('Donne un nom au booster');
     setBusy(true);
     try {
-      const payload = { name: name.trim(), image_url: imageUrl, card_back_url: cardBackUrl, card_count: Math.max(1, Math.min(50, cardCount)), custom_rarities: customRarities, rarity_colors: rarityColors };
+      // Intégrer les métadonnées dans rarity_colors (évite toute modification du schéma SQL Supabase)
+      const mergedRarityColors: Record<string, string> = {
+        ...rarityColors,
+        __event_replacement: isDailyReplacement ? 'true' : 'false',
+        __daily_cycle_hours: String(Math.max(1, dailyCycleHours || 12)),
+      };
+
+      // Si activé, désactiver le remplacement sur les autres boosters
+      if (isDailyReplacement && boosters.length > 0) {
+        for (const other of boosters) {
+          if (editing && other.id === editing.id) continue;
+          if (other.rarity_colors?.__event_replacement === 'true') {
+            const cleanColors = { ...other.rarity_colors, __event_replacement: 'false' };
+            await db.from('boosters').update({ rarity_colors: cleanColors }).eq('id', other.id);
+          }
+        }
+      }
+
+      // Payload utilisant UNIQUEMENT les colonnes officielles de la table boosters
+      const payload = {
+        name: name.trim(),
+        image_url: imageUrl,
+        card_back_url: cardBackUrl,
+        card_count: Math.max(1, Math.min(50, cardCount)),
+        custom_rarities: customRarities,
+        rarity_colors: mergedRarityColors,
+      };
+
+      let targetId = editing?.id;
+
       if (editing) {
         const { error } = await db.from('boosters').update(payload).eq('id', editing.id);
         if (error) throw error;
-        setEditing({ ...editing, ...payload });
+        setEditing({
+          ...editing,
+          ...payload,
+          is_daily_replacement: isDailyReplacement,
+          daily_cycle_hours: dailyCycleHours,
+        });
       } else {
         const { data, error } = await db.from('boosters').insert(payload).select().single();
         if (error) throw error;
-        setEditing(data);
+        targetId = data.id;
+        setEditing({
+          ...data,
+          is_daily_replacement: isDailyReplacement,
+          daily_cycle_hours: dailyCycleHours,
+        });
       }
+
+      // Synchroniser avec app_config et localStorage
+      if (targetId) {
+        const fullBoosterData: Booster = {
+          id: targetId,
+          name: name.trim(),
+          image_url: imageUrl,
+          card_back_url: cardBackUrl,
+          card_count: Math.max(1, Math.min(50, cardCount)),
+          custom_rarities: customRarities,
+          rarity_colors: mergedRarityColors,
+          is_active: true,
+          is_daily_replacement: isDailyReplacement,
+          daily_cycle_hours: Math.max(1, dailyCycleHours || 12),
+          created_at: editing?.created_at || new Date().toISOString(),
+        };
+
+        if (isDailyReplacement) {
+          localStorage.setItem('flipz_event_daily_booster', JSON.stringify({
+            isDailyReplacement: true,
+            booster: fullBoosterData,
+            boosterId: targetId,
+            dailyCycleHours: Math.max(1, dailyCycleHours || 12),
+          }));
+        } else {
+          localStorage.removeItem('flipz_event_daily_booster');
+        }
+
+        try {
+          await db.from('app_config').upsert({
+            key: 'event_daily_booster',
+            value: JSON.stringify({
+              boosterId: targetId,
+              isDailyReplacement,
+              dailyCycleHours: Math.max(1, dailyCycleHours || 12),
+            }),
+          }, { onConflict: 'key' });
+        } catch (e) {}
+      }
+
       toast.success('Booster enregistré');
       refresh();
-    } catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
+    } catch (e: any) { 
+      toast.error(e.message); 
+    } finally { 
+      setBusy(false); 
+    }
   };
 
   const deleteBooster = async (b: Booster) => {
     if (!confirm(`Supprimer « ${b.name} » et ses cartes exclusives ?`)) return;
     const { error } = await db.from('boosters').delete().eq('id', b.id);
     if (error) return toast.error(error.message);
+
+    if (b.is_daily_replacement) {
+      try {
+        await db.from('app_config').upsert({
+          key: 'event_daily_booster',
+          value: JSON.stringify({ isDailyReplacement: false }),
+        }, { onConflict: 'key' });
+      } catch {}
+      localStorage.removeItem('flipz_event_daily_booster');
+    }
+
     toast.success('Booster supprimé');
     refresh();
   };
@@ -248,7 +348,14 @@ export const BoostersManager = () => {
           <div key={b.id} className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border">
             {b.image_url ? <img src={b.image_url} alt={b.name} className="w-12 h-12 rounded-lg object-cover" /> : <div className="w-12 h-12 rounded-lg bg-muted" />}
             <div className="flex-1 min-w-0">
-              <p className="font-semibold text-foreground truncate">{b.name}</p>
+              <div className="flex items-center gap-2 flex-wrap">
+                <p className="font-semibold text-foreground truncate">{b.name}</p>
+                {b.is_daily_replacement && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                    <Sparkles className="w-3 h-3" /> Carte du jour ({b.daily_cycle_hours ?? 12}h)
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-muted-foreground">{b.card_count} cartes/ouverture • {boosterCards.filter(bc => bc.booster_id === b.id).length} dans le booster</p>
             </div>
             <Button size="icon" variant="ghost" onClick={() => openEditor(b)}><Pencil className="w-4 h-4" /></Button>
@@ -279,6 +386,42 @@ export const BoostersManager = () => {
               </div>
             </div>
             <div className="space-y-1"><Label>Cartes par ouverture</Label><Input type="number" min={1} max={50} value={cardCount} onChange={e => setCardCount(parseInt(e.target.value) || 1)} className="bg-card border-border" /></div>
+
+            {/* Event Card Replacement Setting */}
+            <div className="p-3 rounded-xl border border-primary/30 bg-primary/5 space-y-3">
+              <div className="flex items-center gap-2">
+                <input 
+                  type="checkbox" 
+                  id="isDailyReplacement"
+                  checked={isDailyReplacement} 
+                  onChange={e => setIsDailyReplacement(e.target.checked)} 
+                  className="w-4 h-4 rounded text-primary focus:ring-primary accent-primary cursor-pointer"
+                />
+                <Label htmlFor="isDailyReplacement" className="font-semibold cursor-pointer text-sm">
+                  Remplacer la carte du jour (Événement Spécial / Halloween)
+                </Label>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Si activé, ce booster remplacera la carte mystère quotidienne sur l'écran d'accueil avec une version dédiée.
+              </p>
+              {isDailyReplacement && (
+                <div className="space-y-1 pt-1">
+                  <Label className="text-xs font-medium">Intervalle de renouvellement de la carte (en heures)</Label>
+                  <div className="flex items-center gap-2">
+                    <Input 
+                      type="number" 
+                      min={1} 
+                      max={168} 
+                      value={dailyCycleHours} 
+                      onChange={e => setDailyCycleHours(parseInt(e.target.value) || 1)} 
+                      className="bg-card border-border w-28"
+                    />
+                    <span className="text-xs text-muted-foreground">heures (ex: 12h = toutes les 12h, 1h = toutes les heures)</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <Button onClick={saveBooster} disabled={busy || upload.isPending} className="w-full">
               {busy && <Loader2 className="w-4 h-4 animate-spin" />} Enregistrer
             </Button>

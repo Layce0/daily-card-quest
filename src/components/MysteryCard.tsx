@@ -1,4 +1,4 @@
-﻿import { cardDisplayColor, rarityBadgeStyle } from '@/lib/boosterAppearance';
+import { cardDisplayColor, rarityBadgeStyle } from '@/lib/boosterAppearance';
 import { useState, useEffect, useCallback, memo, useRef } from 'react';
 import { useSfx } from '@/hooks/useSfx';
 import { GameCard, RARITY_CONFIG } from '@/types/card';
