@@ -5,6 +5,8 @@ import packSachetImg from '@/assets/pack-sachet.png';
 import packLuckyImg from '@/assets/pack-lucky.png';
 import packUltraImg from '@/assets/pack-ultra.png';
 import packBoosterImg from '@/assets/pack-booster.png';
+import packHalloween10Img from '@/assets/pack-halloween-10.png';
+import packHalloween50Img from '@/assets/pack-halloween-50.png';
 
 export type PackAnimationType = 'standard' | 'lucky' | 'ultra' | 'free' | 'halloween';
 
@@ -30,11 +32,14 @@ export const PackOpeningAnimation = ({ isOpen, onComplete, packType = 'free', pa
 
   const mainImg = useMemo(() => {
     if (packImageUrl) return packImageUrl;
+    // Halloween packs: choisir l'image selon le packId (10 ou 50 cartes)
+    if (packId === 'halloween_10' || packId === 'halloween_lucky_10') return packHalloween10Img;
+    if (packId === 'halloween_50' || packId === 'halloween_lucky_50') return packHalloween50Img;
+    if (packType === 'halloween' || packId?.startsWith('halloween')) return packBoosterImg;
     if (packType === 'ultra') return packUltraImg;
     if (packType === 'lucky') return packLuckyImg;
-    if (packType === 'halloween') return packBoosterImg;
     return packSachetImg;
-  }, [packType, packImageUrl]);
+  }, [packType, packId, packImageUrl]);
   
   const [tapCount, setTapCount] = useState(0);
   const [isTearing, setIsTearing] = useState(false);

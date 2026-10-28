@@ -18,6 +18,8 @@ import packUltra5Img from '@/assets/pack-ultra-5.png';
 import packUltra10Img from '@/assets/pack-ultra-10.png';
 import packUltra20Img from '@/assets/pack-ultra-20.png';
 import packUltra50Img from '@/assets/pack-ultra-50.png';
+import packHalloween10Img from '@/assets/pack-halloween-10.png';
+import packHalloween50Img from '@/assets/pack-halloween-50.png';
 
 export const getPackImage = (packId: string): string => {
   switch (packId) {
@@ -33,6 +35,13 @@ export const getPackImage = (packId: string): string => {
     case 'ultra_10': return packUltra10Img;
     case 'ultra_20': return packUltra20Img;
     case 'ultra_50': return packUltra50Img;
+    // Halloween packs
+    case 'halloween_10':
+    case 'halloween_lucky_10':
+      return packHalloween10Img;
+    case 'halloween_50':
+    case 'halloween_lucky_50':
+      return packHalloween50Img;
     default: return packStandard5Img;
   }
 };
@@ -97,7 +106,7 @@ export const PackPurchasedDialog: React.FC<PackPurchasedDialogProps> = ({
             className="w-full h-10 rounded-xl border border-border bg-muted/40 hover:bg-muted text-foreground font-medium text-xs transition-all active:scale-95 flex items-center justify-center gap-2"
           >
             <img src={inventoryBagImg} alt="Inventaire" className="w-4 h-4 object-contain" />
-            <span>{t('inventory.sendToInventory', 'Garder dans l\'inventaire')}</span>
+            <span>{t('inventory.sendToInventory', "Garder dans l'inventaire")}</span>
           </Button>
         </div>
       </DialogContent>

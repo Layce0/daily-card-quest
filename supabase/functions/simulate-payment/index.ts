@@ -121,7 +121,6 @@ serve(async (req) => {
       cards = defaultCards || [];
     }
 
-    if (cardsError) throw cardsError;
     if (!cards || cards.length === 0) throw new Error("No cards available");
 
     // Use same RNG logic as verify-pack-purchase

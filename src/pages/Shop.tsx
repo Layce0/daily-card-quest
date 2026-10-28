@@ -21,7 +21,7 @@ import { invokeEdgeFunction } from '@/lib/edgeFunctions';
 import { useGoogleBilling } from '@/hooks/useGoogleBilling';
 import { useAppleBilling } from '@/hooks/useAppleBilling';
 import { PackProbabilitiesDialog } from '@/components/shop/PackProbabilitiesDialog';
-import { PackPurchasedDialog } from '@/components/shop/PackPurchasedDialog';
+import { PackPurchasedDialog, getPackImage } from '@/components/shop/PackPurchasedDialog';
 import { useInventory } from '@/hooks/useInventory';
 import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
 
@@ -215,6 +215,17 @@ const Shop = () => {
   const ultraPacks = useMemo(() => getPacksByType('ultra'), []);
   const halloweenPacks = useMemo(() => getPacksByType('halloween'), []);
 
+  // Resolve a human-readable pack name from a packId
+  const resolvePackName = (packId: string): string => {
+    if (packId.startsWith('halloween_')) {
+      return packId.includes('lucky') ? 'Booster Halloween x2' : 'Booster Halloween';
+    }
+    const pType = packId.split('_')[0];
+    if (pType === 'ultra') return 'Booster Ultra';
+    if (pType === 'lucky') return 'Booster Chance';
+    return 'Booster Standard';
+  };
+
   // Allow guest viewing of shop, trades and history
 
   return (
@@ -269,7 +280,7 @@ const Shop = () => {
             {appleBilling.isNativeIOS && !appleBilling.isStoreReady && !storeError && (
               <div className="flex items-center gap-2 text-sm text-muted-foreground py-3 px-4 rounded-xl bg-white/5 border border-white/10">
                 <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
-                <span>{t('shop.storeLoading', 'Connexion à l\'App Store…')}</span>
+                <span>{t('shop.storeLoading', "Connexion à l'App Store…")}</span>
               </div>
             )}
             {/* Store slow to answer: discrete retry, no alarming error box */}
@@ -352,6 +363,8 @@ const Shop = () => {
         <PackPurchasedDialog
           open={!!pendingPurchasedPack}
           packId={pendingPurchasedPack.packId}
+          packName={resolvePackName(pendingPurchasedPack.packId)}
+          cardCount={pendingPurchasedPack.cards.length}
           onOpenNow={() => {
             setPendingPurchasedPack(null);
             setShowPurchaseReward(true);
@@ -359,8 +372,7 @@ const Shop = () => {
           onSendToInventory={() => {
             const p = pendingPurchasedPack;
             setPendingPurchasedPack(null);
-            const pType = p.packId.split('_')[0];
-            const pName = pType === 'ultra' ? 'Booster Ultra' : pType === 'lucky' ? 'Booster Chance' : 'Booster Standard';
+            const pName = resolvePackName(p.packId);
             addPack({
               packId: p.packId,
               packType: p.packType as any,
@@ -380,6 +392,8 @@ const Shop = () => {
         onClose={handleClosePurchaseReveal}
         packType={purchasedPackType as any}
         packId={purchasedPackId}
+        packImageUrl={getPackImage(purchasedPackId)}
+        packName={resolvePackName(purchasedPackId)}
       />
 
       <Navigation />
