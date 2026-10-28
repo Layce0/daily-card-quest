@@ -51,10 +51,7 @@ export const CollectionCard = memo(({ card, onClick }: CollectionCardProps) => {
           >
             {card.custom_rarity || t(`rarity.${card.rarity}`)}
           </span>
-          <h4 className="font-display text-sm text-foreground truncate flex items-center gap-1">
-            {card.custom_rarity_icon && (
-              <span className="text-base leading-none shrink-0">{card.custom_rarity_icon}</span>
-            )}
+          <h4 className="font-display text-sm text-foreground truncate">
             {getTitle(card)}
           </h4>
         </div>
