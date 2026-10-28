@@ -187,12 +187,13 @@ export const BoostersManager = () => {
           await db.from('app_config').upsert({
             key: 'event_daily_booster',
             value: JSON.stringify({
-              boosterId: targetId,
+              boosterId: isDailyReplacement ? targetId : null,
               isDailyReplacement,
               dailyCycleHours: Math.max(1, dailyCycleHours || 12),
             }),
           }, { onConflict: 'key' });
         } catch (e) {}
+        window.dispatchEvent(new CustomEvent('flipz_active_booster_changed'));
       }
 
       toast.success('Booster enregistré');

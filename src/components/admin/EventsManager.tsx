@@ -343,14 +343,26 @@ export const EventsManager = () => {
                   </div>
                 </div>
 
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={handleSaveHalloweenSettings}
-                  className="w-full text-xs font-semibold hover:border-orange-500/50"
-                >
-                  Appliquer la configuration
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleSaveHalloweenSettings}
+                    className="flex-1 text-xs font-semibold hover:border-orange-500/50"
+                  >
+                    Appliquer
+                  </Button>
+                  {halloweenEvent.is_active && (
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={() => handleToggleHalloween(false)}
+                      className="text-xs font-semibold shrink-0"
+                    >
+                      Désactiver l'événement
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
           </div>

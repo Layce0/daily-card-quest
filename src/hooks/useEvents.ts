@@ -88,14 +88,25 @@ export const useEvents = () => {
 
         // Synchroniser l'état du booster quotidien si un événement halloween est présent
         const hwEvent = eventsList.find(e => e.type === 'halloween' || e.id === 'event-halloween-main');
-        const activeReplacementBooster = boosters.find(b => b.is_daily_replacement);
-
         if (hwEvent) {
-          // Si un booster est déjà marqué remplacement quotidien en base, aligner le statut de l'événement
-          if (activeReplacementBooster) {
-            hwEvent.is_active = true;
-            hwEvent.booster_id = activeReplacementBooster.id;
-            hwEvent.daily_cycle_hours = activeReplacementBooster.daily_cycle_hours || hwEvent.daily_cycle_hours || 12;
+          // Vérifier app_config pour savoir si l'événement est expressément désactivé
+          const { data: cfgRow } = await db
+            .from('app_config')
+            .select('value')
+            .eq('key', 'event_daily_booster')
+            .maybeSingle();
+
+          if (cfgRow?.value) {
+            try {
+              const parsed = JSON.parse(cfgRow.value);
+              if (parsed?.isDailyReplacement === false) {
+                hwEvent.is_active = false;
+              } else if (parsed?.isDailyReplacement === true && parsed?.boosterId) {
+                hwEvent.is_active = true;
+                hwEvent.booster_id = parsed.boosterId;
+                if (parsed.dailyCycleHours) hwEvent.daily_cycle_hours = parsed.dailyCycleHours;
+              }
+            } catch {}
           }
         }
 
@@ -182,10 +193,15 @@ export const useEvents = () => {
     } else {
       // Désactiver le remplacement quotidien
       try {
-        for (const b of boosters) {
-          if (b.rarity_colors?.__event_replacement === 'true') {
-            const cleanColors = { ...b.rarity_colors, __event_replacement: 'false' };
-            await db.from('boosters').update({ rarity_colors: cleanColors }).eq('id', b.id);
+        // Mettre à jour tous les boosters en base ayant le flag __event_replacement
+        const { data: dbBoosters } = await db.from('boosters').select('id, rarity_colors');
+        if (dbBoosters && dbBoosters.length > 0) {
+          for (const b of dbBoosters) {
+            const colors = b.rarity_colors || {};
+            if (colors.__event_replacement === 'true' || colors.__event_replacement === true) {
+              const cleanColors = { ...colors, __event_replacement: 'false' };
+              await db.from('boosters').update({ rarity_colors: cleanColors }).eq('id', b.id);
+            }
           }
         }
       } catch (e) {
@@ -200,9 +216,12 @@ export const useEvents = () => {
             isDailyReplacement: false,
           }),
         }, { onConflict: 'key' });
-      } catch {}
+      } catch (e) {
+        console.warn('Could not reset app_config event_daily_booster:', e);
+      }
 
       localStorage.removeItem('flipz_event_daily_booster');
+      localStorage.removeItem('flipz_game_events_config');
     }
 
     // Invalider les queries
