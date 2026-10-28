@@ -195,7 +195,10 @@ export const MysteryCard = memo(({ card, isRevealed = false, onReveal, size = 'm
                 </span>
               </div>
 
-              <h3 className="font-display text-lg leading-tight text-foreground">
+              <h3 className="font-display text-lg leading-tight text-foreground flex items-center gap-1.5">
+                {card.custom_rarity_icon && (
+                  <span className="text-xl leading-none shrink-0">{card.custom_rarity_icon}</span>
+                )}
                 {getTitle(card)}
               </h3>
 

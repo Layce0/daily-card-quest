@@ -257,9 +257,12 @@ export const CardDetailDialog = ({
             )}>
               <div className="flex items-center justify-between gap-2">
                 <h2 className={cn(
-                  "font-display text-xl font-black truncate",
+                  "font-display text-xl font-black truncate flex items-center gap-1.5",
                   isLegendary ? "text-amber-200 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]" : "text-foreground"
                 )}>
+                  {card.custom_rarity_icon && (
+                    <span className="text-2xl leading-none shrink-0">{card.custom_rarity_icon}</span>
+                  )}
                   {getTitle(card)}
                 </h2>
                 {isLegendary && (

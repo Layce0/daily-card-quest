@@ -299,11 +299,22 @@ export const BoostersManager = () => {
     refresh();
   };
 
+  const updateRarityIcon = async (label: string, icon: string) => {
+    if (!editing) return;
+    const iconKey = '__icon_' + label;
+    const next = { ...rarityColors, [iconKey]: icon };
+    const { error } = await db.from('boosters').update({ rarity_colors: next }).eq('id', editing.id);
+    if (error) return toast.error(error.message);
+    setRarityColors(next);
+    refresh();
+  };
+
   const removeRarityLabel = async (label: string) => {
     if (!editing) return;
     const next = customRarities.filter(r => r !== label);
     const nextColors = { ...rarityColors };
     delete nextColors[label];
+    delete nextColors['__icon_' + label];
     const { error } = await db.from('boosters').update({ custom_rarities: next, rarity_colors: nextColors }).eq('id', editing.id);
     if (error) return toast.error(error.message);
     await db.from('booster_cards').update({ custom_rarity: null }).eq('booster_id', editing.id).eq('custom_rarity', label);
@@ -432,7 +443,7 @@ export const BoostersManager = () => {
               <div className="space-y-2">
                 <Label>Raretés spéciales du booster</Label>
                 <div className="flex flex-wrap gap-2">
-                  {customRarities.map((r, i) => <div key={r} className="flex items-center gap-1 border border-border bg-muted px-2 py-1 text-sm rounded"><span className="text-xs text-muted-foreground w-4">{i + 1}.</span><Button size="icon" variant="ghost" className="h-6 w-6" aria-label={`Monter ${r}`} disabled={i === 0} onClick={() => moveRarity(i, -1)}>↑</Button><Button size="icon" variant="ghost" className="h-6 w-6" aria-label={`Descendre ${r}`} disabled={i === customRarities.length - 1} onClick={() => moveRarity(i, 1)}>↓</Button><input type="color" aria-label={`Couleur de ${r}`} title={`Couleur de ${r}`} value={isRarityColor(rarityColors[r]) ? rarityColors[r] : '#00a896'} onChange={e => updateRarityColor(r, e.target.value)} className="w-8 h-8 cursor-pointer bg-transparent border-0 p-0" /><span>{r}</span><Button size="icon" variant="ghost" className="h-6 w-6" aria-label={`Supprimer ${r}`} onClick={() => removeRarityLabel(r)}><Trash2 className="w-3 h-3" /></Button></div>)}
+                  {customRarities.map((r, i) => <div key={r} className="flex items-center gap-1 border border-border bg-muted px-2 py-1 text-sm rounded"><span className="text-xs text-muted-foreground w-4">{i + 1}.</span><Button size="icon" variant="ghost" className="h-6 w-6" aria-label={`Monter ${r}`} disabled={i === 0} onClick={() => moveRarity(i, -1)}>↑</Button><Button size="icon" variant="ghost" className="h-6 w-6" aria-label={`Descendre ${r}`} disabled={i === customRarities.length - 1} onClick={() => moveRarity(i, 1)}>↓</Button><input type="color" aria-label={`Couleur de ${r}`} title={`Couleur de ${r}`} value={isRarityColor(rarityColors[r]) ? rarityColors[r] : '#00a896'} onChange={e => updateRarityColor(r, e.target.value)} className="w-8 h-8 cursor-pointer bg-transparent border-0 p-0" /><input type="text" aria-label={`Icône de ${r}`} title={`Icône de ${r}`} value={rarityColors['__icon_' + r] || ''} onChange={e => updateRarityIcon(r, e.target.value.slice(-2))} placeholder="🎃" className="w-8 h-8 text-center bg-transparent border border-border rounded text-base cursor-pointer" maxLength={2} /><span>{r}</span><Button size="icon" variant="ghost" className="h-6 w-6" aria-label={`Supprimer ${r}`} onClick={() => removeRarityLabel(r)}><Trash2 className="w-3 h-3" /></Button></div>)}
                 </div>
                 <div className="flex gap-2"><Input aria-label="Nouvelle rareté" placeholder="Nom de la rareté" maxLength={32} value={newRarity} onChange={e => setNewRarity(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addRarityLabel(); } }} /><Button size="icon" aria-label="Ajouter la rareté" onClick={addRarityLabel} disabled={!newRarity.trim()}><Plus className="w-4 h-4" /></Button></div>
               </div>

@@ -78,11 +78,15 @@ export const useAllCards = () => {
           const customColor = customRarity && booster?.rarity_colors?.[customRarity] 
             ? booster.rarity_colors[customRarity] 
             : c.custom_rarity_color || null;
+          const customIcon = customRarity && booster?.rarity_colors?.['__icon_' + customRarity]
+            ? booster.rarity_colors['__icon_' + customRarity]
+            : c.custom_rarity_icon || null;
 
           return {
             ...c,
             custom_rarity: customRarity,
             custom_rarity_color: customColor,
+            custom_rarity_icon: customIcon,
             card_back_url: booster?.card_back_url || c.card_back_url || null,
           } as GameCard;
         });
@@ -284,6 +288,7 @@ export const useUserCards = (userId: string | undefined) => {
           if (customRarity) {
             item.card.custom_rarity = customRarity;
             item.card.custom_rarity_color = booster?.rarity_colors?.[customRarity] || item.card.custom_rarity_color || null;
+            item.card.custom_rarity_icon = booster?.rarity_colors?.['__icon_' + customRarity] || (item.card as any).custom_rarity_icon || null;
             item.card.card_back_url = booster?.card_back_url || item.card.card_back_url || null;
           }
         }
