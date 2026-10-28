@@ -26,12 +26,19 @@ const RaritySelect = ({ value, onChange }: { value: Rarity; onChange: (r: Rarity
   </Select>
 );
 
-const CustomRaritySelect = ({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: string[] }) => options.length ? (
+const CustomRaritySelect = ({ value, onChange, options, rarityColors }: { value: string; onChange: (v: string) => void; options: string[]; rarityColors?: Record<string, string> }) => options.length ? (
   <Select value={value || 'default'} onValueChange={v => onChange(v === 'default' ? '' : v)}>
     <SelectTrigger className="bg-card border-border w-full sm:w-36"><SelectValue placeholder="Rareté spéciale" /></SelectTrigger>
     <SelectContent>
       <SelectItem value="default">Standard</SelectItem>
-      {options.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+      {options.map(r => (
+        <SelectItem key={r} value={r}>
+          <span className="inline-flex items-center gap-1.5">
+            {rarityColors?.['__icon_' + r] && <span>{rarityColors['__icon_' + r]}</span>}
+            <span>{r}</span>
+          </span>
+        </SelectItem>
+      ))}
     </SelectContent>
   </Select>
 ) : null;
@@ -62,7 +69,7 @@ export const BoostersManager = () => {
   const [addCustomRarity, setAddCustomRarity] = useState('');
   const [addDropRate, setAddDropRate] = useState(100);
   // New exclusive card
-  const [nc, setNc] = useState({ title: '', description: '', rarity: 'common' as Rarity, customRarity: '', dropRate: 100, file: null as File | null });
+  const [nc, setNc] = useState({ title: '', description: '', rarity: 'common' as Rarity, customRarity: '', icon: '', dropRate: 100, file: null as File | null });
   const [newCardPreview, setNewCardPreview] = useState<string | null>(null);
 
   useEffect(() => {
@@ -253,6 +260,12 @@ export const BoostersManager = () => {
     if (!nc.customRarity) return toast.error('Choisis une rareté spéciale');
     setBusy(true);
     try {
+      if (nc.icon?.trim()) {
+        const iconKey = '__icon_' + nc.customRarity;
+        const nextColors = { ...rarityColors, [iconKey]: nc.icon.trim() };
+        await db.from('boosters').update({ rarity_colors: nextColors }).eq('id', editing.id);
+        setRarityColors(nextColors);
+      }
       const url = await upload.mutateAsync(nc.file);
       const { data: card, error } = await db.from('cards').insert({
         title: nc.title.trim(), description: nc.description.trim() || nc.title.trim(),
@@ -261,7 +274,7 @@ export const BoostersManager = () => {
       if (error) throw error;
       const { error: e2 } = await db.from('booster_cards').insert({ booster_id: editing.id, card_id: card.id, rarity: 'common', custom_rarity: nc.customRarity, drop_rate: Math.max(0, nc.dropRate) });
       if (e2) throw e2;
-      setNc({ title: '', description: '', rarity: 'common', customRarity: '', dropRate: 100, file: null });
+      setNc({ title: '', description: '', rarity: 'common', customRarity: '', icon: '', dropRate: 100, file: null });
       toast.success('Carte exclusive créée');
       refresh();
     } catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
@@ -457,7 +470,7 @@ export const BoostersManager = () => {
                       <img src={card.image_url} alt={card.title} className="w-12 h-16 rounded object-cover shrink-0" />
                       <span className="flex-1 min-w-24 text-sm truncate">{card.title}{card.booster_id ? ' ★' : ''}</span>
                       <RaritySelect value={bc.rarity} onChange={r => updateRarity(bc.id, r)} />
-                      <CustomRaritySelect options={customRarities} value={bc.custom_rarity ?? ''} onChange={r => updateCustomRarity(bc.id, r)} />
+                      <CustomRaritySelect options={customRarities} rarityColors={rarityColors} value={bc.custom_rarity ?? ''} onChange={r => updateCustomRarity(bc.id, r)} />
                       <div className="flex items-center gap-1">
                         <Input
                           type="number" min={0} max={100} step={1}
@@ -485,7 +498,7 @@ export const BoostersManager = () => {
                     <SelectContent>{normalCards.map(c => <SelectItem key={c.id} value={c.id}><span className="inline-flex items-center gap-2"><img src={c.image_url} alt="" className="w-7 h-9 object-cover rounded" />{c.title}</span></SelectItem>)}</SelectContent>
                   </Select>
                   <RaritySelect value={addRarity} onChange={setAddRarity} />
-                  <CustomRaritySelect options={customRarities} value={addCustomRarity} onChange={setAddCustomRarity} />
+                  <CustomRaritySelect options={customRarities} rarityColors={rarityColors} value={addCustomRarity} onChange={setAddCustomRarity} />
                   <div className="flex items-center gap-1">
                     <Input type="number" min={0} max={100} value={addDropRate} onChange={e => setAddDropRate(parseFloat(e.target.value) || 0)} className="bg-card border-border w-20" />
                     <span className="text-xs text-muted-foreground">%</span>
@@ -500,16 +513,73 @@ export const BoostersManager = () => {
                 <Textarea placeholder="Description" value={nc.description} onChange={e => setNc({ ...nc, description: e.target.value })} className="bg-card border-border" />
                 {newCardPreview && <img src={newCardPreview} alt="Aperçu de la carte" className="w-20 h-28 object-cover rounded" />}
                 <Input type="file" accept="image/*" onChange={e => setNc({ ...nc, file: e.target.files?.[0] ?? null })} className="bg-card border-border" />
-                <div className="space-y-1">
-                  <Label className="text-xs text-muted-foreground">Rareté</Label>
-                  {customRarities.length ? (
-                    <Select value={nc.customRarity || undefined} onValueChange={v => setNc({ ...nc, customRarity: v })}>
-                      <SelectTrigger className="bg-card border-border w-full"><SelectValue placeholder="Choisir une rareté" /></SelectTrigger>
-                      <SelectContent>
-                        {customRarities.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  ) : <p className="text-xs text-muted-foreground">Ajoute une rareté spéciale plus haut pour pouvoir créer une carte.</p>}
+                <div className="space-y-2">
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">Rareté de la carte</Label>
+                    {customRarities.length ? (
+                      <Select 
+                        value={nc.customRarity || undefined} 
+                        onValueChange={v => {
+                          const existingIcon = rarityColors['__icon_' + v] || '';
+                          setNc({ ...nc, customRarity: v, icon: nc.icon || existingIcon });
+                        }}
+                      >
+                        <SelectTrigger className="bg-card border-border w-full"><SelectValue placeholder="Choisir une rareté" /></SelectTrigger>
+                        <SelectContent>
+                          {customRarities.map(r => (
+                            <SelectItem key={r} value={r}>
+                              <span className="inline-flex items-center gap-2">
+                                {rarityColors['__icon_' + r] && <span className="text-base">{rarityColors['__icon_' + r]}</span>}
+                                <span>{r}</span>
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : <p className="text-xs text-muted-foreground">Ajoute une rareté spéciale plus haut pour pouvoir créer une carte.</p>}
+                  </div>
+
+                  <div className="space-y-1.5 p-2.5 rounded-lg border border-border/70 bg-card/60">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs font-semibold flex items-center gap-1.5">
+                        <span>Icône / Emoji de la rareté</span>
+                        {nc.icon && <span className="text-base">{nc.icon}</span>}
+                      </Label>
+                      {nc.icon && (
+                        <button 
+                          type="button" 
+                          onClick={() => setNc({ ...nc, icon: '' })}
+                          className="text-[10px] text-muted-foreground hover:text-foreground underline"
+                        >
+                          Effacer
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        placeholder="Ex: 🎃, 👻, 🦇..."
+                        value={nc.icon}
+                        onChange={e => setNc({ ...nc, icon: e.target.value.slice(-2) })}
+                        maxLength={2}
+                        className="bg-card border-border w-24 text-center text-lg"
+                      />
+                      <div className="flex items-center gap-1 flex-wrap">
+                        {['🎃', '👻', '🦇', '💀', '🕷️', '🍬', '🧙', '🌙', '🩸', '✨'].map(emoji => (
+                          <button
+                            key={emoji}
+                            type="button"
+                            onClick={() => setNc({ ...nc, icon: emoji })}
+                            className="w-7 h-7 flex items-center justify-center rounded hover:bg-muted text-base transition-colors"
+                          >
+                            {emoji}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Cette petite icône s'affichera à côté du nom de la carte (collection, tirage, détails).
+                    </p>
+                  </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <div className="flex items-center gap-1">
