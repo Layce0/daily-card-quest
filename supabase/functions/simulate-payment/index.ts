@@ -31,6 +31,60 @@ const logStep = (step: string, details?: any) => {
   console.log(`[SIMULATE-PAYMENT] ${step}${detailsStr}`);
 };
 
+/**
+ * Résout le boosterId actif pour les packs Halloween.
+ * Stratégie à 3 niveaux :
+ * 1. app_config.event_daily_booster -> boosterId
+ * 2. boosters table -> flag __event_replacement === 'true' dans rarity_colors
+ * 3. boosters table -> is_active === true (premier booster actif trouvé)
+ */
+async function resolveHalloweenBoosterId(supabaseClient: any): Promise<string | null> {
+  // Niveau 1 : app_config
+  const { data: confRow } = await supabaseClient
+    .from('app_config')
+    .select('value')
+    .eq('key', 'event_daily_booster')
+    .maybeSingle();
+
+  if (confRow?.value) {
+    try {
+      const parsedConf = JSON.parse(confRow.value);
+      if (parsedConf.boosterId) {
+        logStep('Halloween boosterId from app_config', { boosterId: parsedConf.boosterId });
+        return parsedConf.boosterId;
+      }
+    } catch {}
+  }
+
+  // Niveau 2 : chercher dans la table boosters le booster avec __event_replacement
+  const { data: allBoosters } = await supabaseClient
+    .from('boosters')
+    .select('id, rarity_colors, is_active')
+    .order('created_at', { ascending: false });
+
+  if (allBoosters && allBoosters.length > 0) {
+    // Chercher celui avec __event_replacement === 'true'
+    const replacementBooster = allBoosters.find((b: any) => {
+      const colors = b.rarity_colors || {};
+      return colors.__event_replacement === 'true' || colors.__event_replacement === true;
+    });
+    if (replacementBooster) {
+      logStep('Halloween boosterId from __event_replacement flag', { boosterId: replacementBooster.id });
+      return replacementBooster.id;
+    }
+
+    // Niveau 3 : prendre le premier booster actif
+    const activeBooster = allBoosters.find((b: any) => b.is_active);
+    if (activeBooster) {
+      logStep('Halloween boosterId fallback to first active booster', { boosterId: activeBooster.id });
+      return activeBooster.id;
+    }
+  }
+
+  logStep('No Halloween boosterId found');
+  return null;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -74,44 +128,51 @@ serve(async (req) => {
 
     const isHalloweenPack = packId.startsWith('halloween_');
     let cards: any[] = [];
-    let boosterCardsMeta: any[] = [];
 
     if (isHalloweenPack) {
-      // Récupérer le booster Halloween actif depuis app_config
-      const { data: confRow } = await supabaseClient
-        .from('app_config')
-        .select('value')
-        .eq('key', 'event_daily_booster')
-        .maybeSingle();
+      logStep("Halloween pack detected, resolving booster pool", { packId });
 
-      let boosterId = null;
-      if (confRow?.value) {
-        try {
-          const parsedConf = JSON.parse(confRow.value);
-          if (parsedConf.boosterId) boosterId = parsedConf.boosterId;
-        } catch {}
-      }
+      const boosterId = await resolveHalloweenBoosterId(supabaseClient);
 
       if (boosterId) {
+        // Étape 1 : récupérer les cartes liées via booster_cards
         const { data: bcLinks } = await supabaseClient
           .from('booster_cards')
           .select('card_id, custom_rarity')
           .eq('booster_id', boosterId);
 
-        boosterCardsMeta = bcLinks || [];
-        const cardIds = (bcLinks || []).map((b: any) => b.card_id).filter(Boolean);
+        const linkedCardIds = ((bcLinks || []) as any[]).map((b: any) => b.card_id).filter(Boolean);
+        logStep("booster_cards links found", { count: linkedCardIds.length, boosterId });
 
-        if (cardIds.length > 0) {
-          const { data: bCards } = await supabaseClient
-            .from('cards')
-            .select('*')
-            .or(`booster_id.eq.${boosterId},id.in.(${cardIds.join(',')})`);
-          cards = bCards || [];
+        // Étape 2 : récupérer les cartes (via booster_id direct OU via liens booster_cards)
+        let query = supabaseClient.from('cards').select('*').eq('booster_id', boosterId);
+        const { data: directCards } = await query;
+
+        let allBoosterCards = directCards || [];
+
+        // Si des cartes sont liées via booster_cards mais pas via booster_id
+        if (linkedCardIds.length > 0) {
+          const existingIds = new Set(allBoosterCards.map((c: any) => c.id));
+          const missingIds = linkedCardIds.filter((id: string) => !existingIds.has(id));
+          if (missingIds.length > 0) {
+            const { data: linkedCards } = await supabaseClient
+              .from('cards')
+              .select('*')
+              .in('id', missingIds);
+            allBoosterCards = [...allBoosterCards, ...(linkedCards || [])];
+          }
+        }
+
+        logStep("Halloween card pool", { totalCards: allBoosterCards.length, boosterId });
+        if (allBoosterCards.length > 0) {
+          cards = allBoosterCards;
         }
       }
     }
 
+    // Fallback : cartes standard si aucun pool Halloween trouvé
     if (!cards || cards.length === 0) {
+      logStep("Falling back to standard cards pool");
       const { data: defaultCards, error: cardsError } = await supabaseClient
         .from('cards')
         .select('*')

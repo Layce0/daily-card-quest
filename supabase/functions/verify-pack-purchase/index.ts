@@ -137,40 +137,89 @@ serve(async (req) => {
     }
     if (!cards || cards.length === 0) throw new Error("No cards available");
 
-    // === HALLOWEEN BOOSTER POOL ===
+    // === HALLOWEEN BOOSTER POOL (stratégie 3 niveaux) ===
     const isHalloweenPack = packId.startsWith('halloween_');
     if (isHalloweenPack) {
-      logStep("Halloween pack detected, fetching booster pool", { packId });
+      logStep("Halloween pack detected, resolving booster pool", { packId });
+
+      let boosterId: string | null = null;
+
+      // Niveau 1 : app_config.event_daily_booster -> boosterId
       const { data: confRow } = await supabaseClient
         .from('app_config')
         .select('value')
         .eq('key', 'event_daily_booster')
         .maybeSingle();
 
-      let boosterId = null;
       if (confRow?.value) {
         try {
           const parsedConf = JSON.parse(confRow.value);
-          if (parsedConf.boosterId) boosterId = parsedConf.boosterId;
+          if (parsedConf.boosterId) {
+            boosterId = parsedConf.boosterId;
+            logStep("boosterId from app_config", { boosterId });
+          }
         } catch {}
       }
 
+      // Niveau 2 : chercher flag __event_replacement dans rarity_colors
+      if (!boosterId) {
+        const { data: allBoosters } = await supabaseClient
+          .from('boosters')
+          .select('id, rarity_colors, is_active')
+          .order('created_at', { ascending: false });
+
+        if (allBoosters && allBoosters.length > 0) {
+          const replacementBooster = allBoosters.find((b: any) => {
+            const colors = b.rarity_colors || {};
+            return colors.__event_replacement === 'true' || colors.__event_replacement === true;
+          });
+          if (replacementBooster) {
+            boosterId = replacementBooster.id;
+            logStep("boosterId from __event_replacement flag", { boosterId });
+          } else {
+            // Niveau 3 : premier booster actif
+            const activeBooster = allBoosters.find((b: any) => b.is_active);
+            if (activeBooster) {
+              boosterId = activeBooster.id;
+              logStep("boosterId fallback to first active booster", { boosterId });
+            }
+          }
+        }
+      }
+
       if (boosterId) {
-        const { data: bcLinks } = await supabaseClient
-          .from('booster_cards')
-          .select('card_id, custom_rarity')
+        // Cartes avec booster_id direct
+        const { data: directCards } = await supabaseClient
+          .from('cards')
+          .select('*')
           .eq('booster_id', boosterId);
 
-        const cardIds = (bcLinks || []).map((b) => b.card_id).filter(Boolean);
-        if (cardIds.length > 0) {
-          const { data: bCards } = await supabaseClient
-            .from('cards')
-            .select('*')
-            .or(`booster_id.eq.${boosterId},id.in.(${cardIds.join(',')})`);
-          if (bCards && bCards.length > 0) {
-            cards = bCards;
-            logStep("Using Halloween booster pool", { boosterId, poolSize: cards.length });
+        let allBoosterCards = directCards || [];
+
+        // Cartes liées via booster_cards
+        const { data: bcLinks } = await supabaseClient
+          .from('booster_cards')
+          .select('card_id')
+          .eq('booster_id', boosterId);
+
+        const linkedCardIds = ((bcLinks || []) as any[]).map((b: any) => b.card_id).filter(Boolean);
+        if (linkedCardIds.length > 0) {
+          const existingIds = new Set(allBoosterCards.map((c: any) => c.id));
+          const missingIds = linkedCardIds.filter((id: string) => !existingIds.has(id));
+          if (missingIds.length > 0) {
+            const { data: linkedCards } = await supabaseClient
+              .from('cards')
+              .select('*')
+              .in('id', missingIds);
+            allBoosterCards = [...allBoosterCards, ...(linkedCards || [])];
           }
+        }
+
+        if (allBoosterCards.length > 0) {
+          cards = allBoosterCards;
+          logStep("Halloween booster pool resolved", { boosterId, poolSize: cards.length });
+        } else {
+          logStep("Booster found but no cards in pool, falling back", { boosterId });
         }
       }
     }

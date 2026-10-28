@@ -70,13 +70,35 @@ const Shop = () => {
   }, [searchParams]);
 
   const handlePurchaseSuccess = (cards: any[], packType: string, packId: string) => {
-    setPurchasedCards(cards);
+    // Enrichir les cartes halloween avec les métadonnées du booster actif (custom_rarity, couleur, icône)
+    let enrichedCards = cards;
+    if (packId.startsWith('halloween_') && activeDailyBooster) {
+      const rarityColors = activeDailyBooster.rarity_colors || {};
+      const cardBackUrl = activeDailyBooster.card_back_url || null;
+      enrichedCards = cards.map((card: any) => {
+        const customRarity = card.custom_rarity || null;
+        const customColor = customRarity && rarityColors[customRarity]
+          ? rarityColors[customRarity]
+          : card.custom_rarity_color || null;
+        const customIcon = customRarity && rarityColors['__icon_' + customRarity]
+          ? rarityColors['__icon_' + customRarity]
+          : card.custom_rarity_icon || null;
+        return {
+          ...card,
+          custom_rarity: customRarity,
+          custom_rarity_color: customColor,
+          custom_rarity_icon: customIcon,
+          card_back_url: card.card_back_url || cardBackUrl,
+        };
+      });
+    }
+    setPurchasedCards(enrichedCards);
     setPurchasedPackType(packType);
     setPurchasedPackId(packId);
     setPendingPurchasedPack({
       packId,
       packType,
-      cards,
+      cards: enrichedCards,
     });
     refetchCards();
   };
