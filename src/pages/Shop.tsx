@@ -24,6 +24,7 @@ import { PackProbabilitiesDialog } from '@/components/shop/PackProbabilitiesDial
 import { PackPurchasedDialog, getPackImage } from '@/components/shop/PackPurchasedDialog';
 import { useInventory } from '@/hooks/useInventory';
 import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
+import { drawHalloweenPackCards } from '@/lib/halloweenBooster';
 
 const Shop = () => {
   const { user, isModerator } = useAuth();
@@ -112,9 +113,20 @@ const Shop = () => {
       if (error) throw error;
 
       if (data.cards && data.cards.length > 0) {
-        const pType = (data.packId || 'standard').split('_')[0];
-        handlePurchaseSuccess(data.cards, pType, data.packId || 'standard_5');
-        toast.success(t('shop.cardsReceived', { count: data.cardCount }));
+        const pId = data.packId || 'standard_5';
+        const pType = pId.startsWith('halloween_') ? 'halloween' : (pId.split('_')[0] || 'standard');
+
+        let finalCards = data.cards;
+        // Si c'est un pack Halloween et que le backend distant a renvoyé des cartes standard
+        if (pId.startsWith('halloween_') && user) {
+          const isStandard = data.cards.some((c: any) => !c.booster_id && !c.custom_rarity);
+          if (isStandard) {
+            finalCards = await drawHalloweenPackCards(pId, user.id, activeDailyBooster);
+          }
+        }
+
+        handlePurchaseSuccess(finalCards, pType, pId);
+        toast.success(t('shop.cardsReceived', { count: finalCards.length }));
       }
     } catch (error: any) {
       toast.error(t('shop.purchaseError'));
@@ -161,17 +173,19 @@ const Shop = () => {
 
     try {
       if (isModerator) {
-        // Try with original packId first, fallback to basePackId if backend has legacy configs
-        let res = await invokeEdgeFunction('simulate-payment', { body: { packId } });
-        if (res.error && packIdToCharge !== packId) {
-          res = await invokeEdgeFunction('simulate-payment', { body: { packId: packIdToCharge } });
-        }
+        if (packId.startsWith('halloween_')) {
+          // Tirer directement les cartes depuis le booster d'événement Halloween et enregistrer en base
+          const hCards = await drawHalloweenPackCards(packId, user.id, activeDailyBooster);
+          handlePurchaseSuccess(hCards, 'halloween', packId);
+          toast.success(t('shop.cardsReceived', { count: hCards.length }));
+        } else {
+          let res = await invokeEdgeFunction('simulate-payment', { body: { packId } });
+          if (res.error) throw res.error;
 
-        if (res.error) throw res.error;
-
-        if (res.data?.cards && res.data.cards.length > 0) {
-          handlePurchaseSuccess(res.data.cards, derivedPackType, packId);
-          toast.success(t('shop.cardsReceived', { count: res.data.cardCount || res.data.cards.length }));
+          if (res.data?.cards && res.data.cards.length > 0) {
+            handlePurchaseSuccess(res.data.cards, derivedPackType, packId);
+            toast.success(t('shop.cardsReceived', { count: res.data.cardCount || res.data.cards.length }));
+          }
         }
       } else {
         // Try with original packId first, fallback to basePackId if backend has legacy configs
@@ -198,7 +212,7 @@ const Shop = () => {
     } finally {
       setLoadingPackId(null);
     }
-  }, [user, isModerator, t, refetchCards, googleBilling, appleBilling]);
+  }, [user, isModerator, activeDailyBooster, t, refetchCards, googleBilling, appleBilling]);
 
   const handleTrade = async (card: UserCardWithCount): Promise<any[]> => {
     if (!user) {
