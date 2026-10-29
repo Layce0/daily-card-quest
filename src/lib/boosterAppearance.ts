@@ -8,7 +8,7 @@ export const specialRarityColor = (card: GameCard): string | null =>
   card.custom_rarity && isRarityColor(card.custom_rarity_color) ? card.custom_rarity_color : null;
 
 export const cardDisplayColor = (card: GameCard): string =>
-  specialRarityColor(card) ?? (card.custom_rarity ? 'hsl(var(--rarity-special))' : RARITY_CONFIG[card.rarity].color);
+  specialRarityColor(card) ?? (card.custom_rarity ? 'hsl(var(--rarity-special))' : (RARITY_CONFIG[card.rarity]?.color ?? RARITY_CONFIG['common'].color));
 
 export const rarityBadgeStyle = (card: GameCard): CSSProperties | undefined => {
   const color = specialRarityColor(card);

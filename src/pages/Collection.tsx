@@ -5,7 +5,7 @@ import { Navigation } from '@/components/Navigation';
 import { CollectionBook } from '@/components/CollectionBook';
 import { RarityTabs, RarityTabItem } from '@/components/RarityTabs';
 import { Layers, Star, Gem, Sparkles, Crown } from 'lucide-react';
-import { GameCard, Rarity } from '@/types/card';
+import { GameCard, Rarity, RARITY_CONFIG } from '@/types/card';
 import { BookOpen, Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { compareObtainedAtDesc, useAllCards, useUserCards, useClaimMilestone } from '@/hooks/useCards';

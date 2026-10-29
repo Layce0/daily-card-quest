@@ -158,7 +158,7 @@ CollectionBook.displayName = 'CollectionBook';
 // Card slot component — memoized
 const CardSlot = memo(({ card, isCollected, count, isNew, onClick }: { card: GameCard; isCollected: boolean; count: number; isNew?: boolean; onClick?: () => void }) => {
   const { getTitle } = useLocalizedCard();
-  const rarityConfig = RARITY_CONFIG[card.rarity];
+  const rarityConfig = RARITY_CONFIG[card.rarity] ?? RARITY_CONFIG['common'];
 
   if (!isCollected) {
     return (
