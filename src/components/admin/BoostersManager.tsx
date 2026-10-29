@@ -15,6 +15,14 @@ import { RARITY_CONFIG, Rarity } from '@/types/card';
 import { isRarityColor } from '@/lib/boosterAppearance';
 
 const db = supabase as any;
+const parsePercent = (val: string | number): number => {
+  if (typeof val === 'number') return isNaN(val) ? 0 : val;
+  if (!val) return 0;
+  const cleaned = String(val).replace(',', '.').trim();
+  const num = parseFloat(cleaned);
+  return isNaN(num) ? 0 : num;
+};
+
 const RARITIES: Rarity[] = ['common', 'rare', 'epic', 'legendary'];
 
 const RaritySelect = ({ value, onChange }: { value: Rarity; onChange: (r: Rarity) => void }) => (
@@ -67,9 +75,9 @@ export const BoostersManager = () => {
   const [addCardId, setAddCardId] = useState('');
   const [addRarity, setAddRarity] = useState<Rarity>('common');
   const [addCustomRarity, setAddCustomRarity] = useState('');
-  const [addDropRate, setAddDropRate] = useState(100);
+  const [addDropRate, setAddDropRate] = useState('100');
   // New exclusive card
-  const [nc, setNc] = useState({ title: '', description: '', rarity: 'common' as Rarity, customRarity: '', icon: '', dropRate: 100, file: null as File | null });
+  const [nc, setNc] = useState({ title: '', description: '', rarity: 'common' as Rarity, customRarity: '', icon: '', dropRate: '100', file: null as File | null });
   const [newCardPreview, setNewCardPreview] = useState<string | null>(null);
 
   useEffect(() => {
@@ -243,11 +251,11 @@ export const BoostersManager = () => {
 
   const addExisting = async () => {
     if (!editing || !addCardId) return;
-    const { error } = await db.from('booster_cards').insert({ booster_id: editing.id, card_id: addCardId, rarity: addRarity, custom_rarity: addCustomRarity || null, drop_rate: Math.max(0, addDropRate) });
+    const { error } = await db.from('booster_cards').insert({ booster_id: editing.id, card_id: addCardId, rarity: addRarity, custom_rarity: addCustomRarity || null, drop_rate: Math.max(0, parsePercent(addDropRate)) });
     if (error) return toast.error(error.message.includes('duplicate') ? 'Carte déjà dans ce booster' : error.message);
     setAddCardId('');
     setAddCustomRarity('');
-    setAddDropRate(100);
+    setAddDropRate('100');
     refresh();
   };
 
@@ -281,9 +289,9 @@ export const BoostersManager = () => {
         image_url: url, rarity: 'common', booster_id: editing.id,
       }).select().single();
       if (error) throw error;
-      const { error: e2 } = await db.from('booster_cards').insert({ booster_id: editing.id, card_id: card.id, rarity: 'common', custom_rarity: nc.customRarity, drop_rate: Math.max(0, nc.dropRate) });
+      const { error: e2 } = await db.from('booster_cards').insert({ booster_id: editing.id, card_id: card.id, rarity: 'common', custom_rarity: nc.customRarity, drop_rate: Math.max(0, parsePercent(nc.dropRate)) });
       if (e2) throw e2;
-      setNc({ title: '', description: '', rarity: 'common', customRarity: '', icon: '', dropRate: 100, file: null });
+      setNc({ title: '', description: '', rarity: 'common', customRarity: '', icon: '', dropRate: '100', file: null });
       toast.success('Carte exclusive créée');
       refresh();
     } catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
@@ -482,10 +490,12 @@ export const BoostersManager = () => {
                       <CustomRaritySelect options={customRarities} rarityColors={rarityColors} value={bc.custom_rarity ?? ''} onChange={r => updateCustomRarity(bc.id, r)} />
                       <div className="flex items-center gap-1">
                         <Input
-                          type="number" min={0} max={100} step={1}
-                          defaultValue={bc.drop_rate ?? 100}
-                          onBlur={e => updateDropRate(bc.id, parseFloat(e.target.value) || 0)}
+                          type="text"
+                          inputMode="decimal"
+                          defaultValue={bc.drop_rate != null ? String(bc.drop_rate).replace('.', ',') : '100'}
+                          onBlur={e => updateDropRate(bc.id, parsePercent(e.target.value))}
                           className="bg-card border-border w-20"
+                          placeholder="100"
                         />
                         <span className="text-xs text-muted-foreground">%</span>
                       </div>
@@ -509,7 +519,7 @@ export const BoostersManager = () => {
                   <RaritySelect value={addRarity} onChange={setAddRarity} />
                   <CustomRaritySelect options={customRarities} rarityColors={rarityColors} value={addCustomRarity} onChange={setAddCustomRarity} />
                   <div className="flex items-center gap-1">
-                    <Input type="number" min={0} max={100} value={addDropRate} onChange={e => setAddDropRate(parseFloat(e.target.value) || 0)} className="bg-card border-border w-20" />
+                    <Input type="text" inputMode="decimal" placeholder="100" value={addDropRate} onChange={e => setAddDropRate(e.target.value)} className="bg-card border-border w-20" />
                     <span className="text-xs text-muted-foreground">%</span>
                   </div>
                   <Button size="icon" aria-label="Ajouter la carte" disabled={!addCardId} onClick={addExisting}><Plus className="w-4 h-4" /></Button>
@@ -592,7 +602,7 @@ export const BoostersManager = () => {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <div className="flex items-center gap-1">
-                    <Input type="number" min={0} max={100} value={nc.dropRate} onChange={e => setNc({ ...nc, dropRate: parseFloat(e.target.value) || 0 })} className="bg-card border-border w-20" />
+                    <Input type="text" inputMode="decimal" placeholder="100" value={nc.dropRate} onChange={e => setNc({ ...nc, dropRate: e.target.value })} className="bg-card border-border w-20" />
                     <span className="text-xs text-muted-foreground">%</span>
                   </div>
                 </div>

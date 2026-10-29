@@ -79,7 +79,7 @@ export const drawHalloweenPackCards = async (
     if (isLucky && (c.custom_rarity || c.rarity === 'legendary' || c.rarity === 'epic')) {
       weight *= 2.5;
     }
-    return { card: c, weight: Math.max(1, weight) };
+    return { card: c, weight: Math.max(0.0001, Number(weight)) };
   });
 
   const totalWeight = weighted.reduce((sum, w) => sum + w.weight, 0);

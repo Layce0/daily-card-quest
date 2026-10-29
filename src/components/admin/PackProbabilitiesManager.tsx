@@ -180,12 +180,12 @@ export const PackProbabilitiesManager = () => {
                       <div className="flex items-center gap-1">
                         <Input
                           type="number"
-                          step="0.05"
+                          step="any"
                           min={0}
                           max={100}
                           value={value}
                           onChange={(e) =>
-                            setField(row.id, row, field as string, parseFloat(e.target.value) || 0)
+                            setField(row.id, row, field as string, parseFloat(e.target.value.replace(',', '.')) || 0)
                           }
                           className="h-8 text-xs bg-background px-2"
                         />
