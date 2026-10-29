@@ -52,13 +52,14 @@ export const drawHalloweenPackCards = async (
     const customRarity = bc?.custom_rarity || c.custom_rarity || null;
     const customColor = customRarity && rarityColors[customRarity]
       ? rarityColors[customRarity]
-      : c.custom_rarity_color || '#c24e00';
+      : (customRarity ? (c.custom_rarity_color || '#c24e00') : null);
     const customIcon = customRarity && rarityColors['__icon_' + customRarity]
       ? rarityColors['__icon_' + customRarity]
-      : c.custom_rarity_icon || '🎃';
+      : (customRarity ? (c.custom_rarity_icon || '🎃') : null);
 
     return {
       ...c,
+      rarity: bc?.rarity || c.rarity,
       custom_rarity: customRarity,
       custom_rarity_color: customColor,
       custom_rarity_icon: customIcon,

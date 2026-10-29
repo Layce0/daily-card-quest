@@ -233,6 +233,14 @@ export const BoostersManager = () => {
     } catch (e: any) { toast.error(e.message); }
   };
 
+  const selectExistingCard = (id: string) => {
+    setAddCardId(id);
+    const found = normalCards.find(c => c.id === id);
+    if (found) {
+      setAddRarity(found.rarity);
+    }
+  };
+
   const addExisting = async () => {
     if (!editing || !addCardId) return;
     const { error } = await db.from('booster_cards').insert({ booster_id: editing.id, card_id: addCardId, rarity: addRarity, custom_rarity: addCustomRarity || null, drop_rate: Math.max(0, addDropRate) });
@@ -491,10 +499,10 @@ export const BoostersManager = () => {
               <div className="space-y-2">
                 <Label className="text-sm text-muted-foreground">Ajouter une carte existante</Label>
                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 max-h-48 overflow-y-auto">
-                  {normalCards.map(c => <Button key={c.id} type="button" variant={addCardId === c.id ? 'default' : 'ghost'} className="h-auto flex-col p-1 min-w-0" onClick={() => setAddCardId(c.id)} title={c.title}><img src={c.image_url} alt={c.title} className="w-full aspect-[3/4] object-cover rounded" /><span className="w-full truncate text-xs">{c.title}</span></Button>)}
+                  {normalCards.map(c => <Button key={c.id} type="button" variant={addCardId === c.id ? 'default' : 'ghost'} className="h-auto flex-col p-1 min-w-0" onClick={() => selectExistingCard(c.id)} title={c.title}><img src={c.image_url} alt={c.title} className="w-full aspect-[3/4] object-cover rounded" /><span className="w-full truncate text-xs">{c.title}</span></Button>)}
                 </div>
                 <div className="flex flex-wrap gap-2 items-center">
-                  <Select value={addCardId} onValueChange={setAddCardId}>
+                  <Select value={addCardId} onValueChange={selectExistingCard}>
                     <SelectTrigger className="bg-card border-border flex-1 min-w-28"><SelectValue placeholder="Carte" /></SelectTrigger>
                     <SelectContent>{normalCards.map(c => <SelectItem key={c.id} value={c.id}><span className="inline-flex items-center gap-2"><img src={c.image_url} alt="" className="w-7 h-9 object-cover rounded" />{c.title}</span></SelectItem>)}</SelectContent>
                   </Select>
