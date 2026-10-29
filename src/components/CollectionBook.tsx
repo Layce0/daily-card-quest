@@ -13,7 +13,7 @@ interface CollectionBookProps {
   collectedCardIds: Set<string>;
   cardCountMap: Map<string, number>;
   obtainedAtMap?: Map<string, string>;
-  activeRarity: Rarity | 'all';
+  activeRarity: string;
   newCardIds?: Set<string>;
   onCardClick?: (card: GameCard, count: number) => void;
 }
@@ -24,13 +24,19 @@ export const CollectionBook = memo(({ allCards, userCards, collectedCardIds, car
   const cardsPerPage = 4;
 
   const filteredCards = useMemo(() => {
-    const filteredAll = activeRarity === 'all' 
-      ? allCards 
-      : allCards.filter(card => card.rarity === activeRarity);
+    const isMatch = (card: GameCard) => {
+      if (activeRarity === 'all') return true;
+      if (card.custom_rarity) {
+        return card.custom_rarity === activeRarity;
+      }
+      return card.rarity === activeRarity;
+    };
+
+    const filteredAll = allCards.filter(isMatch);
     
     // Cartes possédées : déjà triées par date d'obtention la plus récente en premier
     const collected = (userCards && userCards.length > 0)
-      ? userCards.filter(card => activeRarity === 'all' || card.rarity === activeRarity)
+      ? userCards.filter(isMatch)
       : filteredAll.filter(c => collectedCardIds.has(c.id)).sort((a, b) => {
           const byDate = compareObtainedAtDesc(obtainedAtMap?.get(a.id), obtainedAtMap?.get(b.id));
           if (byDate !== 0) return byDate;

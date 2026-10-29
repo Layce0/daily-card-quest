@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Navigation } from '@/components/Navigation';
 import { CollectionBook } from '@/components/CollectionBook';
-import { RarityTabs } from '@/components/RarityTabs';
+import { RarityTabs, RarityTabItem } from '@/components/RarityTabs';
+import { Layers, Star, Gem, Sparkles, Crown } from 'lucide-react';
 import { GameCard, Rarity } from '@/types/card';
 import { BookOpen, Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -18,7 +19,7 @@ import { TradeOverviewDialog } from '@/components/shop/TradeOverviewDialog';
 const CardDetailDialog = lazy(() => import('@/components/CardDetailDialog').then(m => ({ default: m.CardDetailDialog })));
 
 const Collection = () => {
-  const [activeRarity, setActiveRarity] = useState<Rarity | 'all'>('all');
+  const [activeRarity, setActiveRarity] = useState<string>('all');
   const { user, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -30,26 +31,49 @@ const Collection = () => {
   const [activeBooster, setActiveBooster] = useState<string | null>(null);
   const ownedIds = useMemo(() => new Set(rawUserCards.map((c: any) => c.id)), [rawUserCards]);
   // Booster categories only appear once the player owns a card created exclusively for that booster
-  const visibleBoosters = useMemo(() => boosters.filter(b =>
-    rawCards.some((c: any) => c.booster_id === b.id && ownedIds.has(c.id))
-  ), [boosters, rawCards, ownedIds]);
+  const visibleBoosters = useMemo(() => {
+    return boosters.filter(b => {
+      const bCardIds = new Set(boosterCards.filter(bc => bc.booster_id === b.id).map(bc => bc.card_id));
+      return rawCards.some((c: any) => (c.booster_id === b.id || bCardIds.has(c.id)) && ownedIds.has(c.id));
+    });
+  }, [boosters, boosterCards, rawCards, ownedIds]);
   const allCards = useMemo(() => {
     if (activeBooster) {
       const entries = new Map(boosterCards.filter(bc => bc.booster_id === activeBooster).map(bc => [bc.card_id, bc]));
+      const b = boosters.find(x => x.id === activeBooster);
       return rawCards
-        .filter((c: any) => c.booster_id === activeBooster)
+        .filter((c: any) => c.booster_id === activeBooster || entries.has(c.id))
         .map(c => {
-          const custom = entries.get(c.id)?.custom_rarity ?? null;
-          const b = boosters.find(x => x.id === activeBooster);
-          return { ...c, custom_rarity: custom, custom_rarity_color: custom ? b?.rarity_colors?.[custom] ?? null : null, card_back_url: b?.card_back_url ?? null };
+          const bc = entries.get(c.id);
+          const custom = bc?.custom_rarity ?? c.custom_rarity ?? null;
+          const rarity = bc?.rarity || c.rarity;
+          return {
+            ...c,
+            rarity,
+            custom_rarity: custom,
+            custom_rarity_color: custom ? (b?.rarity_colors?.[custom] ?? c.custom_rarity_color ?? null) : null,
+            custom_rarity_icon: custom ? (b?.rarity_colors?.['__icon_' + custom] ?? c.custom_rarity_icon ?? null) : null,
+            card_back_url: b?.card_back_url ?? c.card_back_url ?? null,
+          };
         });
     }
     return rawCards.filter((c: any) => !c.booster_id);
   }, [rawCards, boosterCards, boosters, activeBooster]);
   const userCards = useMemo(() => {
-    const ids = new Set(allCards.map(c => c.id));
+    const cardMap = new Map(allCards.map(c => [c.id, c]));
     return rawUserCards
-      .filter((c: any) => ids.has(c.id))
+      .filter((c: any) => cardMap.has(c.id))
+      .map((c: any) => {
+        const base = cardMap.get(c.id);
+        return {
+          ...c,
+          rarity: base?.rarity || c.rarity,
+          custom_rarity: base?.custom_rarity ?? c.custom_rarity ?? null,
+          custom_rarity_color: base?.custom_rarity_color ?? c.custom_rarity_color ?? null,
+          custom_rarity_icon: base?.custom_rarity_icon ?? c.custom_rarity_icon ?? null,
+          card_back_url: base?.card_back_url ?? c.card_back_url ?? null,
+        };
+      })
       .sort((a: any, b: any) => {
         const byDate = compareObtainedAtDesc(a.obtained_at, b.obtained_at);
         if (byDate !== 0) return byDate;
@@ -104,7 +128,10 @@ const Collection = () => {
   // Collected cards in the same order as the book — used for card-by-card navigation in the detail view
   const navigableCards = useMemo(() => {
     if (activeRarity === 'all') return userCards;
-    return userCards.filter(c => c.rarity === activeRarity);
+    return userCards.filter(c => {
+      if (c.custom_rarity) return c.custom_rarity === activeRarity;
+      return c.rarity === activeRarity;
+    });
   }, [userCards, activeRarity]);
   
   const totalCardsCollected = useMemo(() => userCards.reduce((sum, card) => sum + card.count, 0), [userCards]);
@@ -140,6 +167,59 @@ const Collection = () => {
     epic: userCards.filter(c => c.rarity === 'epic').length,
     legendary: userCards.filter(c => c.rarity === 'legendary').length,
   }), [userCards]);
+
+  const rarityTabsList = useMemo(() => {
+    if (!activeBooster) return undefined;
+    const currentBooster = boosters.find(b => b.id === activeBooster);
+    const tabs: RarityTabItem[] = [];
+
+    tabs.push({
+      id: 'all',
+      label: 'Toutes',
+      color: 'hsl(45, 90%, 55%)',
+      icon: Layers,
+      count: allCards.length,
+      collected: userCards.length,
+    });
+
+    const boosterCustomRarities: string[] = currentBooster?.custom_rarities && currentBooster.custom_rarities.length > 0
+      ? currentBooster.custom_rarities
+      : Array.from(new Set(allCards.map(c => c.custom_rarity).filter(Boolean) as string[]));
+
+    for (const cr of boosterCustomRarities) {
+      const count = allCards.filter(c => c.custom_rarity === cr).length;
+      const collected = userCards.filter(c => c.custom_rarity === cr).length;
+      const color = currentBooster?.rarity_colors?.[cr] || '#c24e00';
+      const icon = currentBooster?.rarity_colors?.['__icon_' + cr] || '🎃';
+      tabs.push({
+        id: cr,
+        label: cr,
+        color,
+        icon,
+        count,
+        collected,
+      });
+    }
+
+    const standardRarities: Rarity[] = ['common', 'rare', 'epic', 'legendary'];
+    for (const r of standardRarities) {
+      const count = allCards.filter(c => !c.custom_rarity && c.rarity === r).length;
+      if (count > 0) {
+        const collected = userCards.filter(c => !c.custom_rarity && c.rarity === r).length;
+        const config = RARITY_CONFIG[r];
+        tabs.push({
+          id: r,
+          label: config.label,
+          color: config.color,
+          icon: r === 'common' ? Star : r === 'rare' ? Gem : r === 'epic' ? Sparkles : Crown,
+          count,
+          collected,
+        });
+      }
+    }
+
+    return tabs;
+  }, [activeBooster, boosters, allCards, userCards]);
 
   const progressPercent = useMemo(() => allCards.length > 0 ? Math.round((userCards.length / allCards.length) * 100) : 0, [allCards.length, userCards.length]);
 
@@ -252,6 +332,7 @@ const Collection = () => {
           onRarityChange={setActiveRarity}
           counts={counts}
           collectedCounts={collectedCounts}
+          customTabs={rarityTabsList}
         />
       </header>
 

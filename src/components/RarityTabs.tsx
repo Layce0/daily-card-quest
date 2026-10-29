@@ -1,16 +1,26 @@
-import { memo, useCallback } from 'react';
+import { memo } from 'react';
 import { Rarity, RARITY_CONFIG } from '@/types/card';
 import { cn } from '@/lib/utils';
 import { Sparkles, Star, Crown, Gem, Layers } from 'lucide-react';
 
-interface RarityTabsProps {
-  activeRarity: Rarity | 'all';
-  onRarityChange: (rarity: Rarity | 'all') => void;
-  counts: Record<Rarity | 'all', number>;
-  collectedCounts?: Record<Rarity | 'all', number>;
+export interface RarityTabItem {
+  id: string;
+  label: string;
+  color?: string;
+  icon?: React.ElementType | string;
+  count: number;
+  collected?: number;
 }
 
-const rarityIcons: Record<Rarity | 'all', React.ElementType> = {
+interface RarityTabsProps {
+  activeRarity: string;
+  onRarityChange: (rarity: string) => void;
+  counts?: Record<string, number>;
+  collectedCounts?: Record<string, number>;
+  customTabs?: RarityTabItem[];
+}
+
+const rarityIcons: Record<string, React.ElementType> = {
   all: Layers,
   common: Star,
   rare: Gem,
@@ -18,24 +28,38 @@ const rarityIcons: Record<Rarity | 'all', React.ElementType> = {
   legendary: Crown,
 };
 
-const rarities: (Rarity | 'all')[] = ['all', 'common', 'rare', 'epic', 'legendary'];
+const defaultRarities: (Rarity | 'all')[] = ['all', 'common', 'rare', 'epic', 'legendary'];
 
-export const RarityTabs = memo(({ activeRarity, onRarityChange, counts, collectedCounts }: RarityTabsProps) => {
+export const RarityTabs = memo(({ activeRarity, onRarityChange, counts, collectedCounts, customTabs }: RarityTabsProps) => {
+  const tabs: RarityTabItem[] = customTabs && customTabs.length > 0
+    ? customTabs
+    : defaultRarities.map(rarity => {
+        const config = rarity === 'all' ? null : RARITY_CONFIG[rarity as Rarity];
+        const count = counts?.[rarity] ?? 0;
+        const collected = collectedCounts?.[rarity];
+        return {
+          id: rarity,
+          label: rarity === 'all' ? 'Toutes' : (config?.label ?? rarity),
+          color: config?.color ?? 'hsl(45, 90%, 55%)',
+          icon: rarityIcons[rarity] || Layers,
+          count,
+          collected,
+        };
+      });
+
   return (
     <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-      {rarities.map((rarity) => {
-        const isActive = activeRarity === rarity;
-        const config = rarity === 'all' ? null : RARITY_CONFIG[rarity];
-        const count = counts[rarity];
-        const collected = collectedCounts?.[rarity];
-        const Icon = rarityIcons[rarity];
-        const activeColor = config?.color ?? 'hsl(45, 90%, 55%)';
+      {tabs.map((tab) => {
+        const isActive = activeRarity === tab.id;
+        const activeColor = tab.color ?? 'hsl(45, 90%, 55%)';
+        const Icon = typeof tab.icon !== 'string' ? tab.icon : null;
+        const iconEmoji = typeof tab.icon === 'string' ? tab.icon : null;
 
         return (
           <button
-            key={rarity}
-            data-tour={`rarity-tab-${rarity}`}
-            onClick={() => onRarityChange(rarity)}
+            key={tab.id}
+            data-tour={`rarity-tab-${tab.id}`}
+            onClick={() => onRarityChange(tab.id)}
             className={cn(
               "flex-shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-display font-semibold transition-all duration-300 border",
               isActive
@@ -48,19 +72,23 @@ export const RarityTabs = memo(({ activeRarity, onRarityChange, counts, collecte
                     borderColor: activeColor,
                     backgroundColor: `${activeColor}20`,
                     color: activeColor,
-                    // Force la couleur sur iOS WebKit qui peut ignorer `color` sur les boutons
                     WebkitTextFillColor: activeColor,
                     boxShadow: `0 0 20px ${activeColor}30`,
                   }
                 : undefined
             }
           >
-            <Icon
-              className="w-4 h-4"
-              style={isActive ? { color: activeColor } : undefined}
-            />
+            {Icon && (
+              <Icon
+                className="w-4 h-4"
+                style={isActive ? { color: activeColor } : undefined}
+              />
+            )}
+            {iconEmoji && (
+              <span className="text-sm leading-none">{iconEmoji}</span>
+            )}
             <span style={isActive ? { color: activeColor, WebkitTextFillColor: activeColor } : undefined}>
-              {rarity === 'all' ? 'Toutes' : config?.label}
+              {tab.label}
             </span>
             <span
               className={cn(
@@ -69,7 +97,7 @@ export const RarityTabs = memo(({ activeRarity, onRarityChange, counts, collecte
               )}
               style={isActive ? { color: activeColor, WebkitTextFillColor: activeColor } : undefined}
             >
-              {collectedCounts ? `${collected}/${count}` : count}
+              {tab.collected !== undefined ? `${tab.collected}/${tab.count}` : tab.count}
             </span>
           </button>
         );
