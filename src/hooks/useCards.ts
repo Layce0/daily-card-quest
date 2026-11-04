@@ -282,7 +282,7 @@ export const useUserCards = (userId: string | undefined) => {
 
         for (const item of cardCountMap.values()) {
           const bc = bcMap.get(item.card.id);
-          const boosterId = bc?.booster_id || item.card.booster_id;
+          const boosterId = bc?.booster_id || (item.card as any).booster_id;
           const booster = boosterId ? boosterMap.get(boosterId) : null;
           const customRarity = bc?.custom_rarity || item.card.custom_rarity || null;
           if (customRarity) {
@@ -362,7 +362,7 @@ export const useTodayCard = (userId: string | undefined) => {
       }
 
       const now = new Date();
-      const cooldownMs = Math.max(1, cooldownHours) * 60 * 60 * 1000;
+      const cooldownMs = 12 * 60 * 60 * 1000;
       const elapsed = lastCollectedAt ? now.getTime() - lastCollectedAt.getTime() : cooldownMs * 2;
       const storedCards = Math.min(2, Math.max(0, Math.floor(elapsed / cooldownMs)));
       const stillOnCooldown = storedCards === 0 && !!lastCollectedAt;
@@ -639,7 +639,7 @@ export const useHasCollectedToday = (userId: string | undefined, cardId?: string
     hasCollected = undefined;
     storedCards = 0;
   } else if (query.data) {
-    const cooldownMs = Math.max(1, cooldownHours) * 60 * 60 * 1000;
+    const cooldownMs = 12 * 60 * 60 * 1000;
     const elapsed = Date.now() - query.data.getTime();
     storedCards = Math.min(2, Math.max(0, Math.floor(elapsed / cooldownMs)));
     hasCollected = storedCards === 0;

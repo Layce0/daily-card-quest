@@ -50,7 +50,7 @@ export const consumeDailyTimerCooldown = (userId: string, cycleHours: number = 1
       .update({ last_daily_card_at: newLastAt })
       .eq('id', userId)
       .then(() => {})
-      .catch(() => {});
+      ;
   } catch (e) {
     console.warn('Could not persist daily timer update:', e);
   }

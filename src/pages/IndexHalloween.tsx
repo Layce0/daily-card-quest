@@ -174,7 +174,7 @@ export const IndexHalloween = () => {
       // Déclencher immédiatement l'animation d'ouverture et de révélation du booster
       setRevealCards(result.cards);
       setShowPackReveal(true);
-      play('packOpening');
+      play('packTear');
     } catch (error: any) {
       toast.error(error.message || t('common.error', 'Erreur lors de la récupération'));
     } finally {

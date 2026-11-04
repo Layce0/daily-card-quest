@@ -48,7 +48,7 @@ export const drawHalloweenPackCards = async (
   const cardBack = booster?.card_back_url || null;
 
   const enrichedPool: GameCard[] = rawCards.map((c: any) => {
-    const bc = bcMap.get(c.id);
+    const bc: any = bcMap.get(c.id);
     const customRarity = bc?.custom_rarity || c.custom_rarity || null;
     const customColor = customRarity && rarityColors[customRarity]
       ? rarityColors[customRarity]
@@ -74,7 +74,7 @@ export const drawHalloweenPackCards = async (
 
   // Weighted draw according to drop_rate
   const weighted = enrichedPool.map((c) => {
-    const bc = bcMap.get(c.id);
+    const bc: any = bcMap.get(c.id);
     let weight = bc?.drop_rate ?? (c.custom_rarity ? 10 : 30);
     if (isLucky && (c.custom_rarity || c.rarity === 'legendary' || c.rarity === 'epic')) {
       weight *= 2.5;

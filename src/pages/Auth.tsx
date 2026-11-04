@@ -8,6 +8,8 @@ import { Label } from '@/components/ui/label';
 import { Mail, Lock, LogIn, UserPlus, Eye, EyeOff, Check, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { lovable } from '@/integrations/lovable/index';
+import { supabase } from '@/integrations/supabase/client';
 const Lottie = lazy(() => import('lottie-react'));
 
 import { ForgotPasswordDialog } from '@/components/ForgotPasswordDialog';
@@ -95,6 +97,19 @@ const Auth = () => {
   }, [lockoutUntil]);
 
   const isLockedOut = lockoutUntil !== null && Date.now() < lockoutUntil;
+
+  const socialLogin = async (provider: 'google' | 'apple') => {
+    const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
+    if (result.error) { toast.error(String(result.error.message || result.error)); return; }
+    if (result.redirected) return;
+    navigate('/');
+  };
+
+  const guestLogin = async () => {
+    const { error } = await supabase.auth.signInAnonymously();
+    if (error) { toast.error(error.message); return; }
+    navigate('/');
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -328,6 +343,18 @@ const Auth = () => {
           </Button>
 
         </form>
+
+        <div className="mt-4 space-y-2">
+          <Button type="button" variant="outline" className="w-full" disabled={isLoading} onClick={() => socialLogin('google')}>
+            Continuer avec Google
+          </Button>
+          <Button type="button" variant="outline" className="w-full" disabled={isLoading} onClick={() => socialLogin('apple')}>
+            Continuer avec Apple
+          </Button>
+          <Button type="button" variant="ghost" className="w-full" disabled={isLoading} onClick={guestLogin}>
+            Jouer en invité
+          </Button>
+        </div>
 
         {/* Toggle */}
         <div className="mt-6 text-center">
