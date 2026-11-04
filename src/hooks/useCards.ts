@@ -362,7 +362,7 @@ export const useTodayCard = (userId: string | undefined) => {
       }
 
       const now = new Date();
-      const cooldownMs = 12 * 60 * 60 * 1000;
+      const cooldownMs = 1 * 60 * 60 * 1000; // 1h
       const elapsed = lastCollectedAt ? now.getTime() - lastCollectedAt.getTime() : cooldownMs * 2;
       const storedCards = Math.min(2, Math.max(0, Math.floor(elapsed / cooldownMs)));
       const stillOnCooldown = storedCards === 0 && !!lastCollectedAt;
@@ -639,7 +639,7 @@ export const useHasCollectedToday = (userId: string | undefined, cardId?: string
     hasCollected = undefined;
     storedCards = 0;
   } else if (query.data) {
-    const cooldownMs = 12 * 60 * 60 * 1000;
+    const cooldownMs = 1 * 60 * 60 * 1000; // 1h
     const elapsed = Date.now() - query.data.getTime();
     storedCards = Math.min(2, Math.max(0, Math.floor(elapsed / cooldownMs)));
     hasCollected = storedCards === 0;
