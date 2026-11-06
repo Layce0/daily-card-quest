@@ -1,55 +1,134 @@
-import React, { memo } from 'react';
+import { memo } from 'react';
 
-interface ChristmasCardSnowOverlayProps {
+interface SnowflakeConfig {
+  id: number;
+  left: string;
+  top: string;
+  size: string;
+  duration: string;
+  delay: string;
+  char: string;
+  opacity: number;
+  sway: boolean;
+}
+
+const SNOWFLAKES: SnowflakeConfig[] = [
+  // Grande couche de flocons bien visibles
+  { id: 1,  left: '8%',  top: '-5%',  size: '18px', duration: '3.2s', delay: '0s',    char: '❄', opacity: 0.95, sway: false },
+  { id: 2,  left: '20%', top: '-8%',  size: '14px', duration: '4.1s', delay: '0.4s',  char: '❅', opacity: 0.9,  sway: true  },
+  { id: 3,  left: '33%', top: '-6%',  size: '20px', duration: '3.6s', delay: '0.8s',  char: '❆', opacity: 0.95, sway: false },
+  { id: 4,  left: '48%', top: '-4%',  size: '16px', duration: '4.5s', delay: '0.2s',  char: '❄', opacity: 0.9,  sway: true  },
+  { id: 5,  left: '62%', top: '-7%',  size: '22px', duration: '3.0s', delay: '1.1s',  char: '❅', opacity: 0.95, sway: false },
+  { id: 6,  left: '75%', top: '-5%',  size: '15px', duration: '4.2s', delay: '0.6s',  char: '❆', opacity: 0.85, sway: true  },
+  { id: 7,  left: '88%', top: '-6%',  size: '19px', duration: '3.5s', delay: '1.4s',  char: '❄', opacity: 0.9,  sway: false },
+  { id: 8,  left: '14%', top: '-3%',  size: '13px', duration: '5.0s', delay: '0.9s',  char: '❅', opacity: 0.8,  sway: true  },
+  { id: 9,  left: '55%', top: '-9%',  size: '17px', duration: '3.8s', delay: '1.7s',  char: '❆', opacity: 0.9,  sway: false },
+  { id: 10, left: '40%', top: '-5%',  size: '21px', duration: '2.9s', delay: '2.0s',  char: '❄', opacity: 0.95, sway: true  },
+  { id: 11, left: '70%', top: '-4%',  size: '12px', duration: '4.8s', delay: '0.3s',  char: '❅', opacity: 0.8,  sway: false },
+  { id: 12, left: '25%', top: '-7%',  size: '16px', duration: '3.3s', delay: '2.3s',  char: '❆', opacity: 0.88, sway: true  },
+  { id: 13, left: '82%', top: '-3%',  size: '20px', duration: '4.0s', delay: '1.0s',  char: '❄', opacity: 0.92, sway: false },
+  { id: 14, left: '5%',  top: '-6%',  size: '14px', duration: '3.7s', delay: '1.5s',  char: '❅', opacity: 0.85, sway: true  },
+  { id: 15, left: '92%', top: '-5%',  size: '18px', duration: '4.3s', delay: '0.7s',  char: '❆', opacity: 0.9,  sway: false },
+  { id: 16, left: '50%', top: '-8%',  size: '11px', duration: '5.2s', delay: '2.6s',  char: '❄', opacity: 0.75, sway: true  },
+  { id: 17, left: '30%', top: '-4%',  size: '23px', duration: '2.7s', delay: '1.8s',  char: '❅', opacity: 0.95, sway: false },
+  { id: 18, left: '65%', top: '-6%',  size: '15px', duration: '4.6s', delay: '0.5s',  char: '❆', opacity: 0.82, sway: true  },
+];
+
+// Étoiles dorées scintillantes
+const SPARKLES = [
+  { id: 1, left: '15%', top: '20%', char: '✦', size: '14px', delay: '0s',    anim: 'animate-ping',  opacity: 0.85 },
+  { id: 2, left: '75%', top: '35%', char: '✧', size: '11px', delay: '0.6s',  anim: 'animate-pulse', opacity: 0.75 },
+  { id: 3, left: '50%', top: '60%', char: '✦', size: '16px', delay: '1.2s',  anim: 'animate-ping',  opacity: 0.8  },
+  { id: 4, left: '85%', top: '75%', char: '✧', size: '12px', delay: '0.3s',  anim: 'animate-pulse', opacity: 0.7  },
+  { id: 5, left: '25%', top: '80%', char: '✦', size: '13px', delay: '1.8s',  anim: 'animate-ping',  opacity: 0.78 },
+  { id: 6, left: '60%', top: '15%', char: '★', size: '10px', delay: '0.9s',  anim: 'animate-pulse', opacity: 0.72 },
+];
+
+interface Props {
   isBack?: boolean;
 }
 
-// Flocons pré-calculés pour éviter les recalculs constants lors des re-renders
-const SNOWFLAKES = [
-  { id: 1, left: '8%', size: 10, duration: 4.2, delay: 0, char: '❄' },
-  { id: 2, left: '22%', size: 7, duration: 5.5, delay: 1.2, char: '❅' },
-  { id: 3, left: '38%', size: 12, duration: 4.8, delay: 0.5, char: '❆' },
-  { id: 4, left: '52%', size: 8, duration: 6.0, delay: 2.1, char: '❄' },
-  { id: 5, left: '68%', size: 11, duration: 4.5, delay: 1.8, char: '❅' },
-  { id: 6, left: '82%', size: 9, duration: 5.2, delay: 0.8, char: '❆' },
-  { id: 7, left: '94%', size: 7, duration: 5.8, delay: 2.5, char: '❄' },
-  { id: 8, left: '15%', size: 8, duration: 5.0, delay: 3.0, char: '❅' },
-  { id: 9, left: '60%', size: 10, duration: 4.6, delay: 3.5, char: '❆' },
-  { id: 10, left: '76%', size: 7, duration: 5.4, delay: 2.8, char: '❄' },
-];
-
-export const ChristmasCardSnowOverlay = memo(({ isBack = false }: ChristmasCardSnowOverlayProps) => {
+export const ChristmasCardSnowOverlay = memo(({ isBack = false }: Props) => {
   return (
-    <div 
-      className="absolute inset-0 pointer-events-none overflow-hidden rounded-xl z-20"
+    <div
+      className="absolute inset-0 pointer-events-none overflow-hidden rounded-2xl"
+      style={{ zIndex: 10 }}
       aria-hidden="true"
     >
-      {/* Légère brume féerique en haut et en bas de la carte */}
-      <div className="absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-white/10 to-transparent pointer-events-none" />
-      <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-red-600/10 via-amber-400/5 to-transparent pointer-events-none" />
+      {/* Lueur dorée interne subtile */}
+      <div
+        className="absolute inset-0 rounded-2xl"
+        style={{
+          background: 'radial-gradient(ellipse at 50% 0%, rgba(245,158,11,0.18) 0%, transparent 60%), radial-gradient(ellipse at 50% 100%, rgba(220,38,38,0.12) 0%, transparent 50%)',
+          pointerEvents: 'none',
+        }}
+      />
 
-      {/* Flocons de neige en chute */}
-      {SNOWFLAKES.map((flake) => (
+      {/* Flocons de neige */}
+      {SNOWFLAKES.map((f) => (
         <span
-          key={flake.id}
-          className="absolute select-none text-white/80 drop-shadow-[0_0_4px_rgba(255,255,255,0.8)] animate-card-snow"
+          key={f.id}
+          className={f.sway ? 'animate-card-snow-sway' : 'animate-card-snow'}
           style={{
-            left: flake.left,
-            top: '-15%',
-            fontSize: `${flake.size}px`,
-            animationDuration: `${flake.duration}s`,
-            animationDelay: `${flake.delay}s`,
-            opacity: isBack ? 0.9 : 0.75,
+            position: 'absolute',
+            left: f.left,
+            top: f.top,
+            fontSize: f.size,
+            lineHeight: 1,
+            animationDuration: f.duration,
+            animationDelay: f.delay,
+            opacity: isBack ? f.opacity * 0.85 : f.opacity,
+            color: '#ffffff',
+            textShadow: '0 0 6px rgba(200,230,255,0.9), 0 0 14px rgba(180,220,255,0.7)',
+            userSelect: 'none',
           }}
         >
-          {flake.char}
+          {f.char}
         </span>
       ))}
 
-      {/* Étoiles / Poussières dorées étincelantes */}
-      <span className="absolute top-[20%] left-[25%] text-[9px] text-amber-300 animate-ping opacity-70">✦</span>
-      <span className="absolute top-[65%] right-[20%] text-[8px] text-amber-200 animate-pulse opacity-80">✧</span>
-      <span className="absolute top-[40%] right-[30%] text-[9px] text-yellow-300 animate-ping opacity-60" style={{ animationDelay: '1.5s' }}>✦</span>
+      {/* Étoiles dorées scintillantes */}
+      {SPARKLES.map((s) => (
+        <span
+          key={s.id}
+          className={s.anim}
+          style={{
+            position: 'absolute',
+            left: s.left,
+            top: s.top,
+            fontSize: s.size,
+            lineHeight: 1,
+            animationDelay: s.delay,
+            animationDuration: s.anim === 'animate-ping' ? '1.8s' : '2.4s',
+            opacity: isBack ? s.opacity * 0.7 : s.opacity,
+            color: '#fbbf24',
+            textShadow: '0 0 8px rgba(251,191,36,0.9), 0 0 18px rgba(245,158,11,0.7)',
+            userSelect: 'none',
+          }}
+        >
+          {s.char}
+        </span>
+      ))}
+
+      {/* Brouillard neigeux en bas */}
+      <div
+        className="absolute bottom-0 left-0 right-0"
+        style={{
+          height: '35%',
+          background: 'linear-gradient(to top, rgba(240,249,255,0.12) 0%, transparent 100%)',
+          pointerEvents: 'none',
+        }}
+      />
+
+      {/* Lueur rouge en haut */}
+      <div
+        className="absolute top-0 left-0 right-0"
+        style={{
+          height: '25%',
+          background: 'linear-gradient(to bottom, rgba(220,38,38,0.1) 0%, transparent 100%)',
+          pointerEvents: 'none',
+        }}
+      />
     </div>
   );
 });
