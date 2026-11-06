@@ -1,4 +1,5 @@
-import { cardDisplayColor, rarityBadgeStyle } from '@/lib/boosterAppearance';
+import { cardDisplayColor, rarityBadgeStyle, isChristmasRarity } from '@/lib/boosterAppearance';
+import { ChristmasCardSnowOverlay } from '@/components/christmas/ChristmasCardSnowOverlay';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -108,7 +109,8 @@ export const CardDetailDialog = ({
     (typeof card.custom_rarity === 'string' && card.custom_rarity.toLowerCase().includes('légend'));
 
   const config = RARITY_CONFIG[card.rarity as Rarity] || RARITY_CONFIG.common;
-  const cardBorderColor = isLegendary ? '#fbbf24' : (card.custom_rarity_color || config.color);
+  const isChristmas = isChristmasRarity(card.custom_rarity);
+  const cardBorderColor = isLegendary ? '#fbbf24' : isChristmas ? '#dc2626' : (card.custom_rarity_color || config.color);
 
   const navBtnClass = "absolute top-1/2 -translate-y-1/2 z-40 w-10 h-10 rounded-full bg-background/80 backdrop-blur-md flex items-center justify-center hover:bg-background transition-transform active:scale-90 shadow-xl border border-white/15 text-foreground";
 
@@ -190,15 +192,20 @@ export const CardDetailDialog = ({
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
             className={cn(
-              "relative w-full rounded-2xl overflow-hidden cursor-grab active:cursor-grabbing border-2 bg-card transition-all",
-              isLegendary && "border-amber-400"
+              "relative w-full rounded-2xl overflow-hidden cursor-grab active:cursor-grabbing bg-card transition-all",
+              isLegendary && "border-amber-400",
+              isChristmas ? "christmas-card-double-border" : "border-2"
             )}
             style={{
-              borderColor: cardBorderColor,
+              ...(isChristmas ? {} : { borderColor: cardBorderColor }),
               boxShadow: isLegendary
                 ? isInteracting
                   ? '0 0 45px rgba(251, 191, 36, 0.95), 0 0 90px rgba(245, 158, 11, 0.6), 0 25px 50px -10px rgba(0,0,0,0.9)'
                   : '0 0 35px rgba(251, 191, 36, 0.85), 0 0 70px rgba(245, 158, 11, 0.45), 0 20px 40px -10px rgba(0,0,0,0.8)'
+                : isChristmas
+                ? isInteracting
+                  ? '0 0 20px #dc262655, 0 0 12px #f59e0b55, inset 0 0 0 2px #f59e0b, 0 25px 50px -10px rgba(0,0,0,0.8)'
+                  : '0 0 14px #dc262640, 0 0 8px #f59e0b40, inset 0 0 0 2px #f59e0b, 0 15px 35px -10px rgba(0,0,0,0.6)'
                 : isInteracting
                   ? `0 25px 50px -10px rgba(0,0,0,0.8), 0 0 30px ${cardBorderColor}70`
                   : `0 15px 35px -10px rgba(0,0,0,0.6), 0 0 20px ${cardBorderColor}40`,
@@ -210,6 +217,7 @@ export const CardDetailDialog = ({
               touchAction: 'none',
             }}
           >
+            {isChristmas && <ChristmasCardSnowOverlay />}
             {/* Image de la carte */}
             <div className="relative aspect-[3/4] w-full overflow-hidden bg-black/40">
               <img 

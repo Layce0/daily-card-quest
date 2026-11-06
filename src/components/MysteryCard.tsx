@@ -1,4 +1,5 @@
-import { cardDisplayColor, rarityBadgeStyle } from '@/lib/boosterAppearance';
+import { cardDisplayColor, rarityBadgeStyle, isChristmasRarity } from '@/lib/boosterAppearance';
+import { ChristmasCardSnowOverlay } from '@/components/christmas/ChristmasCardSnowOverlay';
 import { useState, useEffect, useCallback, memo, useRef } from 'react';
 import { useSfx } from '@/hooks/useSfx';
 import { GameCard, RARITY_CONFIG } from '@/types/card';
@@ -143,9 +144,11 @@ export const MysteryCard = memo(({ card, isRevealed = false, onReveal, size = 'm
         {/* Card Back */}
         <div className={cn(
           "flip-card-front absolute inset-0 rounded-2xl overflow-hidden card-shadow",
-          !flipped && card.rarity === 'legendary' && "legendary-sweep"
+          !flipped && card.rarity === 'legendary' && "legendary-sweep",
+          !flipped && isChristmasRarity(card.custom_rarity) && "christmas-card-double-border-back"
         )}>
           <img src={card.card_back_url || cardBackImage} alt="Card back" className="w-full h-full object-cover rounded-2xl" />
+          {!flipped && isChristmasRarity(card.custom_rarity) && <ChristmasCardSnowOverlay isBack={true} />}
           {!flipped && card.rarity === 'legendary' && (
             <div className="absolute inset-0 rounded-2xl animate-pulse" style={{
               boxShadow: 'inset 0 0 30px hsl(45 95% 60% / 0.3), 0 0 20px hsl(45 95% 60% / 0.2)',
@@ -165,13 +168,20 @@ export const MysteryCard = memo(({ card, isRevealed = false, onReveal, size = 'm
               card.rarity === 'legendary' && "animate-glow-pulse"
             )}
             style={{ 
-              boxShadow: `0 0 30px ${rarityConfig.color}40, inset 0 0 20px ${rarityConfig.color}20`
+              boxShadow: isChristmasRarity(card.custom_rarity)
+                ? '0 0 30px #dc262640, inset 0 0 20px #f59e0b20'
+                : `0 0 30px ${rarityConfig.color}40, inset 0 0 20px ${rarityConfig.color}20`
             }}
           />
           
-          <div className="relative h-full bg-card rounded-2xl border-2 overflow-hidden"
-            style={{ borderColor: cardDisplayColor(card) }}
+          <div
+            className={cn(
+              "relative h-full bg-card rounded-2xl overflow-hidden",
+              isChristmasRarity(card.custom_rarity) ? "christmas-card-double-border" : "border-2"
+            )}
+            style={isChristmasRarity(card.custom_rarity) ? undefined : { borderColor: cardDisplayColor(card) }}
           >
+          {isChristmasRarity(card.custom_rarity) && <ChristmasCardSnowOverlay />}
             <div className="relative h-[55%] overflow-hidden">
               <img 
                 src={card.image_url} 

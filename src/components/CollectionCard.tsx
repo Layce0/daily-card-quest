@@ -1,4 +1,5 @@
-import { cardDisplayColor, rarityBadgeStyle } from '@/lib/boosterAppearance';
+import { cardDisplayColor, rarityBadgeStyle, isChristmasRarity } from '@/lib/boosterAppearance';
+import { ChristmasCardSnowOverlay } from '@/components/christmas/ChristmasCardSnowOverlay';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GameCard, RARITY_CONFIG } from '@/types/card';
@@ -14,6 +15,7 @@ export const CollectionCard = memo(({ card, onClick }: CollectionCardProps) => {
   const { t } = useTranslation();
   const { getTitle } = useLocalizedCard();
   const rarityConfig = RARITY_CONFIG[card.rarity];
+  const isChristmas = isChristmasRarity(card.custom_rarity);
 
   return (
     <div 
@@ -25,12 +27,17 @@ export const CollectionCard = memo(({ card, onClick }: CollectionCardProps) => {
           "absolute -inset-1 rounded-xl opacity-40 group-hover:opacity-90 transition-opacity duration-500 blur-md",
           card.rarity === 'legendary' && "animate-glow-pulse"
         )}
-        style={{ background: cardDisplayColor(card) }}
+        style={{ background: isChristmas ? 'linear-gradient(135deg, #dc2626, #f59e0b)' : cardDisplayColor(card) }}
       />
       
-      <div className="relative rounded-xl overflow-hidden bg-card border-2 card-shadow"
-        style={{ borderColor: cardDisplayColor(card) }}
+      <div
+        className={cn(
+          "relative rounded-xl overflow-hidden bg-card card-shadow",
+          isChristmas ? "christmas-card-double-border" : "border-2"
+        )}
+        style={isChristmas ? undefined : { borderColor: cardDisplayColor(card) }}
       >
+        {isChristmas && <ChristmasCardSnowOverlay />}
         <div className="aspect-[3/4] overflow-hidden">
           <img 
             src={card.image_url} 

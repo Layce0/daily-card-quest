@@ -1,4 +1,5 @@
-import { cardDisplayColor, rarityBadgeStyle } from '@/lib/boosterAppearance';
+import { cardDisplayColor, rarityBadgeStyle, isChristmasRarity } from '@/lib/boosterAppearance';
+import { ChristmasCardSnowOverlay } from '@/components/christmas/ChristmasCardSnowOverlay';
 import { useState, useMemo, memo, useCallback } from 'react';
 import { compareObtainedAtDesc } from '@/hooks/useCards';
 import { GameCard, Rarity, RARITY_CONFIG } from '@/types/card';
@@ -159,6 +160,7 @@ CollectionBook.displayName = 'CollectionBook';
 const CardSlot = memo(({ card, isCollected, count, isNew, onClick }: { card: GameCard; isCollected: boolean; count: number; isNew?: boolean; onClick?: () => void }) => {
   const { getTitle } = useLocalizedCard();
   const rarityConfig = RARITY_CONFIG[card.rarity] ?? RARITY_CONFIG['common'];
+  const isChristmasCard = isChristmasRarity(card.custom_rarity);
 
   if (!isCollected) {
     return (
@@ -181,13 +183,17 @@ const CardSlot = memo(({ card, isCollected, count, isNew, onClick }: { card: Gam
           "absolute -inset-1 rounded-xl opacity-50 group-hover:opacity-100 transition-opacity blur-sm",
           card.rarity === 'legendary' && "animate-glow-pulse"
         )}
-        style={{ background: cardDisplayColor(card) }}
+        style={{ background: isChristmasCard ? 'linear-gradient(135deg, #dc2626, #f59e0b)' : cardDisplayColor(card) }}
       />
       
-      <div 
-        className="relative rounded-xl overflow-hidden bg-card border-2 card-shadow aspect-[3/4]"
-        style={{ borderColor: cardDisplayColor(card) }}
+      <div
+        className={cn(
+          "relative rounded-xl overflow-hidden bg-card card-shadow aspect-[3/4]",
+          isChristmasCard ? "christmas-card-double-border" : "border-2"
+        )}
+        style={isChristmasCard ? undefined : { borderColor: cardDisplayColor(card) }}
       >
+        {isChristmasCard && <ChristmasCardSnowOverlay />}
         <div className="absolute inset-0 overflow-hidden">
           <img 
             src={card.image_url} 
