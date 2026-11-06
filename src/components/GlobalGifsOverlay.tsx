@@ -126,7 +126,7 @@ export const GlobalGifsOverlay = memo(() => {
   return (
     <div
       className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-[420px] h-full pointer-events-none"
-      style={{ zIndex: Math.max(30, ...visibleItems.map(i => i.z_index ?? 30)) }}
+      style={{ zIndex: Math.min(55, Math.max(30, ...visibleItems.map(i => i.z_index ?? 30))) }}
     >
       {visibleItems.filter(item => item.element_type !== 'dom_transform').map((item) => {
         const style = getMediaStyle(item);

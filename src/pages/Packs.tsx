@@ -327,7 +327,7 @@ const Packs = () => {
           }}
         />
       ) : (
-          <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center p-4 select-none" style={{ background: isHalloweenActive ? "radial-gradient(ellipse at 50% 60%, #1c0738 0%, #0a0117 60%, #040009 100%)" : undefined, touchAction: "pan-y" }}
+          <div className="fixed inset-0 z-[60] bg-background flex flex-col items-center justify-center p-4 select-none" style={{ background: isHalloweenActive ? "radial-gradient(ellipse at 50% 60%, #1c0738 0%, #0a0117 60%, #040009 100%)" : "radial-gradient(ellipse at 50% 60%, #13111c 0%, #0a0a0f 60%, #050508 100%)", touchAction: "pan-y" }}
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
             onMouseLeave={handleMouseUp}
@@ -402,7 +402,7 @@ const Packs = () => {
               variant="outline"
               size="sm"
               onClick={() => setShowSummary(true)}
-              className="absolute bottom-6 left-1/2 -translate-x-1/2 gap-2 bg-card/80 backdrop-blur"
+              className="absolute bottom-6 left-1/2 -translate-x-1/2 gap-2 bg-card/80 backdrop-blur z-20"
             >
               <FastForward className="w-4 h-4" />
               {t('packs.skipReveal', 'Passer')}
@@ -410,7 +410,7 @@ const Packs = () => {
           </div>
         )}
 
-      <Navigation />
+      {!isRevealing && !showSummary && !showPackAnimation && <Navigation />}
     </div>
   );
 };
