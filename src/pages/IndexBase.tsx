@@ -88,12 +88,17 @@ const CountdownTimer = ({ lastCollectedAt, timerHours = 1, storedCards = 0 }: { 
   return (
     <div data-tour="timer" className="relative flex flex-col items-center gap-1 mb-4 mt-[-0.5rem]">
       <div className="flex items-center gap-2 bg-card/80 px-5 py-2.5 rounded-full timer-glow-border">
-        <Clock className="w-4 h-4 text-primary" />
-        <span className="text-sm text-muted-foreground">{t('home.nextCard')}</span>
         {isAvailable ? (
-          <span className="font-semibold text-green-400">{t('home.cardAvailable')}</span>
+          <>
+            <Sparkles className="w-4 h-4 text-green-400 animate-pulse" />
+            <span className="font-semibold text-green-400">{t('home.cardAvailable', 'Carte prête à retourner !')}</span>
+          </>
         ) : (
-          <span ref={timerRef} className="font-mono text-primary font-semibold">00:00:00</span>
+          <>
+            <Clock className="w-4 h-4 text-primary" />
+            <span className="text-sm text-muted-foreground">{t('home.nextCard')}</span>
+            <span ref={timerRef} className="font-mono text-primary font-semibold">00:00:00</span>
+          </>
         )}
       </div>
 

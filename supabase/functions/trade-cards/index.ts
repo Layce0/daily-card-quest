@@ -138,8 +138,11 @@ Deno.serve(async (req) => {
     if (deleteError) throw deleteError;
 
     // Fetch all available cards for random selection
-    const { data: allCards, error: cardsError } = await supabaseAdmin.from('cards').select('*').is('booster_id', null);
-    if (cardsError) throw cardsError;
+    let { data: allCards, error: cardsError } = await supabaseAdmin.from('cards').select('*').is('booster_id', null);
+    if (!allCards || allCards.length === 0) {
+      const { data: fallbackCards } = await supabaseAdmin.from('cards').select('*');
+      allCards = fallbackCards || [];
+    }
     if (!allCards || allCards.length === 0) {
       return new Response(JSON.stringify({ error: 'No cards available' }), {
         status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' }

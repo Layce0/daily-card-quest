@@ -81,16 +81,21 @@ const CountdownTimer = ({
   return (
     <div data-tour="timer" className="relative flex flex-col items-center gap-1 mb-4 mt-[-0.5rem]">
       <div className="flex items-center gap-2 bg-black/60 px-5 py-2.5 rounded-full border border-orange-500/40 shadow-[0_0_15px_rgba(255,102,0,0.25)] backdrop-blur-md">
-        <Clock className="w-4 h-4 text-orange-400 animate-pulse" />
-        <span className="text-sm text-orange-200/90">{t('home.nextCard', 'Prochain pack')}</span>
         {isAvailable ? (
-          <span className="font-semibold text-green-400 drop-shadow-[0_0_8px_rgba(74,222,128,0.5)]">
-            {t('home.cardAvailable', 'Pack disponible !')}
-          </span>
+          <>
+            <Sparkles className="w-4 h-4 text-green-400 animate-pulse" />
+            <span className="font-semibold text-green-400 drop-shadow-[0_0_8px_rgba(74,222,128,0.5)]">
+              {t('home.cardAvailable', 'Pack disponible !')}
+            </span>
+          </>
         ) : (
-          <span ref={timerRef} className="font-mono text-orange-400 font-bold drop-shadow-[0_0_6px_rgba(255,119,0,0.5)]">
-            00:00:00
-          </span>
+          <>
+            <Clock className="w-4 h-4 text-orange-400 animate-pulse" />
+            <span className="text-sm text-orange-200/90">{t('home.nextCard', 'Prochain pack')}</span>
+            <span ref={timerRef} className="font-mono text-orange-400 font-bold drop-shadow-[0_0_6px_rgba(255,119,0,0.5)]">
+              00:00:00
+            </span>
+          </>
         )}
       </div>
     </div>

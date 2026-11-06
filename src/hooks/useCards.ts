@@ -786,7 +786,10 @@ export const useTradeCards = () => {
         body: { cardId, rarity },
       });
       
-      if (error) throw error;
+      if (error) {
+        const message = (error as any)?.parsed?.error || (error as any)?.message || "Erreur lors de l'échange";
+        throw new Error(message);
+      }
       if (data?.error) throw new Error(data.error);
       return data as { success: boolean; cards: GameCard[]; deletedCount: number; rewardCount: number };
     },
@@ -808,7 +811,10 @@ export const useTradeCardsBulk = () => {
         body: { plan },
       });
       
-      if (error) throw error;
+      if (error) {
+        const message = (error as any)?.parsed?.error || (error as any)?.message || "Erreur lors de l'échange groupé";
+        throw new Error(message);
+      }
       if (data?.error) throw new Error(data.error);
       return data as { success: boolean; cards: GameCard[]; deletedCount: number; rewardCount: number };
     },

@@ -1,4 +1,4 @@
-﻿import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -83,8 +83,11 @@ Deno.serve(async (req) => {
     const { data: wc } = await supabaseAdmin.from('winstreak_claims').select('reward_id').eq('user_id', userId).gt('boost_expires_at', boostNow);
     if (wc?.length) { const { data: rws } = await supabaseAdmin.from('winstreak_rewards').select('reward_type, reward_config').in('id', wc.map(c => c.reward_id)); rws?.forEach(r => applyBoost(r.reward_type, r.reward_config || {})); }
 
-    const { data: allCards, error: cardsError } = await supabaseAdmin.from('cards').select('*').is('booster_id', null);
-    if (cardsError) throw cardsError;
+    let { data: allCards, error: cardsError } = await supabaseAdmin.from('cards').select('*').is('booster_id', null);
+    if (!allCards || allCards.length === 0) {
+      const { data: fallbackCards } = await supabaseAdmin.from('cards').select('*');
+      allCards = fallbackCards || [];
+    }
     if (!allCards?.length) return new Response(JSON.stringify({ error: 'No cards' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
     const { data: probRows } = await supabaseAdmin.from('pack_probability_tables').select('*').eq('pack_type', 'trade');

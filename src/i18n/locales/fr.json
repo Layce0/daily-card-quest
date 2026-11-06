@@ -39,6 +39,8 @@
     "loadingCard": "Chargement de la carte...",
     "subtitle": "Découvrez une nouvelle carte chaque jour",
     "nextCard": "Prochaine carte dans",
+    "cardAvailable": "Carte prête à retourner !",
+    "cardsAvailable": "Carte prête à retourner !",
     "noCard": "Aucune carte disponible aujourd'hui",
     "comeBackTomorrow": "Revenez demain !",
     "cardAdded": "Carte ajoutée à votre collection !",

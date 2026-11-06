@@ -49,6 +49,7 @@
     "stockReserve": "Carta en reserva",
     "stockOpening": "Abriendo...",
     "cardAvailable": "¡Carta disponible!",
+    "cardsAvailable": "¡Carta disponible!",
     "storedStock": "{{current}}/{{max}} en reserva"
   },
   "profile": {

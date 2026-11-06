@@ -15,7 +15,7 @@ import {
 import { ArrowRightLeft, Package, Loader2, Sparkles, Users, X, Gavel, Store } from 'lucide-react';
 import { Rarity, RARITY_CONFIG, GameCard } from '@/types/card';
 import { TRADE_CONFIG } from '@/types/pack';
-import { UserCardWithCount, useTradeCards } from '@/hooks/useCards';
+import { UserCardWithCount, useTradeCards, useTradeCardsBulk } from '@/hooks/useCards';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
@@ -82,6 +82,7 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
   const { t } = useTranslation();
   
   const tradeCards = useTradeCards();
+  const tradeCardsBulk = useTradeCardsBulk();
 
   const getEligibleCardsByRarity = (rarity: Rarity) => {
     const config = TRADE_CONFIG[rarity];
@@ -91,21 +92,24 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
   };
 
   const handleTrade = async (cardId: string, rarity: Rarity) => {
-    if (!user) return;
+    if (!user) {
+      toast.error(t('shop.mustBeConnected', 'Veuillez vous connecter pour recycler vos cartes.'));
+      return;
+    }
     
     setTradingCardId(cardId);
     setOwnedIdsSnapshot(new Set(userCards.map(c => c.id)));
     try {
       const result = await tradeCards.mutateAsync({ cardId, rarity });
       
-      toast.success(`Échange réussi ! ${result.rewardCount} nouvelles cartes ajoutées.`);
+      toast.success(t('trade.tradeSuccess', { count: result.rewardCount, defaultValue: `Échange réussi ! ${result.rewardCount} nouvelles cartes ajoutées.` }));
       
       setOpen(false);
       setRevealCards(result.cards);
       setShowReveal(true);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Trade error:', error);
-      toast.error("Erreur lors de l'échange");
+      toast.error(error?.message || t('trade.tradeError', "Erreur lors de l'échange"));
     } finally {
       setTradingCardId(null);
     }
@@ -144,31 +148,49 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
   );
 
   const handleTradeAll = async () => {
-    if (!user || bulkPlan.length === 0 || bulkProgress !== null) return;
+    if (!user) {
+      toast.error(t('shop.mustBeConnected', 'Veuillez vous connecter pour recycler vos cartes.'));
+      return;
+    }
+    if (bulkPlan.length === 0 || bulkProgress !== null) return;
     setOwnedIdsSnapshot(new Set(userCards.map(c => c.id)));
 
-    const allCards: GameCard[] = [];
-    for (let i = 0; i < bulkPlan.length; i++) {
-      setBulkProgress({ current: i + 1, total: bulkPlan.length });
-      try {
-        const result = await tradeCards.mutateAsync({
-          cardId: bulkPlan[i].cardId,
-          rarity: bulkPlan[i].rarity,
-        });
-        allCards.push(...result.cards);
-      } catch {
-        setBulkProgress(null);
-        toast.error(t('trade.tradeError'));
-        return;
+    setBulkProgress({ current: 1, total: bulkPlan.length });
+    try {
+      const result = await tradeCardsBulk.mutateAsync({ plan: bulkPlan });
+      setBulkProgress(null);
+      if (result.cards && result.cards.length > 0) {
+        toast.success(t('trade.tradeAllSuccess', { count: result.cards.length, defaultValue: `${result.cards.length} cartes ajoutées !` }));
+        setOpen(false);
+        setRevealCards(result.cards);
+        setShowReveal(true);
       }
-    }
-    setBulkProgress(null);
+    } catch (bulkError: any) {
+      console.warn('Bulk trade mutation failed, trying sequential fallback:', bulkError);
+      const allCards: GameCard[] = [];
+      for (let i = 0; i < bulkPlan.length; i++) {
+        setBulkProgress({ current: i + 1, total: bulkPlan.length });
+        try {
+          const result = await tradeCards.mutateAsync({
+            cardId: bulkPlan[i].cardId,
+            rarity: bulkPlan[i].rarity,
+          });
+          allCards.push(...result.cards);
+        } catch (singleErr) {
+          console.warn(`Sequential trade error at step ${i}:`, singleErr);
+          break;
+        }
+      }
+      setBulkProgress(null);
 
-    if (allCards.length > 0) {
-      toast.success(t('trade.tradeAllSuccess', { count: allCards.length }));
-      setOpen(false);
-      setRevealCards(allCards);
-      setShowReveal(true);
+      if (allCards.length > 0) {
+        toast.success(t('trade.tradeAllSuccess', { count: allCards.length, defaultValue: `${allCards.length} cartes ajoutées !` }));
+        setOpen(false);
+        setRevealCards(allCards);
+        setShowReveal(true);
+      } else {
+        toast.error(bulkError?.message || t('trade.tradeError', "Erreur lors de l'échange"));
+      }
     }
   };
 
@@ -326,6 +348,12 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
                 </span>
               )}
             </div>
+
+            {!user && (
+              <div className="mx-5 mb-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300 flex items-center justify-between">
+                <span>{t('shop.mustBeConnected', 'Connectez-vous pour pouvoir recycler vos cartes.')}</span>
+              </div>
+            )}
 
             {/* ── Content Shelves: ALL rarities always shown ── */}
               <div className="flex-1 overflow-y-auto px-5 py-2 space-y-4 scrollbar-none">
