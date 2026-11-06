@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import type { PluginListenerHandle } from '@capacitor/core';
-import { AdMob, RewardAdPluginEvents } from '@capacitor-community/admob';
+import { AdMob, RewardAdPluginEvents, AdmobConsentStatus } from '@capacitor-community/admob';
 import type { RewardAdOptions } from '@capacitor-community/admob';
 import { MaxAdContentRating } from '@capacitor-community/admob';
 import { useAuth } from '@/contexts/AuthContext';
@@ -31,14 +31,26 @@ const ensureAdMobInitialized = (isTesting: boolean): Promise<boolean> => {
 
   initPromise = (async () => {
     try {
+      // 1. Demande de consentement RGPD / UMP (obligatoire en Europe)
+      try {
+        const consentInfo = await AdMob.requestConsentInfo();
+        if (consentInfo.isConsentFormAvailable && consentInfo.status === AdmobConsentStatus.REQUIRED) {
+          await AdMob.showConsentForm();
+        }
+      } catch (consentError) {
+        console.warn('[AdMob] UMP Consent error or not required:', consentError);
+      }
+
+      // 2. Sur iOS : Demande de consentement ATT (App Tracking Transparency)
       if (Capacitor.getPlatform() === 'ios') {
-        // Demande de consentement ATT (tracking publicitaire)
         try {
           await AdMob.requestTrackingAuthorization();
         } catch (e) {
           console.warn('[AdMob] ATT request failed or unsupported:', e);
         }
       }
+
+      // 3. Initialisation du SDK AdMob
       await AdMob.initialize({
         initializeForTesting: isTesting,
       });
