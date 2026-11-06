@@ -114,6 +114,16 @@ export const useEvents = () => {
           eventsList = getLocalEvents(boosters);
         }
 
+        // S'assurer que les événements officiels Halloween et Noël sont TOUJOURS disponibles
+        let merged = [...eventsList];
+        if (!merged.some(e => e.id === 'event-halloween-main' || e.type === 'halloween')) {
+          merged.push(getDefaultHalloweenEvent(boosters));
+        }
+        if (!merged.some(e => e.id === 'event-christmas-main' || e.type === 'christmas')) {
+          merged.unshift(getDefaultChristmasEvent(boosters));
+        }
+        eventsList = merged;
+
         // Synchroniser l'état du booster quotidien si un événement actif est présent
         const activeEvt = eventsList.find(e => e.is_active && (e.type === 'christmas' || e.type === 'halloween' || !!e.booster_id));
         if (activeEvt) {

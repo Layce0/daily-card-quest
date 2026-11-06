@@ -34,22 +34,25 @@ const RaritySelect = ({ value, onChange }: { value: Rarity; onChange: (r: Rarity
   </Select>
 );
 
-const CustomRaritySelect = ({ value, onChange, options, rarityColors }: { value: string; onChange: (v: string) => void; options: string[]; rarityColors?: Record<string, string> }) => options.length ? (
-  <Select value={value || 'default'} onValueChange={v => onChange(v === 'default' ? '' : v)}>
-    <SelectTrigger className="bg-card border-border w-full sm:w-36"><SelectValue placeholder="Rareté spéciale" /></SelectTrigger>
-    <SelectContent>
-      <SelectItem value="default">Standard</SelectItem>
-      {options.map(r => (
-        <SelectItem key={r} value={r}>
-          <span className="inline-flex items-center gap-1.5">
-            {rarityColors?.['__icon_' + r] && <span>{rarityColors['__icon_' + r]}</span>}
-            <span>{r}</span>
-          </span>
-        </SelectItem>
-      ))}
-    </SelectContent>
-  </Select>
-) : null;
+const CustomRaritySelect = ({ value, onChange, options, rarityColors }: { value: string; onChange: (v: string) => void; options: string[]; rarityColors?: Record<string, string> }) => {
+  const mergedOptions = Array.from(new Set([...options, ...(value ? [value] : [])]));
+  return (
+    <Select value={value || 'default'} onValueChange={v => onChange(v === 'default' ? '' : v)}>
+      <SelectTrigger className="bg-card border-border w-full sm:w-36"><SelectValue placeholder="Rareté spéciale" /></SelectTrigger>
+      <SelectContent>
+        <SelectItem value="default">Standard</SelectItem>
+        {mergedOptions.map(r => (
+          <SelectItem key={r} value={r}>
+            <span className="inline-flex items-center gap-1.5">
+              {rarityColors?.['__icon_' + r] && <span>{rarityColors['__icon_' + r]}</span>}
+              <span>{r}</span>
+            </span>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+};
 
 export const BoostersManager = () => {
   const qc = useQueryClient();
@@ -103,8 +106,18 @@ export const BoostersManager = () => {
     setCardCount(b?.card_count ?? 5);
     setIsDailyReplacement(b?.is_daily_replacement ?? false);
     setDailyCycleHours(b?.daily_cycle_hours ?? 12);
-    setCustomRarities(b?.custom_rarities ?? []);
-    setRarityColors(b?.rarity_colors ?? {});
+
+    const initialRarities = [...(b?.custom_rarities ?? [])];
+    const initialColors = { ...(b?.rarity_colors ?? {}) };
+    const bName = (b?.name ?? '').toLowerCase();
+    if ((bName.includes('noël') || bName.includes('noel') || bName.includes('christmas')) && !initialRarities.includes('Noël')) {
+      initialRarities.push('Noël');
+      if (!initialColors['Noël']) initialColors['Noël'] = '#dc2626';
+      if (!initialColors['__icon_Noël']) initialColors['__icon_Noël'] = '🎅';
+    }
+
+    setCustomRarities(initialRarities);
+    setRarityColors(initialColors);
     setNewRarity('');
     setAddCustomRarity('');
     setOpen(true);
@@ -476,6 +489,57 @@ export const BoostersManager = () => {
                   {customRarities.map((r, i) => <div key={r} className="flex items-center gap-1 border border-border bg-muted px-2 py-1 text-sm rounded"><span className="text-xs text-muted-foreground w-4">{i + 1}.</span><Button size="icon" variant="ghost" className="h-6 w-6" aria-label={`Monter ${r}`} disabled={i === 0} onClick={() => moveRarity(i, -1)}>↑</Button><Button size="icon" variant="ghost" className="h-6 w-6" aria-label={`Descendre ${r}`} disabled={i === customRarities.length - 1} onClick={() => moveRarity(i, 1)}>↓</Button><input type="color" aria-label={`Couleur de ${r}`} title={`Couleur de ${r}`} value={isRarityColor(rarityColors[r]) ? rarityColors[r] : '#00a896'} onChange={e => updateRarityColor(r, e.target.value)} className="w-8 h-8 cursor-pointer bg-transparent border-0 p-0" /><input type="text" aria-label={`Icône de ${r}`} title={`Icône de ${r}`} value={rarityColors['__icon_' + r] || ''} onChange={e => updateRarityIcon(r, e.target.value.slice(-2))} placeholder="🎃" className="w-8 h-8 text-center bg-transparent border border-border rounded text-base cursor-pointer" maxLength={2} /><span>{r}</span><Button size="icon" variant="ghost" className="h-6 w-6" aria-label={`Supprimer ${r}`} onClick={() => removeRarityLabel(r)}><Trash2 className="w-3 h-3" /></Button></div>)}
                 </div>
                 <div className="flex gap-2"><Input aria-label="Nouvelle rareté" placeholder="Nom de la rareté" maxLength={32} value={newRarity} onChange={e => setNewRarity(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addRarityLabel(); } }} /><Button size="icon" aria-label="Ajouter la rareté" onClick={addRarityLabel} disabled={!newRarity.trim()}><Plus className="w-4 h-4" /></Button></div>
+                <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                  <span className="text-[11px] text-muted-foreground font-medium">Ajout rapide :</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!customRarities.includes('Noël')) {
+                        setCustomRarities([...customRarities, 'Noël']);
+                        setRarityColors(prev => ({
+                          ...prev,
+                          'Noël': '#dc2626',
+                          '__icon_Noël': '🎅',
+                        }));
+                      }
+                    }}
+                    className="px-2 py-0.5 rounded-full text-xs font-bold bg-red-600/20 text-red-400 border border-red-500/40 hover:bg-red-600/30 transition-colors flex items-center gap-1"
+                  >
+                    <span>🎅</span> Noël
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!customRarities.includes('Halloween')) {
+                        setCustomRarities([...customRarities, 'Halloween']);
+                        setRarityColors(prev => ({
+                          ...prev,
+                          'Halloween': '#f97316',
+                          '__icon_Halloween': '🎃',
+                        }));
+                      }
+                    }}
+                    className="px-2 py-0.5 rounded-full text-xs font-bold bg-orange-500/20 text-orange-400 border border-orange-500/40 hover:bg-orange-500/30 transition-colors flex items-center gap-1"
+                  >
+                    <span>🎃</span> Halloween
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!customRarities.includes('Secret')) {
+                        setCustomRarities([...customRarities, 'Secret']);
+                        setRarityColors(prev => ({
+                          ...prev,
+                          'Secret': '#8b5cf6',
+                          '__icon_Secret': '✨',
+                        }));
+                      }
+                    }}
+                    className="px-2 py-0.5 rounded-full text-xs font-bold bg-purple-500/20 text-purple-400 border border-purple-500/40 hover:bg-purple-500/30 transition-colors flex items-center gap-1"
+                  >
+                    <span>✨</span> Secret
+                  </button>
+                </div>
               </div>
               <Label>Contenu du booster</Label>
               <div className="space-y-2">
@@ -535,27 +599,59 @@ export const BoostersManager = () => {
                 <div className="space-y-2">
                   <div className="space-y-1">
                     <Label className="text-xs text-muted-foreground">Rareté de la carte</Label>
-                    {customRarities.length ? (
-                      <Select 
-                        value={nc.customRarity || undefined} 
-                        onValueChange={v => {
-                          const existingIcon = rarityColors['__icon_' + v] || '';
-                          setNc({ ...nc, customRarity: v, icon: nc.icon || existingIcon });
-                        }}
-                      >
-                        <SelectTrigger className="bg-card border-border w-full"><SelectValue placeholder="Choisir une rareté" /></SelectTrigger>
-                        <SelectContent>
-                          {customRarities.map(r => (
-                            <SelectItem key={r} value={r}>
-                              <span className="inline-flex items-center gap-2">
-                                {rarityColors['__icon_' + r] && <span className="text-base">{rarityColors['__icon_' + r]}</span>}
-                                <span>{r}</span>
-                              </span>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    ) : <p className="text-xs text-muted-foreground">Ajoute une rareté spéciale plus haut pour pouvoir créer une carte.</p>}
+                    <Select 
+                      value={nc.customRarity || undefined} 
+                      onValueChange={v => {
+                        if (v === '__add_noel__') {
+                          if (!customRarities.includes('Noël')) {
+                            setCustomRarities([...customRarities, 'Noël']);
+                            setRarityColors(prev => ({ ...prev, 'Noël': '#dc2626', '__icon_Noël': '🎅' }));
+                          }
+                          setNc({ ...nc, customRarity: 'Noël', icon: '🎅' });
+                          return;
+                        }
+                        if (v === '__add_halloween__') {
+                          if (!customRarities.includes('Halloween')) {
+                            setCustomRarities([...customRarities, 'Halloween']);
+                            setRarityColors(prev => ({ ...prev, 'Halloween': '#f97316', '__icon_Halloween': '🎃' }));
+                          }
+                          setNc({ ...nc, customRarity: 'Halloween', icon: '🎃' });
+                          return;
+                        }
+                        const existingIcon = rarityColors['__icon_' + v] || '';
+                        setNc({ ...nc, customRarity: v, icon: nc.icon || existingIcon });
+                      }}
+                    >
+                      <SelectTrigger className="bg-card border-border w-full">
+                        <SelectValue placeholder="Choisir une rareté (Noël, etc.)" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {customRarities.map(r => (
+                          <SelectItem key={r} value={r}>
+                            <span className="inline-flex items-center gap-2">
+                              {rarityColors['__icon_' + r] && <span className="text-base">{rarityColors['__icon_' + r]}</span>}
+                              <span>{r}</span>
+                            </span>
+                          </SelectItem>
+                        ))}
+                        {!customRarities.includes('Noël') && (
+                          <SelectItem value="__add_noel__">
+                            <span className="inline-flex items-center gap-2 text-red-400 font-semibold">
+                              <span>🎅</span>
+                              <span>Noël (Ajouter)</span>
+                            </span>
+                          </SelectItem>
+                        )}
+                        {!customRarities.includes('Halloween') && (
+                          <SelectItem value="__add_halloween__">
+                            <span className="inline-flex items-center gap-2 text-orange-400 font-semibold">
+                              <span>🎃</span>
+                              <span>Halloween (Ajouter)</span>
+                            </span>
+                          </SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div className="space-y-1.5 p-2.5 rounded-lg border border-border/70 bg-card/60">
@@ -583,7 +679,7 @@ export const BoostersManager = () => {
                         className="bg-card border-border w-24 text-center text-lg"
                       />
                       <div className="flex items-center gap-1 flex-wrap">
-                        {['🎃', '👻', '🦇', '💀', '🕷️', '🍬', '🧙', '🌙', '🩸', '✨'].map(emoji => (
+                        {['🎅', '🎄', '🎁', '❄️', '⛄', '⭐', '🔔', '✨', '🎃', '👻', '🦇', '💀'].map(emoji => (
                           <button
                             key={emoji}
                             type="button"

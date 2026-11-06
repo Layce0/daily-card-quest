@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useEvents, GameEvent } from '@/hooks/useEvents';
+import { useEvents, GameEvent, getDefaultHalloweenEvent, getDefaultChristmasEvent } from '@/hooks/useEvents';
 import { useBoosters, Booster } from '@/hooks/useBoosters';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -42,10 +42,12 @@ export const EventsManager = () => {
     end_at: '',
   });
 
-  // Trouver les événements thématiques
-  const christmasEvent = events.find(e => e.type === 'christmas' || e.id === 'event-christmas-main');
-  const halloweenEvent = events.find(e => e.type === 'halloween' || e.id === 'event-halloween-main');
-  const otherEvents = events.filter(e => e.id !== halloweenEvent?.id && e.id !== christmasEvent?.id);
+  // Trouver les événements thématiques (avec fallback par défaut garanti)
+  const defaultChristmas = getDefaultChristmasEvent(boosters);
+  const defaultHalloween = getDefaultHalloweenEvent(boosters);
+  const christmasEvent = events.find(e => e.type === 'christmas' || e.id === 'event-christmas-main') || defaultChristmas;
+  const halloweenEvent = events.find(e => e.type === 'halloween' || e.id === 'event-halloween-main') || defaultHalloween;
+  const otherEvents = events.filter(e => e.id !== halloweenEvent?.id && e.id !== christmasEvent?.id && e.type !== 'halloween' && e.type !== 'christmas');
 
   // State local pour la configuration rapide de Noël
   const [xmasBoosterId, setXmasBoosterId] = useState<string>(
