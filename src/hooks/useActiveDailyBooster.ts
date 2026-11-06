@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { supabase } from '@/integrations/supabase/client';
 import { Booster, parseBoosterEventMeta } from './useBoosters';
 
@@ -10,6 +12,11 @@ const readLocalCache = (): Booster | null => {
     const raw = localStorage.getItem('flipz_event_daily_booster');
     if (!raw) return null;
     const parsed = JSON.parse(raw);
+    // Si le cache date de plus de 1 heure, on ne le considère plus comme actif par défaut
+    if (parsed?.savedAt && Date.now() - parsed.savedAt > 60 * 60 * 1000) {
+      localStorage.removeItem('flipz_event_daily_booster');
+      return null;
+    }
     if (parsed?.isDailyReplacement && parsed?.booster) {
       return parsed.booster as Booster;
     }
@@ -25,8 +32,22 @@ export const useActiveDailyBooster = () => {
       qc.invalidateQueries({ queryKey: ['active-daily-booster'] });
     };
     window.addEventListener('flipz_active_booster_changed', handleChanged);
+
+    // Sur mobile : forcer la vérification immédiate dès que l'app revient au premier plan
+    let listenerHandle: any = null;
+    if (Capacitor.isNativePlatform()) {
+      CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+        if (isActive) {
+          qc.invalidateQueries({ queryKey: ['active-daily-booster'] });
+        }
+      }).then(h => {
+        listenerHandle = h;
+      }).catch(() => {});
+    }
+
     return () => {
       window.removeEventListener('flipz_active_booster_changed', handleChanged);
+      if (listenerHandle) listenerHandle.remove().catch(() => {});
     };
   }, [qc]);
 
@@ -73,6 +94,7 @@ export const useActiveDailyBooster = () => {
             booster: activeReplacement,
             boosterId: activeReplacement.id,
             dailyCycleHours: activeReplacement.daily_cycle_hours || 12,
+            savedAt: Date.now(),
           }));
           return activeReplacement;
         }
@@ -94,6 +116,7 @@ export const useActiveDailyBooster = () => {
                   booster: enriched,
                   boosterId: enriched.id,
                   dailyCycleHours: enriched.daily_cycle_hours,
+                  savedAt: Date.now(),
                 }));
                 return enriched;
               }
