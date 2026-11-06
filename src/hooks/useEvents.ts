@@ -32,7 +32,7 @@ const getDefaultHalloweenEvent = (boosters: Booster[] = []): GameEvent => {
     name: '🎃 Événement Halloween',
     description: "Remplace la carte quotidienne par le booster Halloween avec animations citrouilles, toiles d'araignées et compte à rebours dédié.",
     type: 'halloween',
-    is_active: !!hwBooster?.is_daily_replacement,
+    is_active: false,
     booster_id: hwBooster?.id || null,
     daily_cycle_hours: hwBooster?.daily_cycle_hours || 12,
     theme: 'halloween',

@@ -33,7 +33,28 @@ export const useActiveDailyBooster = () => {
     };
     window.addEventListener('flipz_active_booster_changed', handleChanged);
 
-    // Sur mobile : forcer la vérification immédiate dès que l'app revient au premier plan
+    // 1. Supabase Realtime : répercussion instantanée des changements d'événements à tous les utilisateurs
+    const channel = supabase
+      .channel('realtime_active_daily_booster')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'app_config' },
+        () => {
+          qc.invalidateQueries({ queryKey: ['active-daily-booster'] });
+          qc.invalidateQueries({ queryKey: ['events'] });
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'boosters' },
+        () => {
+          qc.invalidateQueries({ queryKey: ['active-daily-booster'] });
+          qc.invalidateQueries({ queryKey: ['boosters'] });
+        }
+      )
+      .subscribe();
+
+    // 2. Sur mobile : forcer la vérification immédiate dès que l'app revient au premier plan
     let listenerHandle: any = null;
     if (Capacitor.isNativePlatform()) {
       CapacitorApp.addListener('appStateChange', ({ isActive }) => {
@@ -47,6 +68,7 @@ export const useActiveDailyBooster = () => {
 
     return () => {
       window.removeEventListener('flipz_active_booster_changed', handleChanged);
+      supabase.removeChannel(channel);
       if (listenerHandle) listenerHandle.remove().catch(() => {});
     };
   }, [qc]);
@@ -54,7 +76,9 @@ export const useActiveDailyBooster = () => {
   return useQuery({
     queryKey: ['active-daily-booster'],
     staleTime: 5 * 1000,
-    initialData: readLocalCache() ?? undefined,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
+    refetchInterval: 30 * 1000, // Vérification automatique toutes les 30s
     queryFn: async (): Promise<Booster | null> => {
       try {
         // 1. Vérifier app_config d'abord pour savoir si l'événement / remplacement est expressément désactivé
@@ -129,6 +153,10 @@ export const useActiveDailyBooster = () => {
         return null;
       } catch (err) {
         console.warn('Error reading active daily booster:', err);
+        // Si l'utilisateur a internet mais que la requête a eu un souci, ne pas forcer un vieil événement
+        if (typeof navigator !== 'undefined' && navigator.onLine) {
+          return null;
+        }
         return readLocalCache();
       }
     },
