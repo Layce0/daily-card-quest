@@ -7,6 +7,7 @@ import { Navigation } from '@/components/Navigation';
 import { PackRevealFlow } from '@/components/shop/PackRevealFlow';
 import { WinstreakBadge } from '@/components/WinstreakBadge';
 import { CommunityEventBadge } from '@/components/CommunityEventBadge';
+import { AdventCalendarBadge } from '@/components/christmas/AdventCalendarBadge';
 import { Clock, Loader2, Sparkles, Flame, Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -27,15 +28,17 @@ import { useQueryClient } from '@tanstack/react-query';
 
 const flipzLogo = '/flipz-logo-halloween.png';
 
-// Isolated timer component for the Halloween booster cycle
+// Isolated timer component for the event booster cycle
 const CountdownTimer = ({ 
   lastCollectedAt, 
   timerHours = 12, 
-  storedCards = 0 
+  storedCards = 0,
+  isChristmas = false,
 }: { 
   lastCollectedAt: Date | null | undefined; 
   timerHours?: number; 
   storedCards?: number; 
+  isChristmas?: boolean;
 }) => {
   const { t } = useTranslation();
   const timerRef = useRef<HTMLSpanElement>(null);
@@ -80,7 +83,11 @@ const CountdownTimer = ({
 
   return (
     <div data-tour="timer" className="relative flex flex-col items-center gap-1 mb-4 mt-[-0.5rem]">
-      <div className="flex items-center gap-2 bg-black/60 px-5 py-2.5 rounded-full border border-orange-500/40 shadow-[0_0_15px_rgba(255,102,0,0.25)] backdrop-blur-md">
+      <div className={`flex items-center gap-2 bg-black/60 px-5 py-2.5 rounded-full border backdrop-blur-md ${
+        isChristmas 
+          ? 'border-red-500/40 shadow-[0_0_15px_rgba(220,38,38,0.25)]' 
+          : 'border-orange-500/40 shadow-[0_0_15px_rgba(255,102,0,0.25)]'
+      }`}>
         {isAvailable ? (
           <>
             <Sparkles className="w-4 h-4 text-green-400 animate-pulse" />
@@ -90,9 +97,15 @@ const CountdownTimer = ({
           </>
         ) : (
           <>
-            <Clock className="w-4 h-4 text-orange-400 animate-pulse" />
-            <span className="text-sm text-orange-200/90">{t('home.nextCard', 'Prochain pack')}</span>
-            <span ref={timerRef} className="font-mono text-orange-400 font-bold drop-shadow-[0_0_6px_rgba(255,119,0,0.5)]">
+            <Clock className={`w-4 h-4 animate-pulse ${isChristmas ? 'text-red-400' : 'text-orange-400'}`} />
+            <span className={`text-sm ${isChristmas ? 'text-red-200/90' : 'text-orange-200/90'}`}>
+              {t('home.nextCard', 'Prochain pack')}
+            </span>
+            <span ref={timerRef} className={`font-mono font-bold ${
+              isChristmas 
+                ? 'text-red-400 drop-shadow-[0_0_6px_rgba(220,38,38,0.5)]' 
+                : 'text-orange-400 drop-shadow-[0_0_6px_rgba(255,119,0,0.5)]'
+            }`}>
               00:00:00
             </span>
           </>
@@ -206,8 +219,13 @@ export const IndexHalloween = () => {
 
   const handleCatAnimationEnd = useCallback(() => setIsRunning(false), []);
 
+  const isChristmas = activeBooster?.name?.toLowerCase().includes('noël') ||
+    activeBooster?.name?.toLowerCase().includes('noel') ||
+    activeBooster?.name?.toLowerCase().includes('christmas') ||
+    (activeBooster?.rarity_colors as any)?.__event_theme === 'christmas';
+
   const boosterImage = activeBooster?.image_url || packBoosterImg;
-  const boosterName = activeBooster?.name || "Booster Halloween";
+  const boosterName = activeBooster?.name || (isChristmas ? "Booster de Noël" : "Booster Halloween");
   const boosterCardCount = Math.max(1, activeBooster?.card_count || 5);
 
   return (
@@ -216,31 +234,42 @@ export const IndexHalloween = () => {
       <header className="pb-0 px-4 text-center relative">
         <div className="absolute top-20 right-4 z-20 flex flex-col items-end gap-2">
           {streakData && <WinstreakBadge streak={streakData.current_streak} />}
-          <CommunityEventBadge isHalloween={true} />
+          <CommunityEventBadge isHalloween={!isChristmas} />
+          {isChristmas && <AdventCalendarBadge />}
         </div>
         <div className="translate-y-[10px]" data-tour="logo">
           <img 
-            src={flipzLogo} 
-            alt="FLIPZ Halloween" 
-            className="w-80 sm:w-96 max-w-[85vw] mx-auto drop-shadow-[0_0_30px_rgba(255,102,0,0.5)] transition-all duration-300" 
+            src={isChristmas ? '/flipz-logo-new.png' : flipzLogo} 
+            alt={isChristmas ? "FLIPZ Noël" : "FLIPZ Halloween"} 
+            className={`w-80 sm:w-96 max-w-[85vw] mx-auto transition-all duration-300 ${
+              isChristmas 
+                ? 'drop-shadow-[0_0_30px_rgba(220,38,38,0.45)]' 
+                : 'drop-shadow-[0_0_30px_rgba(255,102,0,0.5)]'
+            }`} 
           />
         </div>
 
-        <p className="text-orange-200/80 text-sm relative z-10 mb-3">{t('home.subtitle')}</p>
+        <p className={`${isChristmas ? 'text-red-200/80' : 'text-orange-200/80'} text-sm relative z-10 mb-3`}>
+          {t('home.subtitle')}
+        </p>
       </header>
 
       {/* Main Booster Section (Remplace la carte) */}
       <main className="px-4 flex flex-col items-center">
-        <CountdownTimer lastCollectedAt={lastCollectedAt} timerHours={cycleHours} storedCards={storedCards} />
+        <CountdownTimer lastCollectedAt={lastCollectedAt} timerHours={cycleHours} storedCards={storedCards} isChristmas={isChristmas} />
 
         {isLoading ? (
           <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-10 h-10 animate-spin text-orange-500" />
+            <Loader2 className={`w-10 h-10 animate-spin ${isChristmas ? 'text-red-500' : 'text-orange-500'}`} />
           </div>
         ) : (
           <div className="relative mb-6 flex flex-col items-center gap-4">
-            {/* Ambient Orange & Purple Halo */}
-            <div className="absolute -inset-10 bg-gradient-radial from-orange-500/35 via-purple-700/25 to-transparent blur-3xl animate-pulse pointer-events-none" />
+            {/* Ambient Halo */}
+            <div className={`absolute -inset-10 blur-3xl animate-pulse pointer-events-none ${
+              isChristmas 
+                ? 'bg-gradient-radial from-red-600/35 via-emerald-600/25 to-transparent' 
+                : 'bg-gradient-radial from-orange-500/35 via-purple-700/25 to-transparent'
+            }`} />
 
             {/* VISUEL MAJESTUEUX DU PACK DE BOOSTER */}
             <div className="flex flex-col items-center gap-4 animate-in fade-in zoom-in-95 duration-300">
@@ -253,16 +282,22 @@ export const IndexHalloween = () => {
                 <img
                   src={boosterImage}
                   alt={boosterName}
-                  className="w-72 sm:w-80 md:w-[22rem] max-w-[85vw] h-auto object-contain drop-shadow-[0_20px_45px_rgba(255,102,0,0.6)] transition-all duration-300"
+                  className={`w-72 sm:w-80 md:w-[22rem] max-w-[85vw] h-auto object-contain transition-all duration-300 ${
+                    isChristmas
+                      ? 'drop-shadow-[0_20px_45px_rgba(220,38,38,0.55)]'
+                      : 'drop-shadow-[0_20px_45px_rgba(255,102,0,0.6)]'
+                  }`}
                   draggable={false}
                 />
-
-                
               </div>
 
               {/* Pastille de stock et cycle déplacée en bas */}
               <div className="mt-1 mb-1">
-                <span className="text-[11px] text-amber-300/90 font-medium bg-orange-950/60 px-3.5 py-1 rounded-full border border-orange-500/40 shadow-md">
+                <span className={`text-[11px] font-medium px-3.5 py-1 rounded-full border shadow-md ${
+                  isChristmas
+                    ? 'text-emerald-300/90 bg-red-950/60 border-red-500/40'
+                    : 'text-amber-300/90 bg-orange-950/60 border-orange-500/40'
+                }`}>
                   {t('home.storedStock', { current: storedCards, max: 2, defaultValue: `${storedCards}/2 en réserve` })} • Cycle {cycleHours}h
                 </span>
               </div>
@@ -272,18 +307,26 @@ export const IndexHalloween = () => {
                 <button
                   onClick={handleClaimPack}
                   disabled={isClaiming}
-                  className="mt-1 flex items-center gap-2 px-4 py-2 rounded-full bg-black/50 border border-orange-500/30 hover:bg-orange-950/50 hover:border-orange-500/60 text-orange-200/90 text-xs font-semibold backdrop-blur-md transition-all duration-200 active:scale-95 disabled:opacity-50 shadow-sm"
+                  className={`mt-1 flex items-center gap-2 px-4 py-2 rounded-full bg-black/50 border text-xs font-semibold backdrop-blur-md transition-all duration-200 active:scale-95 disabled:opacity-50 shadow-sm ${
+                    isChristmas
+                      ? 'border-red-500/40 hover:bg-red-950/50 hover:border-red-500/60 text-red-100'
+                      : 'border-orange-500/30 hover:bg-orange-950/50 hover:border-orange-500/60 text-orange-200/90'
+                  }`}
                 >
                   {isClaiming ? (
                     <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-orange-400" />
+                      <Loader2 className={`w-3.5 h-3.5 animate-spin ${isChristmas ? 'text-red-400' : 'text-orange-400'}`} />
                       <span>Préparation...</span>
                     </>
                   ) : (
                     <>
-                      <Package className="w-3.5 h-3.5 text-orange-400" />
+                      <Package className={`w-3.5 h-3.5 ${isChristmas ? 'text-red-400' : 'text-orange-400'}`} />
                       <span>Récupérer mon pack</span>
-                      <span className="ml-1 px-1.5 py-0.5 rounded-full bg-orange-500/20 border border-orange-500/40 text-[10px] text-orange-300 font-bold">
+                      <span className={`ml-1 px-1.5 py-0.5 rounded-full border text-[10px] font-bold ${
+                        isChristmas
+                          ? 'bg-red-500/20 border-red-500/40 text-red-300'
+                          : 'bg-orange-500/20 border-orange-500/40 text-orange-300'
+                      }`}>
                         {storedCards} dispo
                       </span>
                     </>
@@ -291,11 +334,13 @@ export const IndexHalloween = () => {
                 </button>
               ) : (
                 <div className="text-center mt-2 space-y-2">
-                  <p className="text-xs text-orange-300/80 font-medium bg-black/50 px-4 py-1.5 rounded-full border border-orange-500/30 backdrop-blur-sm">
+                  <p className={`text-xs font-medium bg-black/50 px-4 py-1.5 rounded-full border backdrop-blur-sm ${
+                    isChristmas
+                      ? 'text-red-300/80 border-red-500/30'
+                      : 'text-orange-300/80 border-orange-500/30'
+                  }`}>
                     Prochain pack disponible à la fin du compte à rebours
                   </p>
-                  
-                  
                 </div>
               )}
             </div>

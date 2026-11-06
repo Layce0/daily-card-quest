@@ -13,6 +13,14 @@
     background: radial-gradient(ellipse 120% 60% at 50% 100%, hsl(24 100% 50% / 0.35) 0%, hsl(275 80% 30% / 0.3) 40%, transparent 75%) !important;
   }
 
+  html.christmas-theme body {
+    background: radial-gradient(circle at 50% 8%, hsl(355 85% 45% / 0.22) 0%, transparent 60%), radial-gradient(circle at 20% 90%, hsl(145 65% 30% / 0.15) 0%, transparent 60%), var(--gradient-mystical) !important;
+  }
+
+  html.christmas-theme body::before {
+    background: radial-gradient(ellipse 120% 60% at 50% 100%, hsl(355 85% 45% / 0.3) 0%, hsl(43 96% 45% / 0.25) 40%, transparent 75%) !important;
+  }
+
   :root {
     --background: 240 20% 6%;
     --foreground: 45 30% 95%;
@@ -116,6 +124,53 @@
     --sidebar-accent-foreground: 30 35% 96%;
     --sidebar-border: 270 25% 18%;
     --sidebar-ring: 24 100% 50%;
+  }
+
+  html.christmas-theme {
+    --background: 240 20% 5%;
+    --foreground: 45 40% 98%;
+
+    --card: 355 30% 7%;
+    --card-foreground: 45 40% 98%;
+
+    --popover: 355 35% 6%;
+    --popover-foreground: 45 40% 98%;
+
+    --primary: 355 85% 55%;
+    --primary-foreground: 45 100% 96%;
+
+    --secondary: 145 50% 15%;
+    --secondary-foreground: 45 40% 98%;
+
+    --muted: 355 20% 12%;
+    --muted-foreground: 355 15% 65%;
+
+    --accent: 43 96% 56%;
+    --accent-foreground: 240 20% 6%;
+
+    --destructive: 0 75% 50%;
+    --destructive-foreground: 45 40% 98%;
+
+    --border: 355 30% 18%;
+    --input: 355 30% 14%;
+    --ring: 355 85% 55%;
+
+    --gradient-mystical: linear-gradient(180deg, hsl(355 60% 4%) 0%, hsl(355 45% 6%) 25%, hsl(145 45% 6%) 60%, hsl(240 20% 5%) 100%);
+    --gradient-gold: linear-gradient(135deg, hsl(355 85% 55%) 0%, hsl(43 96% 56%) 50%, hsl(145 65% 45%) 100%);
+    --gradient-card: linear-gradient(180deg, hsl(355 30% 9%) 0%, hsl(355 30% 5%) 100%);
+
+    --shadow-glow-gold: 0 0 35px rgba(245, 158, 11, 0.75);
+    --shadow-glow-purple: 0 0 40px rgba(220, 38, 38, 0.55);
+    --shadow-card: 0 12px 45px rgba(0, 0, 0, 0.85), 0 0 25px rgba(220, 38, 38, 0.35);
+
+    --sidebar-background: 355 35% 6%;
+    --sidebar-foreground: 45 40% 98%;
+    --sidebar-primary: 355 85% 55%;
+    --sidebar-primary-foreground: 45 100% 96%;
+    --sidebar-accent: 43 96% 56%;
+    --sidebar-accent-foreground: 240 20% 6%;
+    --sidebar-border: 355 30% 18%;
+    --sidebar-ring: 355 85% 55%;
   }
 
 }
@@ -306,6 +361,14 @@
   .rarity-special {
     background: hsl(var(--rarity-special));
     color: hsl(var(--foreground));
+  }
+
+  /* Rareté Spéciale Noël */
+  .rarity-noel, [data-rarity="Noël"], [data-rarity="noel"] {
+    background: linear-gradient(135deg, #b91c1c 0%, #dc2626 50%, #f59e0b 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 16px rgba(220, 38, 38, 0.7), inset 0 0 10px rgba(245, 158, 11, 0.5) !important;
+    border: 1px solid rgba(245, 158, 11, 0.8) !important;
   }
 
   /* Timer animated glow border */

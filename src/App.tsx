@@ -10,6 +10,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { AdminRoute } from "@/components/AdminRoute";
 import { ParticlesBackground } from "@/components/ParticlesBackground";
 import { HalloweenThemeOverlay } from "@/components/halloween/HalloweenThemeOverlay";
+import { ChristmasThemeOverlay } from "@/components/christmas/ChristmasThemeOverlay";
 import { ActiveBoostsOverlay } from "@/components/ActiveBoostsOverlay";
 import { GlobalGifsOverlay, isCanvasPreview } from "@/components/GlobalGifsOverlay";
 import { GiftRevealPopup } from "@/components/GiftRevealPopup";
@@ -99,18 +100,30 @@ const AppContent = () => {
   const { isLoading: isAuthLoading } = useAuth();
   const { pathname } = useLocation();
   const { data: activeDailyBooster } = useActiveDailyBooster();
-  const isHalloweenActive = !!activeDailyBooster?.is_daily_replacement;
+  
+  const isChristmasThemeActive = !!activeDailyBooster?.is_daily_replacement && (
+    activeDailyBooster?.name?.toLowerCase().includes('noël') ||
+    activeDailyBooster?.name?.toLowerCase().includes('noel') ||
+    activeDailyBooster?.name?.toLowerCase().includes('christmas') ||
+    (activeDailyBooster?.rarity_colors as any)?.__event_theme === 'christmas'
+  );
+
+  const isHalloweenActive = !!activeDailyBooster?.is_daily_replacement && !isChristmasThemeActive;
 
   useEffect(() => {
-    if (isHalloweenActive) {
-      document.documentElement.classList.add('halloween-theme');
-    } else {
+    if (isChristmasThemeActive) {
+      document.documentElement.classList.add('christmas-theme');
       document.documentElement.classList.remove('halloween-theme');
+    } else if (isHalloweenActive) {
+      document.documentElement.classList.add('halloween-theme');
+      document.documentElement.classList.remove('christmas-theme');
+    } else {
+      document.documentElement.classList.remove('halloween-theme', 'christmas-theme');
     }
     return () => {
-      document.documentElement.classList.remove('halloween-theme');
+      document.documentElement.classList.remove('halloween-theme', 'christmas-theme');
     };
-  }, [isHalloweenActive]);
+  }, [isHalloweenActive, isChristmasThemeActive]);
 
   return (
     <div className="relative min-h-screen pt-[env(safe-area-inset-top,24px)]">
@@ -124,6 +137,7 @@ const AppContent = () => {
       <ForceUpdateDialog open={updateRequired && !isCanvasPreview} storeUrl={storeUrl} />
       <ParticlesBackground />
       {isHalloweenActive && <HalloweenThemeOverlay />}
+      {isChristmasThemeActive && <ChristmasThemeOverlay />}
       <ActiveBoostsOverlay />
       <TradeInviteNotification />
       {!isCanvasPreview && !pathname.startsWith("/admin") && <Suspense fallback={null}><OnboardingTutorial /></Suspense>}
