@@ -6,7 +6,7 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   plugins: {
     AdMob: {
-      appIdAndroid: 'ca-app-pub-6710624405927150~8366517843',
+      appIdAndroid: 'ca-app-pub-6710624405927150~8915468926',
       appIdIos: 'ca-app-pub-6710624405927150~1172824240',
     },
   },
