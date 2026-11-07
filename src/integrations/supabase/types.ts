@@ -175,6 +175,36 @@ export type Database = {
           },
         ]
       }
+      challenge_inventory: {
+        Row: {
+          consumed_at: string | null
+          created_at: string
+          expires_at: string | null
+          id: string
+          kind: string
+          payload: Json
+          user_id: string
+        }
+        Insert: {
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          kind: string
+          payload: Json
+          user_id: string
+        }
+        Update: {
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          kind?: string
+          payload?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
       challenge_purchases: {
         Row: {
           created_at: string
@@ -195,6 +225,27 @@ export type Database = {
           cycle_id?: number
           item_id?: string
           price?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      challenge_requests: {
+        Row: {
+          created_at: string
+          request_id: string
+          response: Json
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          request_id: string
+          response: Json
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          request_id?: string
+          response?: Json
           user_id?: string
         }
         Relationships: []
@@ -909,6 +960,20 @@ export type Database = {
         Args: { _count: number; _user_id: string }
         Returns: number
       }
+      challenge_commit: {
+        Args: {
+          _action: string
+          _delivery: Json
+          _input: Json
+          _request_id: string
+          _user_id: string
+        }
+        Returns: Json
+      }
+      challenge_consume_shield: {
+        Args: { _date: string; _expected_date: string; _user_id: string }
+        Returns: number
+      }
       challenge_credit: {
         Args: { _coins: number; _streak: number; _user_id: string }
         Returns: number
@@ -937,6 +1002,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      collect_hourly_card: {
+        Args: { _card_id: string; _user_id: string }
+        Returns: string
       }
       get_global_stats: { Args: never; Returns: Json }
       has_role: {
