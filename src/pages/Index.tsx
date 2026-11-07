@@ -8,7 +8,6 @@ import { Navigation } from '@/components/Navigation';
 
 import { WinstreakBadge } from '@/components/WinstreakBadge';
 import { CommunityEventBadge } from '@/components/CommunityEventBadge';
-import { MinigameBadge } from '@/components/minigame/MinigameBadge';
 import { Clock, Loader2, Sparkles, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
@@ -249,7 +248,6 @@ const Index = () => {
         <div className="absolute top-20 right-4 z-20 flex flex-col items-end gap-2">
           {streakData && <WinstreakBadge streak={streakData.current_streak} />}
           <CommunityEventBadge />
-          <MinigameBadge />
         </div>
         <div className="translate-y-[10px]" data-tour="logo">
           <img src={flipzLogo} alt="FLIPZ" className="w-[calc(42rem+125px)] sm:w-[calc(50rem+125px)] mx-auto" />
