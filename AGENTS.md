@@ -4,6 +4,7 @@
  - Native social sign-in uses the published same-origin managed OAuth page, then a five-minute single-use handoff bound to a device-held SHA-256 proof; never put session tokens in deep links or bypass the managed OAuth helper.
  - Restore native sessions into the auth client before subscription bootstrap and serialize Preferences writes to preserve guest identity across restarts without stale logout races.
  - Render challenge reveals as two CSS 3D compositor-backed faces with decoded original artwork and a completion callback; compare rarities in pure minigameRules and resolve guesses only after the flip completes to prevent duplicate rewards.
+ - Reuse ChallengeArtwork on both challenge faces and the reference card, with an uncropped original over a decorative blurred duplicate, so arbitrary image proportions fill the card without losing content.
  - Keep the challenge inside Packs and redirect legacy /minigame links there; use global semantic challenge tokens for its interfaces so seasonal themes remain consistent.
  - Resolve the challenge coin through its asset pointer first, with a published-origin fallback for localhost/native delivery, so the same original artwork remains portable.
  - Challenge mutations use authenticated Edge Functions and a service-only transactional commit with request IDs; wallet locks, run versions and persistent inventory prevent duplicate payouts or partial purchases.
