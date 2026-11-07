@@ -80,7 +80,7 @@ function CardModel({ card, revealed, round, onComplete, onReady }: { card: GameC
   const reducedMotion = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const edge = useMemo(() => cssColor(revealed ? `--rarity-${card.rarity}` : '--primary'), [revealed, card.rarity]);
   useEffect(() => {
-    if ('zoom' in camera) { camera.zoom = Math.min(size.width / 6.8, size.height / 4.5); camera.updateProjectionMatrix(); }
+    if ('zoom' in camera) { camera.zoom = Math.min(size.width / 3, size.height / 3.85); camera.updateProjectionMatrix(); }
   }, [camera, size]);
   useEffect(() => {
     animation.current = { started: 0, finished: false, dealt: performance.now() };
@@ -102,10 +102,10 @@ function CardModel({ card, revealed, round, onComplete, onReady }: { card: GameC
       mesh.rotation.y = Math.PI + (reducedMotion ? 0 : pointer.x * 0.07);
     }
     const dealProgress = reducedMotion ? 1 : Math.min(1, (performance.now() - animation.current.dealt) / 460);
-    mesh.position.x = .25 + 2 * (1 - dealProgress) ** 3;
+    mesh.position.x = 2 * (1 - dealProgress) ** 3;
     mesh.position.y = -.05 + .1 * Math.sin(dealProgress * Math.PI);
     mesh.rotation.x = reducedMotion ? 0 : -pointer.y * 0.04;
-    mesh.rotation.z = -0.025;
+    mesh.rotation.z = 0;
   });
   return (
     <group ref={group} rotation={[0, Math.PI, -0.025]}>
@@ -160,8 +160,6 @@ export function CardTableScene({ previous, card, revealed, round, onComplete }: 
         <ambientLight intensity={1} />
         <directionalLight position={[3, 5, 5]} intensity={2} />
         <Environment><Lightformer intensity={2} position={[0, 5, 2]} scale={[5, 5, 1]} /><Lightformer intensity={1} position={[-4, 0, 3]} scale={[2, 6, 1]} /></Environment>
-        <TableSurface />
-        <TableAccessories previous={previous} />
         <Suspense fallback={null}>
           <CardModel card={card} revealed={revealed} round={round} onComplete={onComplete} onReady={() => { if (wrapper.current) wrapper.current.dataset.sceneReady = 'true'; }} />
         </Suspense>
