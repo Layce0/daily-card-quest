@@ -104,33 +104,38 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
 
   return (
     <section className="challenge-game" aria-label="Le Défi Plus ou Moins">
-      <ol className="challenge-dots" aria-label={`Série ${streak} sur 7`}>
-        {TIERS.map(tier => <li key={tier.level} className={cn(streak >= tier.level && 'is-complete', streak + 1 === tier.level && !finished && 'is-next')} />)}
-      </ol>
-      <p className="challenge-status" aria-live="polite">
-        {isFlipping ? <span className="text-foreground/60">…</span> : lastGuessResult === 'win' ? <span className="challenge-win-pop">+{loot.toLocaleString('fr-FR')} <ChallengeCoin className="h-6 w-6" /> · Bien vu !</span> : lastGuessResult === 'lose' ? <span className="text-destructive">{getRarityLabel(nextCard || currentCard)} · Perdu</span> : <span>Plus rare ou moins rare que la carte précédente ?</span>}
-      </p>
-      <div className="challenge-stage2">
-        <div className="challenge-prev2" data-rarity={currentCard.custom_rarity ? 'special' : currentCard.rarity}>
-          <span>Carte précédente</span>
-          <div className="challenge-prev2-card"><img src={currentCard.image_url} alt={`Carte précédente : ${currentCard.title}`} /></div>
-          <em>{getRarityLabel(currentCard)}</em>
-        </div>
-        <ChallengeFlipCard key={round} card={nextCard || currentCard} revealed={isRevealed} className="challenge-main-card" />
+      <div className="cg-hud">
+        <div className="cg-hud-top"><span>Étape <b>{streak}</b>/7</span>{streak >= 3 && !finished && <span className="cg-fire">🔥 Série de {streak}</span>}</div>
+        <ol className="cg-track" aria-label={`Série ${streak} sur 7`}>
+          {TIERS.map(tier => <li key={tier.level} className={cn(streak >= tier.level && 'is-done', streak + 1 === tier.level && !finished && 'is-next')}>{tier.level === 7 ? <Trophy className="h-3 w-3" /> : tier.level}</li>)}
+        </ol>
       </div>
-      {!finished && <div className="challenge-bottom">
-        <div className="challenge-gains">
-          <div className="challenge-gain2"><span>Étape actuelle ({streak})</span><b><ChallengeCoin className="h-5 w-5" />{loot.toLocaleString('fr-FR')}</b></div>
-          {nextTier && <div className="challenge-gain2 is-next"><span>Suivant ({streak + 1})</span><b><ChallengeCoin className="h-5 w-5" />{nextTier.coins.toLocaleString('fr-FR')}</b></div>}
+      <div className={cn('cg-arena', lastGuessResult === 'win' && 'is-win', lastGuessResult === 'lose' && 'is-lose')}>
+        <figure className="cg-prev" data-rarity={currentCard.custom_rarity ? 'special' : currentCard.rarity}>
+          <figcaption>Carte précédente</figcaption>
+          <div className="cg-prev-card"><img src={currentCard.image_url} alt={`Carte précédente : ${currentCard.title}`} /></div>
+          <span className="cg-chip">{getRarityLabel(currentCard)}</span>
+        </figure>
+        <span className="cg-vs" aria-hidden="true">VS</span>
+        <ChallengeFlipCard key={round} card={nextCard || currentCard} revealed={isRevealed} className="cg-main" />
+      </div>
+      <p className="cg-status" aria-live="polite">
+        {isFlipping ? <span className="opacity-60">Révélation…</span> : lastGuessResult === 'win' ? <span className="cg-win">Bien vu ! +{loot.toLocaleString('fr-FR')} <ChallengeCoin className="h-6 w-6" /></span> : lastGuessResult === 'lose' ? <span className="text-destructive">{getRarityLabel(nextCard || currentCard)} · Perdu</span> : <>La nouvelle carte est-elle <b>plus</b> ou <b>moins</b> rare ?</>}
+      </p>
+      {!finished && <div className="cg-dock">
+        <div className="cg-gains">
+          <div className="cg-gain"><span>Étape actuelle ({streak})</span><b><ChallengeCoin className="h-5 w-5" />{loot.toLocaleString('fr-FR')}</b></div>
+          <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0" />
+          {nextTier ? <div className="cg-gain is-next"><span>Suivant ({streak + 1})</span><b><ChallengeCoin className="h-5 w-5" />{nextTier.coins.toLocaleString('fr-FR')}</b></div> : <div className="cg-gain is-next"><span>Jackpot</span><b><Trophy className="h-5 w-5" /></b></div>}
         </div>
-        {streak >= 1 && <button className="challenge-keep" disabled={busy || isFlipping} onClick={handleCashOut}><ShieldCheck className="h-4 w-4" />Conserver {loot.toLocaleString('fr-FR')}</button>}
-        <div className="challenge-picks">
-          <button className="challenge-pick is-up" disabled={busy || isRevealed} onClick={() => handleGuess('higher')} aria-label="Plus rare"><ArrowUp /><span>Plus rare</span></button>
-          <button className="challenge-pick is-down" disabled={busy || isRevealed} onClick={() => handleGuess('lower_or_equal')} aria-label="Moins rare ou égale"><ArrowDown /><span>Moins / égale</span></button>
+        {streak >= 1 && <button className="cg-keep" disabled={busy || isFlipping} onClick={handleCashOut}><ShieldCheck className="h-4 w-4" />Conserver {loot.toLocaleString('fr-FR')}<ChallengeCoin className="h-4 w-4" /></button>}
+        <div className="cg-picks">
+          <button className="cg-pick is-up" disabled={busy || isRevealed} onClick={() => handleGuess('higher')} aria-label="Plus rare"><span className="cg-pick-ico"><ArrowUp /></span>Plus rare</button>
+          <button className="cg-pick is-down" disabled={busy || isRevealed} onClick={() => handleGuess('lower_or_equal')} aria-label="Moins rare ou égale"><span className="cg-pick-ico"><ArrowDown /></span>Moins / égale</button>
         </div>
       </div>}
       {finished ? (
-        <div className="challenge-result animate-in fade-in slide-in-from-bottom-2" aria-live="polite">
+        <div className="cg-result challenge-result animate-in fade-in slide-in-from-bottom-2" aria-live="polite">
           {gameOver ? <X className="h-7 w-7 text-destructive mx-auto" /> : <Trophy className="h-7 w-7 text-primary mx-auto" />}
           <h2 className="text-2xl font-display mt-2">{gameOver ? 'La série s’arrête ici' : gameWon ? 'Jackpot !' : 'Butin sécurisé'}</h2>
           {gameOver ? <p className="text-sm text-muted-foreground mt-1">Le butin de cette série est perdu.</p> : claimedReward && <>
