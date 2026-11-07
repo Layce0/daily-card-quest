@@ -64,6 +64,13 @@
       "when": 1794066653495,
       "tag": "0008_streak_collection_clock",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794066681858,
+      "tag": "0009_shield_collection_clock",
+      "breakpoints": true
     }
   ]
 }
