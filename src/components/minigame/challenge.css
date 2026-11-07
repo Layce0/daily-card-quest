@@ -39,7 +39,7 @@
   .challenge-reference .challenge-eyebrow { font-size: 8px; }
   .challenge-market-item { padding: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .challenge-shell *, .challenge-segment * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .challenge-segment * { transition: none !important; } }
 /* Table v2: big centred card, previous bottom-left, discreet side column */
 .challenge-dots { display: flex; justify-content: center; gap: 6px; list-style: none; padding: 0; margin: 0 0 6px; }
 .challenge-dots li { width: 7px; height: 7px; border-radius: 50%; background: hsl(var(--border)); transition: all .3s; }
@@ -210,3 +210,5 @@
 .cflip-face { transform: rotateY(0deg); -webkit-transform: rotateY(0deg); }
 .cflip-front { transform: rotateY(180deg); -webkit-transform: rotateY(180deg); }
 @media (prefers-reduced-motion: reduce) { .cflip-inner { animation-duration: .45s; } .cflip-inner.is-flipped { animation-duration: .9s; } }
+/* Final flipped pose is static too, so the face always shows even if animations are blocked */
+.cflip-inner.is-flipped { transform: rotateY(180deg); -webkit-transform: rotateY(180deg); -webkit-animation: cflip-turn .9s cubic-bezier(.45,.05,.25,1) forwards; }
