@@ -98,3 +98,4 @@
   .challenge-prev { width: 60px; }
   .challenge-card-slot { padding-bottom: 92px; }
 }
+.challenge-card-slot .border-2 { border-color: transparent !important; }
