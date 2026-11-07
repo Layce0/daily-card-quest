@@ -76,7 +76,16 @@ export const hydrateSessionFromNativeStorage = async (): Promise<void> => {
   }
 };
 
-export const syncSessionToNativeStorage = async (session: Session | null): Promise<void> => {
+let storageWrite: Promise<void> = Promise.resolve();
+
+export const syncSessionToNativeStorage = (session: Session | null): Promise<void> => {
+  // Serialize refresh/login/logout writes so a slow previous write cannot
+  // restore an older identity after sign-out.
+  storageWrite = storageWrite.then(() => persistSession(session));
+  return storageWrite;
+};
+
+const persistSession = async (session: Session | null): Promise<void> => {
   if (!isNative()) return;
 
   try {

@@ -4,7 +4,9 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router-dom";
+import { installNativeAuthListener } from '@/lib/nativeAuth';
+import { toast } from 'sonner';
 import { Seo } from "@/components/Seo";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { AdminRoute } from "@/components/AdminRoute";
@@ -35,6 +37,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 const OAuthConsent = lazy(() => import("./pages/OAuthConsent"));
 const StreakRestored = lazy(() => import("./pages/StreakRestored"));
 const CanvasStudio = lazy(() => import("./pages/CanvasStudio"));
+const NativeAuth = lazy(() => import('./pages/NativeAuth'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -93,6 +96,15 @@ const HomeRoute = () => {
 };
 
 const AppContent = () => {
+  const navigate = useNavigate();
+  useEffect(() => {
+    let disposed = false;
+    let cleanup: (() => void) | undefined;
+    void installNativeAuthListener(() => navigate('/', { replace: true }), message => toast.error(message))
+      .then(remove => { if (disposed) remove(); else cleanup = remove; })
+      .catch(() => toast.error('Le retour de connexion est indisponible.'));
+    return () => { disposed = true; cleanup?.(); };
+  }, [navigate]);
   useGlobalClickSfx();
   useAdMob(); // Préchargement global immédiat des pubs AdMob dès le lancement
   const { updateRequired, storeUrl } = useForceUpdate();
@@ -127,7 +139,7 @@ const AppContent = () => {
       {isHalloweenActive && <HalloweenThemeOverlay />}
       <ActiveBoostsOverlay />
       <TradeInviteNotification />
-      {!isCanvasPreview && !pathname.startsWith("/admin") && <Suspense fallback={null}><OnboardingTutorial /></Suspense>}
+      {!isCanvasPreview && !pathname.startsWith("/admin") && pathname !== '/auth/native' && <Suspense fallback={null}><OnboardingTutorial /></Suspense>}
       <GlobalGifsOverlay />
       {!isCanvasPreview && <GiftRevealPopup />}
       <main className="relative z-[5]">
@@ -141,6 +153,7 @@ const AppContent = () => {
             <Route path="/admin/canvas" element={<AdminRoute><CanvasStudio /></AdminRoute>} />
 
             <Route path="/auth" element={<Auth />} />
+            <Route path="/auth/native" element={<NativeAuth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />

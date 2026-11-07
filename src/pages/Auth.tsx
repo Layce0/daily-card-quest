@@ -10,6 +10,9 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { lovable } from '@/integrations/lovable/index';
 import { supabase } from '@/integrations/supabase/client';
+import { Capacitor } from '@capacitor/core';
+import { startNativeSignIn } from '@/lib/nativeAuth';
+import { syncSessionToNativeStorage } from '@/lib/capacitorSession';
 const Lottie = lazy(() => import('lottie-react'));
 
 import { ForgotPasswordDialog } from '@/components/ForgotPasswordDialog';
@@ -102,16 +105,28 @@ const Auth = () => {
   const isLockedOut = lockoutUntil !== null && Date.now() < lockoutUntil;
 
   const socialLogin = async (provider: 'google' | 'apple') => {
-    const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
-    if (result.error) { toast.error(String(result.error.message || result.error)); return; }
-    if (result.redirected) return;
-    navigate('/');
+    if (isLoading) return;
+    setIsLoading(true);
+    try {
+      if (Capacitor.isNativePlatform()) { await startNativeSignIn(provider); return; }
+      const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
+      if (result.error) throw result.error;
+      // Navigation follows the authenticated user, not the OAuth initiation.
+    } catch { toast.error('Connexion impossible. Réessayez.'); }
+    finally { setIsLoading(false); }
   };
 
   const guestLogin = async () => {
-    const { error } = await supabase.auth.signInAnonymously();
-    if (error) { toast.error(error.message); return; }
-    navigate('/');
+    if (isLoading) return;
+    setIsLoading(true);
+    try {
+      const { data: existing } = await supabase.auth.getSession();
+      if (existing.session) { await syncSessionToNativeStorage(existing.session); return; }
+      const { data, error } = await supabase.auth.signInAnonymously();
+      if (error || !data.session) throw new Error('Impossible de démarrer la partie invitée.');
+      await syncSessionToNativeStorage(data.session);
+    } catch { toast.error('Impossible de démarrer la partie invitée. Vérifiez votre connexion.'); }
+    finally { setIsLoading(false); }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
