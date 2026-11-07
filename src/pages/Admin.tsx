@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { 
   Shield, Plus, Trash2, Upload, Loader2, Gift, Save, Pencil, 
-  Layers, ExternalLink, Sparkles, CreditCard, Package, Users, BarChart3, Flame 
+  Layers, ExternalLink, Sparkles, CreditCard, Package, Users, BarChart3, Flame, ShoppingBag 
 } from 'lucide-react';
 import { EventsManager } from '@/components/admin/EventsManager';
 import { RewardCodesManager } from '@/components/admin/RewardCodesManager';
@@ -20,6 +20,7 @@ import { UserAccountManager } from '@/components/admin/UserAccountManager';
 import { ModeratorTools } from '@/components/admin/ModeratorTools';
 import { BoostersManager } from '@/components/admin/BoostersManager';
 import { GlobalStatsPanel } from '@/components/admin/GlobalStatsPanel';
+import { MarketCatalogManager } from '@/components/admin/MarketCatalogManager';
 import { Rarity, RARITY_CONFIG, GameCard } from '@/types/card';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
@@ -274,6 +275,14 @@ const Admin = () => {
               >
                 <BarChart3 className="w-4 h-4" />
                 Statistiques
+              </TabsTrigger>
+
+              <TabsTrigger 
+                value="catalog" 
+                className="flex items-center gap-2 py-2.5 px-4 text-xs sm:text-sm font-bold rounded-xl data-[state=active]:bg-amber-500 data-[state=active]:text-black transition-all"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                Catalogue Défi
               </TabsTrigger>
             </TabsList>
           </div>
@@ -664,6 +673,10 @@ const Admin = () => {
                 </Link>
               </Button>
             </section>
+          </TabsContent>
+          {/* TAB 7: Catalogue Défi (Marché Éphémère) */}
+          <TabsContent value="catalog" className="mt-0 space-y-8 focus-visible:outline-none">
+            <MarketCatalogManager />
           </TabsContent>
         </Tabs>
       </main>
