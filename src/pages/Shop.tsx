@@ -9,7 +9,7 @@ import { TradeHistoryDialog } from '@/components/shop/TradeHistoryDialog';
 import { History } from 'lucide-react';
 import { PackRevealFlow } from '@/components/shop/PackRevealFlow';
 import { Button } from '@/components/ui/button';
-import { Loader2, Sparkles, RefreshCw, AlertTriangle, Flame, ArrowRight } from 'lucide-react';
+import { Loader2, Sparkles, RefreshCw, AlertTriangle } from 'lucide-react';
 import { getPacksByType, TRADE_CONFIG } from '@/types/pack';
 import { Rarity } from '@/types/card';
 import { toast } from 'sonner';
@@ -306,27 +306,7 @@ const Shop = () => {
           </div>
         )}
 
-        {/* Bannière Marché Éphémère & Défi */}
-        <Link
-          to="/minigame"
-          className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-r from-purple-950/80 via-slate-900/90 to-amber-950/80 border border-purple-500/40 shadow-lg hover:border-amber-500/50 transition-all group"
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-300">
-              <Flame className="w-5 h-5 text-orange-400 fill-orange-400 group-hover:scale-110 transition-transform" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-                Le Marché Éphémère & Le Défi
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold uppercase">Nouveau</span>
-              </h3>
-              <p className="text-xs text-muted-foreground">
-                12 articles renouvelés toutes les 5 min. Gagnez des Pièces Défi et achetez des boosters !
-              </p>
-            </div>
-          </div>
-          <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-amber-300 group-hover:translate-x-1 transition-all shrink-0 ml-2" />
-        </Link>
+
         {verifyingPurchase ? (
           <div className="flex flex-col items-center justify-center py-12 gap-4">
             <Loader2 className="w-8 h-8 animate-spin text-primary" />
