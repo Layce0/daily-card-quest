@@ -168,22 +168,34 @@ export const MarketplaceView = memo(() => {
                 )}
               </div>
 
-              {/* Item Visual */}
-              <div className="relative w-full aspect-square flex items-center justify-center my-2 rounded-lg bg-black/30 overflow-hidden border border-white/5">
-                {visual.isIcon && visual.icon ? (
-                  <visual.icon className={cn("w-14 h-14 drop-shadow-lg animate-pulse", visual.color)} />
-                ) : (
+              {/* Item Visual : Carré noir avec détails de l'offre ou image custom */}
+              <div className="relative w-full aspect-square flex items-center justify-center my-2 rounded-lg bg-black/90 overflow-hidden border border-white/10 shadow-inner group">
+                {item.imageUrl ? (
                   <img
-                    src={visual.img}
+                    src={item.imageUrl}
                     alt={item.title}
-                    className="max-h-full max-w-full object-contain drop-shadow-md transition-transform duration-300 hover:scale-105"
+                    className="max-h-full max-w-full object-contain drop-shadow-md transition-transform duration-300 group-hover:scale-105"
                     loading="lazy"
                   />
+                ) : (
+                  <div className="w-full h-full p-2.5 flex flex-col items-center justify-center text-center bg-gradient-to-b from-neutral-900 via-black to-neutral-950">
+                    {visual.isIcon && visual.icon ? (
+                      <visual.icon className={cn("w-8 h-8 mb-1.5 drop-shadow-md", visual.color)} />
+                    ) : (
+                      <Package className="w-8 h-8 mb-1.5 text-slate-400 drop-shadow-md" />
+                    )}
+                    <span className="text-[11px] font-bold text-slate-200 line-clamp-2 leading-tight">
+                      {item.title}
+                    </span>
+                    <span className="text-[9px] uppercase tracking-wider text-muted-foreground mt-1 px-1.5 py-0.5 rounded bg-white/5 border border-white/5">
+                      {item.type.replace('_', ' ')}
+                    </span>
+                  </div>
                 )}
 
                 {isSoldOut && (
-                  <div className="absolute inset-0 bg-black/75 flex items-center justify-center">
-                    <span className="text-xs font-bold text-red-400 tracking-wider uppercase border border-red-500/40 px-2 py-0.5 rounded bg-red-950/60">
+                  <div className="absolute inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center">
+                    <span className="text-xs font-bold text-red-400 tracking-wider uppercase border border-red-500/40 px-2 py-0.5 rounded bg-red-950/70">
                       Épuisé
                     </span>
                   </div>

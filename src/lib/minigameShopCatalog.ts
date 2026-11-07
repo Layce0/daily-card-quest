@@ -18,6 +18,7 @@ export interface ShopCatalogItem {
   tier: 1 | 2 | 3 | 4 | 5 | 6; // 1: 50-250, 2: 300-950, 3: 1000-3200, 4: 3500-9500, 5: 10000-25000, 6: 30000-50000
   price: number;
   type: ShopItemType;
+  imageUrl?: string; // Image personnalisée définie (sinon carré noir avec libellé de l'offre)
   requiresHalloween?: boolean; // Apparaît UNIQUEMENT si l'événement Halloween est activé
   requiresChristmas?: boolean; // Apparaît UNIQUEMENT si l'événement Noël est activé
   packConfig?: {
