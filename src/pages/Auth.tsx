@@ -13,6 +13,7 @@ import { supabase } from '@/integrations/supabase/client';
 const Lottie = lazy(() => import('lottie-react'));
 
 import { ForgotPasswordDialog } from '@/components/ForgotPasswordDialog';
+import { ConfirmEmailDialog } from '@/components/ConfirmEmailDialog';
 import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
 
 const passwordRules = [
@@ -41,6 +42,8 @@ const Auth = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [showConfirmEmail, setShowConfirmEmail] = useState(false);
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState('');
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockoutUntil, setLockoutUntil] = useState<number | null>(null);
   const [lockoutRemaining, setLockoutRemaining] = useState(0);
@@ -121,7 +124,7 @@ const Auth = () => {
 
     setIsLoading(true);
 
-    const cleanEmail = email.trim();
+    const cleanEmail = email.trim().toLowerCase();
 
     const validation = authSchema.safeParse({ email: cleanEmail, password });
     if (!validation.success) {
@@ -146,19 +149,29 @@ const Auth = () => {
       if (isLogin) {
         const { error } = await signIn(cleanEmail, password);
         if (error) {
-          const newAttempts = failedAttempts + 1;
-          setFailedAttempts(newAttempts);
-          
-          if (newAttempts >= MAX_ATTEMPTS) {
-            setLockoutUntil(Date.now() + LOCKOUT_SECONDS * 1000);
-            setLockoutRemaining(LOCKOUT_SECONDS);
-            toast.error(`Compte temporairement bloqué après ${MAX_ATTEMPTS} tentatives échouées. Réessayez dans ${LOCKOUT_SECONDS}s.`);
+          const isEmailNotConfirmed = 
+            error.message.toLowerCase().includes('email not confirmed') ||
+            error.message.toLowerCase().includes('not confirmed');
+
+          if (isEmailNotConfirmed) {
+            setUnconfirmedEmail(cleanEmail);
+            setShowConfirmEmail(true);
+            toast.error("Votre adresse email n'a pas encore été confirmée.");
           } else {
-            const remaining = MAX_ATTEMPTS - newAttempts;
-            if (error.message.includes('Invalid login credentials')) {
-              toast.error(`${t('auth.invalidCredentials')} (${remaining} essai${remaining > 1 ? 's' : ''} restant${remaining > 1 ? 's' : ''})`);
+            const newAttempts = failedAttempts + 1;
+            setFailedAttempts(newAttempts);
+            
+            if (newAttempts >= MAX_ATTEMPTS) {
+              setLockoutUntil(Date.now() + LOCKOUT_SECONDS * 1000);
+              setLockoutRemaining(LOCKOUT_SECONDS);
+              toast.error(`Compte temporairement bloqué après ${MAX_ATTEMPTS} tentatives échouées. Réessayez dans ${LOCKOUT_SECONDS}s.`);
             } else {
-              toast.error(`${error.message} (${remaining} essai${remaining > 1 ? 's' : ''} restant${remaining > 1 ? 's' : ''})`);
+              const remaining = MAX_ATTEMPTS - newAttempts;
+              if (error.message.includes('Invalid login credentials')) {
+                toast.error(`${t('auth.invalidCredentials')} (${remaining} essai${remaining > 1 ? 's' : ''} restant${remaining > 1 ? 's' : ''})`);
+              } else {
+                toast.error(`${error.message} (${remaining} essai${remaining > 1 ? 's' : ''} restant${remaining > 1 ? 's' : ''})`);
+              }
             }
           }
         } else {
@@ -167,16 +180,26 @@ const Auth = () => {
           navigate(safeNext, { replace: true });
         }
       } else {
-        const { error } = await signUp(cleanEmail, password);
-        if (error) {
-          if (error.message.includes('already registered')) {
+        const result = await signUp(cleanEmail, password);
+        if (result.error) {
+          if (result.error.message.includes('already registered')) {
             toast.error(t('auth.emailAlreadyUsed'));
+            setIsLogin(true);
+          } else if (result.error.message.toLowerCase().includes('weak')) {
+            toast.error("Mot de passe trop simple ou prévisible. Choisissez un mot de passe plus robuste.");
           } else {
-            toast.error(error.message);
+            toast.error(result.error.message);
           }
-        } else {
-          toast.success(t('auth.signupSuccess'));
+        } else if (result.emailAlreadyExists) {
+          toast.error("Cette adresse email est déjà enregistrée. Veuillez vous connecter ou réinitialiser votre mot de passe.");
+          setIsLogin(true);
+        } else if (result.session) {
+          toast.success("Bienvenue ! Compte créé et connecté avec succès 🎉");
           navigate(safeNext, { replace: true });
+        } else if (result.needsEmailConfirmation) {
+          setUnconfirmedEmail(cleanEmail);
+          setShowConfirmEmail(true);
+          toast.info("Compte créé ! Veuillez confirmer votre email pour activer votre compte.");
         }
       }
     } catch (error) {
@@ -222,6 +245,9 @@ const Auth = () => {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="votre@email.com"
                 className="bg-card border-border pl-10"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 required
               />
             </div>
@@ -247,44 +273,44 @@ const Auth = () => {
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
-          </div>
-
-          {/* Forgot password link - login only */}
-          {isLogin && (
-            <div className="text-right -mt-1">
-              <button
-                type="button"
-                onClick={() => setShowForgotPassword(true)}
-                className="text-xs text-muted-foreground hover:text-primary transition-colors"
-              >
-                Mot de passe oublié ?
-              </button>
             </div>
-          )}
 
-          {/* Confirm password - signup only */}
-          {!isLogin && (
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirmer le mot de passe</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  id="confirmPassword"
-                  type={showPassword ? 'text' : 'password'}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="bg-card border-border pl-10"
-                  required
-                />
+            {/* Forgot password link - login only */}
+            {isLogin && (
+              <div className="text-right -mt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowForgotPassword(true)}
+                  className="text-xs text-muted-foreground hover:text-primary transition-colors"
+                >
+                  Mot de passe oublié ?
+                </button>
               </div>
-              {confirmPassword.length > 0 && password !== confirmPassword && (
-                <p className="text-xs text-destructive flex items-center gap-1">
-                  <X className="w-3.5 h-3.5" /> Les mots de passe ne correspondent pas
-                </p>
-              )}
-            </div>
-          )}
+            )}
+
+            {/* Confirm password - signup only */}
+            {!isLogin && (
+              <div className="space-y-2 mt-2">
+                <Label htmlFor="confirmPassword">Confirmer le mot de passe</Label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    id="confirmPassword"
+                    type={showPassword ? 'text' : 'password'}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="bg-card border-border pl-10"
+                    required
+                  />
+                </div>
+                {confirmPassword.length > 0 && password !== confirmPassword && (
+                  <p className="text-xs text-destructive flex items-center gap-1">
+                    <X className="w-3.5 h-3.5" /> Les mots de passe ne correspondent pas
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Password strength indicator - signup only */}
@@ -341,7 +367,6 @@ const Auth = () => {
               </>
             )}
           </Button>
-
         </form>
 
         <div className="mt-4 space-y-2">
@@ -369,6 +394,15 @@ const Auth = () => {
       </div>
 
       <ForgotPasswordDialog open={showForgotPassword} onOpenChange={setShowForgotPassword} />
+      <ConfirmEmailDialog
+        open={showConfirmEmail}
+        onOpenChange={setShowConfirmEmail}
+        email={unconfirmedEmail}
+        onReadyToLogin={() => {
+          setIsLogin(true);
+          setEmail(unconfirmedEmail);
+        }}
+      />
     </div>
   );
 };

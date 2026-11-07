@@ -7,14 +7,23 @@ import {
   syncSessionToNativeStorage,
 } from '@/lib/capacitorSession';
 
+export interface SignUpResult {
+  error: Error | null;
+  session?: Session | null;
+  user?: User | null;
+  needsEmailConfirmation?: boolean;
+  emailAlreadyExists?: boolean;
+}
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   isAdmin: boolean;
   isModerator: boolean;
   isLoading: boolean;
-  signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
-  signUp: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signIn: (email: string, password: string) => Promise<{ data?: any; error: Error | null }>;
+  signUp: (email: string, password: string) => Promise<SignUpResult>;
+  resendConfirmationEmail: (email: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
 }
 
@@ -62,8 +71,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
             // Check admin status from database
             if (nextSession?.user) {
-              // Defer to avoid potential deadlocks with Supabase client
-              // Keep loading until roles are known so admin guards don't redirect early
               setTimeout(() => {
                 void checkRoles(nextSession.user.id).finally(() => {
                   if (!isMounted) return;
@@ -91,7 +98,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         void syncSessionToNativeStorage(initialSession);
 
         if (initialSession?.user) {
-          // Await roles so route guards don't redirect before admin status is known
           await checkRoles(initialSession.user.id);
         } else {
           setIsAdmin(false);
@@ -116,18 +122,98 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
+    const cleanEmail = email.trim().toLowerCase();
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: cleanEmail,
       password,
     });
-    return { error };
+    if (data?.session) {
+      setSession(data.session);
+      setUser(data.session.user);
+      void syncSessionToNativeStorage(data.session);
+      await checkRoles(data.session.user.id);
+    }
+    return { data, error };
   };
 
-  const signUp = async (email: string, password: string) => {
+  const signUp = async (email: string, password: string): Promise<SignUpResult> => {
+    const cleanEmail = email.trim().toLowerCase();
     const redirectUrl = `${window.location.origin}/`;
-    const { error } = await supabase.auth.signUp({
-      email,
+    const { data, error } = await supabase.auth.signUp({
+      email: cleanEmail,
       password,
+      options: {
+        emailRedirectTo: redirectUrl,
+      },
+    });
+
+    if (error) {
+      return { error, session: null, user: null, needsEmailConfirmation: false, emailAlreadyExists: false };
+    }
+
+    // Supabase returns user with identities: [] if email was already registered
+    const emailAlreadyExists = !!(data?.user && data.user.identities && data.user.identities.length === 0);
+    if (emailAlreadyExists) {
+      return {
+        error: null,
+        session: null,
+        user: data.user,
+        needsEmailConfirmation: false,
+        emailAlreadyExists: true,
+      };
+    }
+
+    // Si une session est directement retournée par Supabase (ex: confirmation d'email désactivée)
+    if (data?.session) {
+      setSession(data.session);
+      setUser(data.session.user);
+      void syncSessionToNativeStorage(data.session);
+      await checkRoles(data.session.user.id);
+      return {
+        error: null,
+        session: data.session,
+        user: data.session.user,
+        needsEmailConfirmation: false,
+        emailAlreadyExists: false,
+      };
+    }
+
+    // Tenter immédiatement une connexion par mot de passe au cas où Supabase auto-valide
+    const { data: signInData } = await supabase.auth.signInWithPassword({
+      email: cleanEmail,
+      password,
+    });
+
+    if (signInData?.session) {
+      setSession(signInData.session);
+      setUser(signInData.session.user);
+      void syncSessionToNativeStorage(signInData.session);
+      await checkRoles(signInData.session.user.id);
+      return {
+        error: null,
+        session: signInData.session,
+        user: signInData.session.user,
+        needsEmailConfirmation: false,
+        emailAlreadyExists: false,
+      };
+    }
+
+    // Sinon, le compte est créé mais attend la confirmation d'email
+    return {
+      error: null,
+      session: null,
+      user: data?.user ?? null,
+      needsEmailConfirmation: true,
+      emailAlreadyExists: false,
+    };
+  };
+
+  const resendConfirmationEmail = async (email: string) => {
+    const cleanEmail = email.trim().toLowerCase();
+    const redirectUrl = `${window.location.origin}/`;
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: cleanEmail,
       options: {
         emailRedirectTo: redirectUrl,
       },
@@ -140,7 +226,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, isAdmin, isModerator, isLoading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{
+      user,
+      session,
+      isAdmin,
+      isModerator,
+      isLoading,
+      signIn,
+      signUp,
+      resendConfirmationEmail,
+      signOut,
+    }}>
       {children}
     </AuthContext.Provider>
   );
