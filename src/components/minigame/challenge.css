@@ -20,7 +20,7 @@
 .challenge-market-item.is-poor { opacity: .7; }
 
 /* Paired steps and rewards above collection-style cards, then decisions and keep. */
-.challenge-game { max-width: 580px; margin-inline: auto; display: flex; flex-direction: column; gap: 14px; text-align: center; letter-spacing: 0; }
+.challenge-game { max-width: 580px; margin-inline: auto; display: flex; flex-direction: column; gap: 12px; text-align: center; letter-spacing: 0; }
 .cg-hud { display: flex; flex-direction: column; gap: 8px; padding-block: 4px; }
 .cg-hud-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: hsl(var(--muted-foreground)); }
 .cg-hud-top b { color: hsl(var(--foreground)); font-size: 13px; }
@@ -38,7 +38,7 @@
 .cg-step { font-size: 11px; font-weight: 800; color: hsl(var(--foreground)); }
 .cg-prev figcaption, .cg-next figcaption { font-size: 11px; font-weight: 800; color: hsl(var(--foreground)); line-height: 16px; }
 .cg-next figcaption { color: hsl(var(--foreground)); }
-.cg-prev-card { width: 100%; aspect-ratio: 3 / 5; border-radius: 8px; overflow: hidden; background: hsl(var(--challenge-ink)); box-shadow: var(--challenge-card-shadow); }
+.cg-prev-card { width: 100%; aspect-ratio: 3 / 4.5; border-radius: 8px; overflow: hidden; background: hsl(var(--challenge-ink)); box-shadow: var(--challenge-card-shadow); }
 .cg-collection-face { width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid hsl(var(--challenge-rarity) / .75); border-radius: 8px; background: hsl(var(--card)); }
 .cg-collection-image { flex: 1; min-height: 0; position: relative; }
 .cg-collection-info { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 10px; height: 116px; flex-shrink: 0; text-align: left; background: var(--challenge-info-gradient); border-top: 1px solid hsl(var(--challenge-rarity) / .3); }
@@ -54,17 +54,12 @@
 .cg-rarity-slot { min-height: 30px; display: grid; place-items: center; }
 .cg-chip { max-width: 100%; min-height: 30px; padding: 4px 14px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: hsl(var(--foreground)); background: hsl(var(--challenge-rarity) / .16); border: 1px solid hsl(var(--challenge-rarity) / .5); border-radius: 6px; gap: 7px; }
 .cg-chip::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: hsl(var(--challenge-rarity)); flex-shrink: 0; }
-.cg-next .cg-chip { color: hsl(var(--muted-foreground)); background: hsl(var(--muted) / .4); border-color: hsl(var(--border)); }
-.cg-next .cg-chip::before { background: hsl(var(--muted-foreground)); }
-.cg-arena.is-win .cg-next .cg-chip, .cg-arena.is-lose .cg-next .cg-chip { color: hsl(var(--foreground)); background: hsl(var(--challenge-rarity) / .13); border-color: hsl(var(--challenge-rarity) / .45); }
-.cg-arena.is-win .cg-next .cg-chip::before, .cg-arena.is-lose .cg-next .cg-chip::before { background: hsl(var(--challenge-rarity)); }
-.cg-arena.is-win .cg-next .cg-chip { color: hsl(var(--challenge-rarity)); }
 .cg-vs { position: absolute; left: 50%; top: 56%; transform: translate(-50%,-50%); z-index: 2; font-size: 9px; font-weight: 900; color: hsl(var(--muted-foreground)); background: hsl(var(--background)); width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; border: 1px solid hsl(var(--border)); }
 .cg-status { display: flex; align-items: center; justify-content: center; min-height: 36px; margin: 0; font-size: 14px; font-weight: 700; line-height: 20px; }
 .cg-win { display: inline-flex; align-items: center; gap: 5px; color: hsl(var(--success)); animation: cg-reward-in .22s ease-out; }
 .cg-dock { display: flex; flex-direction: column; gap: 12px; }
 .cg-picks { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
-.cg-pick { width: 100%; min-width: 0; height: 72px; padding: 8px 10px; gap: 9px; border-radius: 8px; font-size: 14px; font-weight: 800; white-space: normal; line-height: 18px; }
+.cg-pick { width: 100%; min-width: 0; height: 68px; padding: 8px 10px; gap: 9px; border-radius: 8px; font-size: 14px; font-weight: 800; white-space: normal; line-height: 18px; }
 .cg-pick span { display: flex; flex-direction: column; align-items: center; }
 .cg-pick small { font-size: 11px; font-weight: 700; }
 .cg-pick svg { width: 28px; height: 28px; flex-shrink: 0; padding: 4px; border-radius: 5px; background: hsl(var(--accent) / .24); color: hsl(var(--foreground)); }
@@ -84,7 +79,7 @@
 .cg-result { text-align: center; border-top: 1px solid hsl(var(--border)); padding-top: 16px; }
 
 /* A single transform transition, not competing animation overrides. */
-.cflip { width: 100%; aspect-ratio: 3 / 5; perspective: 1100px; -webkit-perspective: 1100px; }
+.cflip { width: 100%; aspect-ratio: 3 / 4.5; perspective: 1100px; -webkit-perspective: 1100px; }
 .cflip-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; transform: rotateY(0deg); will-change: transform; transition: transform 560ms cubic-bezier(.25,.1,.25,1); }
 .cflip-inner.is-flipped { transform: rotateY(180deg); }
 .cflip-face { position: absolute; inset: 0; border-radius: 8px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: hsl(var(--challenge-ink)); box-shadow: var(--challenge-card-shadow); transform: rotateY(0deg) translateZ(.1px); }
