@@ -18,6 +18,8 @@ export interface ShopCatalogItem {
   tier: 1 | 2 | 3 | 4 | 5 | 6; // 1: 50-250, 2: 300-950, 3: 1000-3200, 4: 3500-9500, 5: 10000-25000, 6: 30000-50000
   price: number;
   type: ShopItemType;
+  requiresHalloween?: boolean; // Apparaît UNIQUEMENT si l'événement Halloween est activé
+  requiresChristmas?: boolean; // Apparaît UNIQUEMENT si l'événement Noël est activé
   packConfig?: {
     type: PackType;
     name: string;
@@ -27,7 +29,6 @@ export interface ShopCatalogItem {
     type: 'boost_luck' | 'boost_pack';
     multiplier?: number;
     bonus?: number;
-    duration_hours?: number;
   };
   cardRarity?: 'common' | 'rare' | 'epic' | 'legendary' | 'event';
   jokerRarity?: 'rare' | 'epic' | 'legendary' | 'event';
@@ -52,7 +53,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
   {
     id: 'pack_mini_1',
     title: 'Échantillon Booster (1 Carte)',
-    description: 'Une carte tirée aléatoirement directement dans votre inventaire',
+    description: 'Une carte aléatoire livrée directement dans votre inventaire',
     rarity: 'common',
     tier: 1,
     price: 60,
@@ -81,8 +82,8 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
   },
   {
     id: 'potion_brew_common',
-    title: 'Infusion Commune',
-    description: 'Léger bonus de chance (+12%) pour les tirages de cartes',
+    title: 'Infusion de Chance (+12%)',
+    description: 'Léger bonus de chance (+12%) pour vos tirages de cartes',
     rarity: 'common',
     tier: 1,
     price: 90,
@@ -110,9 +111,9 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     packConfig: { type: 'standard', name: 'Mini Booster 2 Cartes', cardCount: 2 },
   },
   {
-    id: 'potion_luck_flash',
-    title: 'Potion Flash (+18%)',
-    description: 'Élixir vif augmentant les probabilités de vos cartes',
+    id: 'potion_luck_quick',
+    title: 'Potion de Chance Rapide (+18%)',
+    description: 'Élixir vif augmentant les probabilités de vos cartes de +18%',
     rarity: 'common',
     tier: 1,
     price: 120,
@@ -131,7 +132,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
   },
   {
     id: 'potion_pack_bonus_1',
-    title: 'Potion Booster Mineure (+1 Carte)',
+    title: 'Potion Booster (+1 Carte)',
     description: '+1 carte supplémentaire offerte dans le prochain pack ouvert',
     rarity: 'common',
     tier: 1,
@@ -141,7 +142,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
   },
   {
     id: 'potion_pack_tiny',
-    title: 'Potion Pliée (+1 Carte)',
+    title: 'Potion Supplément (+1 Carte)',
     description: 'Ajoute 1 carte bonus lors de la prochaine ouverture de booster',
     rarity: 'common',
     tier: 1,
@@ -195,7 +196,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
   // ==========================================
   {
     id: 'potion_pack_plus1',
-    title: 'Potion Booster Solide (+1 Carte)',
+    title: 'Potion Booster Garantie (+1 Carte)',
     description: 'Offre 1 carte supplémentaire garantie sur votre prochain pack',
     rarity: 'rare',
     tier: 2,
@@ -206,7 +207,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
   {
     id: 'potion_pack_quick',
     title: 'Potion Booster Express (+1 Carte)',
-    description: '+1 carte supplémentaire dans l\'inventaire',
+    description: '+1 carte supplémentaire ajoutée au pack',
     rarity: 'rare',
     tier: 2,
     price: 320,
@@ -225,7 +226,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
   },
   {
     id: 'potion_pack_plus1_b',
-    title: 'Potion Renfort de Pack (+1 Carte)',
+    title: 'Potion Renfort Booster (+1 Carte)',
     description: 'Ajoute 1 carte en extra au prochain déballage',
     rarity: 'rare',
     tier: 2,
@@ -245,8 +246,8 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
   },
   {
     id: 'potion_luck_spark',
-    title: 'Potion Étincelle (+35%)',
-    description: 'Une étincelle magique qui bonifie grandement les tirages',
+    title: 'Potion Étincelle Lumineuse (+35%)',
+    description: 'Une étincelle magique qui bonifie les tirages de +35%',
     rarity: 'rare',
     tier: 2,
     price: 390,
@@ -371,6 +372,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     tier: 2,
     price: 800,
     type: 'pack',
+    requiresHalloween: true, // Visible UNIQUEMENT si Halloween actif
     packConfig: { type: 'halloween', name: 'Booster Halloween (5 cartes)', cardCount: 5 },
   },
   {
@@ -455,6 +457,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     tier: 3,
     price: 1400,
     type: 'pack',
+    requiresHalloween: true, // Visible UNIQUEMENT si Halloween actif
     packConfig: { type: 'halloween', name: 'Booster Halloween (10 cartes)', cardCount: 10 },
   },
   {
@@ -554,6 +557,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     tier: 3,
     price: 2400,
     type: 'pack',
+    requiresHalloween: true, // Visible UNIQUEMENT si Halloween actif
     packConfig: { type: 'halloween', name: 'Booster Halloween x2 (10 cartes)', cardCount: 10 },
   },
   {
@@ -677,17 +681,24 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     tier: 4,
     price: 5000,
     type: 'pack',
+    requiresHalloween: true, // Visible UNIQUEMENT si Halloween actif
     packConfig: { type: 'halloween', name: 'Booster Halloween x2 (20 cartes)', cardCount: 20 },
   },
   {
-    id: 'potion_luck_24h',
-    title: 'Élixir Temporel Persistant (+50%)',
-    description: 'Une aura de chance prolongée qui dure sur plusieurs tirages',
+    id: 'potion_bundle_luck_5',
+    title: 'Pack de 5 Potions de Chance (+35%)',
+    description: '5 Grandes Potions de Chance stockées prêtes à l\'emploi dans l\'inventaire',
     rarity: 'legendary',
     tier: 4,
     price: 5200,
-    type: 'potion',
-    potionConfig: { type: 'boost_luck', multiplier: 1.5, duration_hours: 24 },
+    type: 'bundle',
+    bundlePotions: [
+      { type: 'boost_luck', multiplier: 1.35, name: 'Grande Potion de Chance (+35%)' },
+      { type: 'boost_luck', multiplier: 1.35, name: 'Grande Potion de Chance (+35%)' },
+      { type: 'boost_luck', multiplier: 1.35, name: 'Grande Potion de Chance (+35%)' },
+      { type: 'boost_luck', multiplier: 1.35, name: 'Grande Potion de Chance (+35%)' },
+      { type: 'boost_luck', multiplier: 1.35, name: 'Grande Potion de Chance (+35%)' },
+    ],
   },
   {
     id: 'pack_standard_40',
@@ -756,6 +767,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     tier: 4,
     price: 6500,
     type: 'pack',
+    requiresHalloween: true, // Visible UNIQUEMENT si Halloween actif
     packConfig: { type: 'halloween', name: 'Booster Halloween Ultra (10 cartes)', cardCount: 10 },
   },
   {
@@ -864,6 +876,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     tier: 5,
     price: 14000,
     type: 'pack',
+    requiresHalloween: true, // Visible UNIQUEMENT si Halloween actif
     packConfig: { type: 'halloween', name: 'Coffre Halloween (50 cartes)', cardCount: 50 },
   },
   {
@@ -926,6 +939,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     tier: 5,
     price: 20000,
     type: 'pack',
+    requiresHalloween: true, // Visible UNIQUEMENT si Halloween actif
     packConfig: { type: 'halloween', name: 'Coffre Halloween x2 (50 cartes)', cardCount: 50 },
   },
   {
@@ -1033,6 +1047,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     tier: 6,
     price: 46000,
     type: 'bundle',
+    requiresHalloween: true, // Visible UNIQUEMENT si Halloween actif
     bundlePacks: [
       { type: 'halloween', name: 'Coffre Halloween (50 cartes)', cardCount: 50 },
       { type: 'halloween', name: 'Coffre Halloween x2 (50 cartes)', cardCount: 50 },
@@ -1084,27 +1099,27 @@ function seededRandom(seed: number) {
 }
 
 /**
- * Returns 12 items for any given 5-minute cycle from the 100-item catalog.
- * Guarantees a balanced distribution:
- * - 4 accessible budget items (Tier 1: 50-250)
- * - 4 mid-range items (Tier 2: 300-950)
- * - 2 advanced items (Tier 3: 1000-3200)
- * - 1 master item (Tier 4: 3500-9500)
- * - 1 dream / luxury item (Tier 5 & 6: 10000-50000)
+ * Returns 12 items for any given 5-minute cycle from the catalog.
+ * If isHalloweenActive is false, Halloween items are strictly filtered out.
  */
-export function getCycleMarketItems(cycleId: number): ShopCatalogItem[] {
-  const tier1 = MINIGAME_SHOP_CATALOG.filter(i => i.tier === 1);
-  const tier2 = MINIGAME_SHOP_CATALOG.filter(i => i.tier === 2);
-  const tier3 = MINIGAME_SHOP_CATALOG.filter(i => i.tier === 3);
-  const tier4 = MINIGAME_SHOP_CATALOG.filter(i => i.tier === 4);
-  const tier56 = MINIGAME_SHOP_CATALOG.filter(i => i.tier === 5 || i.tier === 6);
+export function getCycleMarketItems(cycleId: number, isHalloweenActive: boolean = false): ShopCatalogItem[] {
+  // Filter out Halloween items if event is not active
+  const pool = MINIGAME_SHOP_CATALOG.filter(item => {
+    if (item.requiresHalloween && !isHalloweenActive) return false;
+    return true;
+  });
+
+  const tier1 = pool.filter(i => i.tier === 1);
+  const tier2 = pool.filter(i => i.tier === 2);
+  const tier3 = pool.filter(i => i.tier === 3);
+  const tier4 = pool.filter(i => i.tier === 4);
+  const tier56 = pool.filter(i => i.tier === 5 || i.tier === 6);
 
   const selected: ShopCatalogItem[] = [];
   let seed = cycleId * 1000;
 
-  // Helper to pick unique from array
-  const pickFrom = (pool: ShopCatalogItem[], count: number) => {
-    const copy = [...pool];
+  const pickFrom = (subPool: ShopCatalogItem[], count: number) => {
+    const copy = [...subPool];
     for (let c = 0; c < count && copy.length > 0; c++) {
       const idx = Math.floor(seededRandom(seed++) * copy.length);
       selected.push(copy.splice(idx, 1)[0]);

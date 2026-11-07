@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAllCards, saveCardObtainedAt } from '@/hooks/useCards';
 import { useInventory } from '@/hooks/useInventory';
+import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
 import { supabase } from '@/integrations/supabase/client';
 import { GameCard } from '@/types/card';
 import { toast } from 'sonner';
@@ -17,6 +18,8 @@ export const useMinigame = () => {
   const { user } = useAuth();
   const { allCards } = useAllCards();
   const { addPack, addPotion } = useInventory();
+  const { data: activeDailyBooster } = useActiveDailyBooster();
+  const isHalloweenActive = !!activeDailyBooster?.is_daily_replacement;
 
   // 1. Coins management
   const coinsKey = useMemo(() => COINS_KEY(user?.id), [user?.id]);
@@ -110,8 +113,8 @@ export const useMinigame = () => {
 
   // Generate 12 items for current 5-min cycle from the 100-item catalog
   const marketItems = useMemo<ShopCatalogItem[]>(() => {
-    return getCycleMarketItems(cycleId);
-  }, [cycleId]);
+    return getCycleMarketItems(cycleId, isHalloweenActive);
+  }, [cycleId, isHalloweenActive]);
 
   // Buy item logic
   const buyMarketItem = useCallback(async (
