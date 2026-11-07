@@ -65,6 +65,9 @@
     --challenge-ink: 240 20% 4%;
     --challenge-table-glow: radial-gradient(ellipse at 50% 50%, hsl(var(--accent) / 0.13), transparent 68%);
     --challenge-card-shadow: 0 12px 30px hsl(var(--challenge-ink) / 0.65);
+    --challenge-choice-gradient: linear-gradient(160deg, hsl(var(--secondary)), hsl(var(--challenge-choice-surface)));
+    --challenge-choice-shadow: 0 4px 18px hsl(var(--accent) / .24), inset 0 1px 0 hsl(var(--foreground) / .12);
+    --challenge-info-gradient: linear-gradient(180deg, hsl(var(--card) / .92), hsl(var(--card)));
 
     /* Custom gradients */
     --gradient-mystical: linear-gradient(180deg, hsl(0 0% 2%) 0%, hsl(270 40% 8%) 60%, hsl(270 60% 15%) 85%, hsl(275 70% 25%) 100%);
