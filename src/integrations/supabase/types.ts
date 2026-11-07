@@ -854,6 +854,7 @@ export type Database = {
         Row: {
           current_streak: number
           id: string
+          last_collection_at: string | null
           last_free_pack_at: string | null
           last_streak_date: string | null
           streak_progress: number
@@ -864,6 +865,7 @@ export type Database = {
         Insert: {
           current_streak?: number
           id?: string
+          last_collection_at?: string | null
           last_free_pack_at?: string | null
           last_streak_date?: string | null
           streak_progress?: number
@@ -874,6 +876,7 @@ export type Database = {
         Update: {
           current_streak?: number
           id?: string
+          last_collection_at?: string | null
           last_free_pack_at?: string | null
           last_streak_date?: string | null
           streak_progress?: number
