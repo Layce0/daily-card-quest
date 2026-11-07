@@ -238,55 +238,63 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
       className="flex flex-col items-center gap-2.5 sm:gap-3 w-full max-w-md mx-auto px-1 select-none pb-4"
       aria-label="Le Défi Plus ou Moins"
     >
-      {/* 1. PROGRESSION TRACK (7 PALIERS AVEC MONTANTS DE GAIN VISIBLES) */}
-      <div className="w-full flex items-center justify-between gap-1 px-3 py-2 rounded-2xl bg-card border border-border shadow-sm">
-        {/* Streak indicator */}
-        <div className="flex items-center gap-1.5 text-xs font-black text-muted-foreground shrink-0">
-          <Flame className="w-4 h-4 text-orange-400 fill-orange-400 animate-pulse" />
-          <span>Série <b className="text-foreground text-sm">{streak}/7</b></span>
+      {/* 1. PROGRESSION TRACK (7 PALIERS CLAIRS & SANS CHEVAUCHEMENT) */}
+      <div className="w-full p-2.5 rounded-2xl bg-card border border-border shadow-sm flex flex-col gap-2">
+        {/* Top header row: Streak count & Target Jackpot */}
+        <div className="flex items-center justify-between text-xs px-0.5">
+          <div className="flex items-center gap-1.5 font-black text-muted-foreground">
+            <Flame className="w-4 h-4 text-orange-400 fill-orange-400 animate-pulse" />
+            <span>Série <b className="text-foreground text-sm">{streak}/7</b></span>
+          </div>
+
+          <div className="flex items-center gap-1 font-black text-amber-400 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded-full text-[11px]">
+            <Trophy className="w-3.5 h-3.5" />
+            <span>Objectif : 3 500</span>
+            <ChallengeCoin className="h-3.5 w-3.5" />
+          </div>
         </div>
 
-        {/* 7 Nodes with Coins under each node */}
-        <div className="flex items-center gap-1 sm:gap-2">
+        {/* 7-Step Track: Full width grid, structured capsules, zero clipping or overlap */}
+        <div className="grid grid-cols-7 gap-1 w-full">
           {TIERS.map((tier) => {
             const isCompleted = streak >= tier.level;
             const isCurrent = streak + 1 === tier.level;
 
             return (
-              <div key={tier.level} className="flex flex-col items-center">
-                <div
-                  title={`Palier ${tier.level} : ${tier.coins} pièces`}
-                  className={cn(
-                    "w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-[10px] sm:text-xs font-black transition-all",
-                    isCompleted && "bg-emerald-500 text-white shadow-sm scale-95",
-                    isCurrent && "bg-amber-500 text-black ring-2 ring-amber-400 ring-offset-2 ring-offset-background scale-110 shadow-md",
-                    !isCompleted && !isCurrent && "bg-muted text-muted-foreground/60"
-                  )}
-                >
+              <div 
+                key={tier.level}
+                className={cn(
+                  "flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl border transition-all text-center",
+                  isCompleted && "bg-emerald-500/15 border-emerald-500/40 text-emerald-300",
+                  isCurrent && "bg-amber-500/20 border-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.25)] text-amber-300",
+                  !isCompleted && !isCurrent && "bg-secondary/40 border-border/40 text-muted-foreground/60"
+                )}
+              >
+                {/* Step indicator */}
+                <div className="h-5 flex items-center justify-center">
                   {isCompleted ? (
-                    <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3]" />
+                    <Check className="w-3.5 h-3.5 stroke-[3] text-emerald-400" />
+                  ) : isCurrent ? (
+                    <span className="w-5 h-5 rounded-full bg-amber-400 text-black font-black text-[11px] flex items-center justify-center leading-none shadow-sm">
+                      {tier.level}
+                    </span>
                   ) : tier.level === 7 ? (
-                    <Crown className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400" />
+                    <Crown className="w-3.5 h-3.5 text-amber-400/80" />
                   ) : (
-                    <span>{tier.level}</span>
+                    <span className="text-[11px] font-bold text-muted-foreground/80">{tier.level}</span>
                   )}
                 </div>
-                {/* Coin value under each tier */}
+
+                {/* Coin Reward */}
                 <span className={cn(
-                  "text-[9px] font-bold tabular-nums leading-tight mt-0.5",
-                  isCompleted ? "text-emerald-400" : isCurrent ? "text-amber-300 font-black" : "text-muted-foreground/60"
+                  "text-[10px] font-black tabular-nums leading-none mt-1",
+                  isCurrent ? "text-amber-300" : isCompleted ? "text-emerald-400" : "text-muted-foreground/70"
                 )}>
                   {tier.coins >= 1000 ? `${(tier.coins / 1000).toFixed(1)}k` : tier.coins}
                 </span>
               </div>
             );
           })}
-        </div>
-
-        {/* Jackpot target */}
-        <div className="flex items-center gap-1 text-xs font-black text-amber-400 shrink-0">
-          <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          <span className="tabular-nums">3 500</span>
         </div>
       </div>
 
@@ -383,20 +391,20 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                 disabled={busy || isRevealed}
                 onClick={() => handleGuess('higher')}
                 className={cn(
-                  "arcade-btn-green relative h-14 sm:h-16 px-3 rounded-2xl text-white flex items-center justify-start gap-2.5 sm:gap-3 group select-none",
+                  "arcade-btn-green relative h-15 sm:h-16 px-3.5 rounded-2xl text-white flex items-center justify-start gap-3 group select-none",
                   (busy || isRevealed) && "opacity-50 cursor-not-allowed pointer-events-none",
                   selectedGuess === 'higher' && "ring-2 ring-white scale-[0.98]"
                 )}
               >
-                {/* Icon circle with animated bouncy arrow */}
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-black/20 border border-white/20 flex items-center justify-center shrink-0 shadow-inner group-hover:scale-110 transition-transform">
-                  <ArrowUp className="w-5 h-5 sm:w-6 sm:h-6 stroke-[3] text-emerald-100 group-hover:-translate-y-1 transition-transform animate-pulse" />
+                {/* Bold directional game badge */}
+                <div className="w-10 h-10 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center shrink-0 shadow-sm">
+                  <ArrowUp className="w-6 h-6 stroke-[3.5] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]" />
                 </div>
                 <div className="flex flex-col items-start leading-none text-left">
-                  <span className="text-xs sm:text-sm font-black tracking-wide drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
+                  <span className="font-display font-black text-xs sm:text-sm tracking-wider text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
                     PLUS FORTE
                   </span>
-                  <span className="text-[10px] sm:text-[11px] font-bold text-emerald-100/90 mt-1">
+                  <span className="text-[10px] sm:text-[11px] font-bold text-emerald-100 mt-1">
                     Rareté supérieure
                   </span>
                 </div>
@@ -408,21 +416,21 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                 disabled={busy || isRevealed}
                 onClick={() => handleGuess('lower_or_equal')}
                 className={cn(
-                  "arcade-btn-blue relative h-14 sm:h-16 px-3 rounded-2xl text-white flex items-center justify-start gap-2.5 sm:gap-3 group select-none",
+                  "arcade-btn-blue relative h-15 sm:h-16 px-3.5 rounded-2xl text-white flex items-center justify-start gap-3 group select-none",
                   (busy || isRevealed) && "opacity-50 cursor-not-allowed pointer-events-none",
                   selectedGuess === 'lower_or_equal' && "ring-2 ring-white scale-[0.98]"
                 )}
               >
-                {/* Icon circle with animated bouncy arrow */}
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-black/20 border border-white/20 flex items-center justify-center shrink-0 shadow-inner group-hover:scale-110 transition-transform">
-                  <ArrowDown className="w-5 h-5 sm:w-6 sm:h-6 stroke-[3] text-blue-100 group-hover:translate-y-1 transition-transform animate-pulse" />
+                {/* Bold directional game badge */}
+                <div className="w-10 h-10 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center shrink-0 shadow-sm">
+                  <ArrowDown className="w-6 h-6 stroke-[3.5] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]" />
                 </div>
                 <div className="flex flex-col items-start leading-none text-left">
-                  <span className="text-xs sm:text-sm font-black tracking-wide drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
+                  <span className="font-display font-black text-xs sm:text-sm tracking-wider text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
                     MOINS FORTE
                   </span>
-                  <span className="text-[10px] sm:text-[11px] font-black text-amber-300 mt-1 flex items-center gap-0.5">
-                    ≤ Ou égale (victoire !)
+                  <span className="text-[10px] sm:text-[11px] font-bold text-sky-100 mt-1 flex items-center gap-0.5">
+                    ≤ Ou égale <span className="font-black text-amber-200">(gagnant !)</span>
                   </span>
                 </div>
               </button>
@@ -436,13 +444,15 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                   disabled={busy || isFlipping}
                   onClick={handleCashOut}
                   className={cn(
-                    "arcade-btn-gold w-full h-11 sm:h-12 rounded-2xl font-black text-xs sm:text-sm text-amber-300 flex items-center justify-center gap-2 select-none",
+                    "arcade-btn-gold w-full h-12 rounded-2xl font-black text-xs sm:text-sm text-amber-950 flex items-center justify-center gap-2 select-none",
                     (busy || isFlipping) && "opacity-50 cursor-not-allowed pointer-events-none"
                   )}
                 >
-                  <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 animate-pulse" />
-                  <span>Sécuriser mon butin : <b className="text-white ml-0.5">{loot.toLocaleString('fr-FR')}</b></span>
-                  <ChallengeCoin className="h-4 w-4 sm:h-5 sm:w-5 drop-shadow-[0_0_6px_rgba(245,158,11,0.5)]" />
+                  <ShieldCheck className="w-5 h-5 text-amber-950" />
+                  <span className="text-amber-950 font-black">
+                    Sécuriser mon butin : <b className="text-white ml-0.5 font-black">{loot.toLocaleString('fr-FR')}</b>
+                  </span>
+                  <ChallengeCoin className="h-4 w-4 sm:h-5 sm:w-5 drop-shadow" />
                 </button>
               </div>
             )}
