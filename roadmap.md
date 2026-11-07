@@ -33,6 +33,7 @@
 - Appels directs de crédit et achat hors cycle refusés.
 
 ## Limites restantes
+- [x] Refonte du document : duel de cartes lisible et proportions originales, décisions turquoise/rouge, progression sobre, flip 3D avec images décodées et fin synchronisée, pièce originale portable ; vérifié à 320/393/1280 px, victoire/avance automatique/encaissement (+15), défaite, marché 12 articles, sans débordement ni erreur navigateur ; 13 tests réussis.
 - [ ] Vérification sur applications Android/iOS signées : nécessite un téléphone réel ; rendu GPU, son et fluidité non mesurables ici.
 - Les anciennes potions locales issues des codes/winstreak restent un chantier distinct ; les nouvelles potions du défi sont persistées et appliquées côté serveur à tous les packs.
 - Les anciens packs vides créés avant cette finalisation ne sont pas convertis en récompenses gratuites : leur provenance locale ne peut pas être validée.

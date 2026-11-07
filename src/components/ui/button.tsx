@@ -10,8 +10,8 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90 hover:shadow-lg",
-        challengeHigher: "bg-success/15 border border-success/50 text-success hover:bg-success/25 active:scale-[0.98]",
-        challengeLower: "bg-challenge-lower/15 border border-challenge-lower/50 text-challenge-lower hover:bg-challenge-lower/25 active:scale-[0.98]",
+        challengeHigher: "bg-[hsl(var(--challenge-higher))] border border-success/40 text-[hsl(var(--challenge-choice-foreground))] hover:brightness-110 active:scale-[0.98]",
+        challengeLower: "bg-[hsl(var(--challenge-lower))] border border-destructive/40 text-[hsl(var(--challenge-choice-foreground))] hover:brightness-110 active:scale-[0.98]",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline: "border border-primary/50 bg-transparent text-primary hover:bg-primary/10 hover:border-primary",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",

@@ -56,7 +56,9 @@
     --rarity-legendary: 45 95% 55%;
     --rarity-special: 170 80% 38%;
     --success: 161 64% 54%;
-    --challenge-lower: 211 74% 62%;
+    --challenge-higher: 169 72% 24%;
+    --challenge-lower: 352 60% 30%;
+    --challenge-choice-foreground: 0 0% 100%;
     --challenge-ink: 240 20% 4%;
     --challenge-table-glow: radial-gradient(ellipse at 50% 50%, hsl(var(--accent) / 0.13), transparent 68%);
     --challenge-card-shadow: 0 12px 30px hsl(var(--challenge-ink) / 0.65);
