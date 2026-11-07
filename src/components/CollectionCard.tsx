@@ -27,7 +27,7 @@ export const CollectionCard = memo(({ card, onClick }: CollectionCardProps) => {
           "absolute -inset-1 rounded-xl opacity-40 group-hover:opacity-90 transition-opacity duration-500 blur-md",
           card.rarity === 'legendary' && "animate-glow-pulse"
         )}
-        style={{ background: isChristmas ? 'linear-gradient(135deg, #dc2626, #f59e0b)' : cardDisplayColor(card) }}
+        style={{ background: isChristmas ? '#991b1b' : cardDisplayColor(card) }}
       />
       
       <div

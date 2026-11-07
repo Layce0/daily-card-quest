@@ -33,7 +33,7 @@ const SNOWFLAKES: SnowflakeConfig[] = [
   { id: 18, left: '65%', top: '-6%',  size: '15px', duration: '4.6s', delay: '0.5s',  char: '❆', opacity: 0.82, sway: true  },
 ];
 
-// Étoiles dorées scintillantes
+// Étoiles scintillantes
 const SPARKLES = [
   { id: 1, left: '15%', top: '20%', char: '✦', size: '14px', delay: '0s',    anim: 'animate-ping',  opacity: 0.85 },
   { id: 2, left: '75%', top: '35%', char: '✧', size: '11px', delay: '0.6s',  anim: 'animate-pulse', opacity: 0.75 },
@@ -50,41 +50,21 @@ interface Props {
 export const ChristmasCardSnowOverlay = memo(({ isBack = false }: Props) => {
   return (
     <div
-      className="absolute inset-0 pointer-events-none overflow-hidden rounded-inherit"
-      style={{ zIndex: 30 }}
+      className="absolute inset-0 pointer-events-none overflow-hidden"
+      style={{
+        zIndex: 30,
+        borderRadius: 'inherit',
+        /*
+         * Double contour continu & net qui épouse exactement la courbure de la carte :
+         * 1) Contour ROUGE vif un peu sombre (4px) : #991b1b
+         * 2) Contour DORÉ net (3px) : #eab308
+         */
+        boxShadow: isBack
+          ? 'inset 0 0 0 4px #991b1b, inset 0 0 0 7px #eab308, 0 0 20px rgba(153,27,27,0.7)'
+          : 'inset 0 0 0 4px #991b1b, inset 0 0 0 7px #eab308, 0 0 16px rgba(153,27,27,0.6)',
+      }}
       aria-hidden="true"
     >
-      {/* 1ER CONTOUR : ROUGE VIF / SOMBRE NOËL (Bord externe de la carte) */}
-      <div
-        className="absolute inset-0 pointer-events-none rounded-[inherit]"
-        style={{
-          border: '3px solid #b91c1c',
-          boxShadow: isBack
-            ? '0 0 20px rgba(185,28,28,0.7), inset 0 0 8px rgba(153,27,27,0.35)'
-            : '0 0 16px rgba(185,28,28,0.65), inset 0 0 6px rgba(153,27,27,0.3)',
-        }}
-      />
-
-      {/* 2ÈME CONTOUR : DORÉ / OR CHAUD (Juste à l'intérieur, parfaitement aligné) */}
-      <div
-        className="absolute pointer-events-none"
-        style={{
-          inset: '3px',
-          border: '2.5px solid #d97706',
-          borderRadius: 'calc(var(--card-radius, 1rem) - 3px)',
-          boxShadow: '0 0 8px rgba(217,119,6,0.5), inset 0 0 6px rgba(180,83,9,0.3)',
-        }}
-      />
-
-      {/* Ambiance festive subtile */}
-      <div
-        className="absolute inset-0 rounded-[inherit]"
-        style={{
-          background: 'radial-gradient(ellipse at 50% 0%, rgba(217,119,6,0.12) 0%, transparent 60%), radial-gradient(ellipse at 50% 100%, rgba(185,28,28,0.08) 0%, transparent 50%)',
-          pointerEvents: 'none',
-        }}
-      />
-
       {/* Flocons de neige animés */}
       {SNOWFLAKES.map((f) => (
         <span
@@ -122,8 +102,8 @@ export const ChristmasCardSnowOverlay = memo(({ isBack = false }: Props) => {
             animationDelay: s.delay,
             animationDuration: s.anim === 'animate-ping' ? '1.8s' : '2.4s',
             opacity: isBack ? s.opacity * 0.7 : s.opacity,
-            color: '#fbbf24',
-            textShadow: '0 0 8px rgba(251,191,36,0.9), 0 0 18px rgba(245,158,11,0.7)',
+            color: '#eab308',
+            textShadow: '0 0 8px rgba(234,179,8,0.9), 0 0 18px rgba(202,138,4,0.7)',
             userSelect: 'none',
           }}
         >

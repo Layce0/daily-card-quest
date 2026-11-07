@@ -183,7 +183,7 @@ const CardSlot = memo(({ card, isCollected, count, isNew, onClick }: { card: Gam
           "absolute -inset-1 rounded-xl opacity-50 group-hover:opacity-100 transition-opacity blur-sm",
           card.rarity === 'legendary' && "animate-glow-pulse"
         )}
-        style={{ background: isChristmasCard ? 'linear-gradient(135deg, #dc2626, #f59e0b)' : cardDisplayColor(card) }}
+        style={{ background: isChristmasCard ? '#991b1b' : cardDisplayColor(card) }}
       />
       
       <div

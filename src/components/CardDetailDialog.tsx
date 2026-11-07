@@ -110,7 +110,7 @@ export const CardDetailDialog = ({
 
   const config = RARITY_CONFIG[card.rarity as Rarity] || RARITY_CONFIG.common;
   const isChristmas = isChristmasRarity(card.custom_rarity);
-  const cardBorderColor = isLegendary ? '#fbbf24' : isChristmas ? '#dc2626' : (card.custom_rarity_color || config.color);
+  const cardBorderColor = isLegendary ? '#fbbf24' : isChristmas ? '#991b1b' : (card.custom_rarity_color || config.color);
 
   const navBtnClass = "absolute top-1/2 -translate-y-1/2 z-40 w-10 h-10 rounded-full bg-background/80 backdrop-blur-md flex items-center justify-center hover:bg-background transition-transform active:scale-90 shadow-xl border border-white/15 text-foreground";
 
@@ -204,8 +204,8 @@ export const CardDetailDialog = ({
                   : '0 0 35px rgba(251, 191, 36, 0.85), 0 0 70px rgba(245, 158, 11, 0.45), 0 20px 40px -10px rgba(0,0,0,0.8)'
                 : isChristmas
                 ? isInteracting
-                  ? '0 0 40px #dc262680, 0 0 20px #f59e0b80, inset 0 0 0 3px #fbbf24, 0 25px 50px -10px rgba(0,0,0,0.8)'
-                  : '0 0 28px #dc262660, 0 0 14px #f59e0b60, inset 0 0 0 3px #f59e0b, 0 15px 35px -10px rgba(0,0,0,0.6)'
+                  ? '0 0 35px rgba(153,27,27,0.7), 0 25px 50px -10px rgba(0,0,0,0.8)'
+                  : '0 0 25px rgba(153,27,27,0.5), 0 15px 35px -10px rgba(0,0,0,0.6)'
                 : isInteracting
                   ? `0 25px 50px -10px rgba(0,0,0,0.8), 0 0 30px ${cardBorderColor}70`
                   : `0 15px 35px -10px rgba(0,0,0,0.6), 0 0 20px ${cardBorderColor}40`,

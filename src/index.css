@@ -380,7 +380,6 @@
   .christmas-card-double-border-back {
     position: relative;
     border: none !important;
-    box-shadow: 0 0 25px rgba(185, 28, 28, 0.6) !important;
   }
 
   /* Animation de chute de flocons sur les cartes de Noël */

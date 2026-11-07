@@ -169,7 +169,7 @@ export const MysteryCard = memo(({ card, isRevealed = false, onReveal, size = 'm
             )}
             style={{ 
               boxShadow: isChristmasRarity(card.custom_rarity)
-                ? '0 0 30px #dc262640, inset 0 0 20px #f59e0b20'
+                ? '0 0 30px rgba(153,27,27,0.5)'
                 : `0 0 30px ${rarityConfig.color}40, inset 0 0 20px ${rarityConfig.color}20`
             }}
           />
