@@ -78,7 +78,7 @@ function CardModel({ card, revealed, round, onComplete, onReady }: { card: GameC
   const ready = useRef(false);
   const { camera, size, pointer } = useThree();
   const reducedMotion = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
-  const edge = useMemo(() => cssColor('--primary'), []);
+  const edge = useMemo(() => cssColor(revealed ? `--rarity-${card.rarity}` : '--primary'), [revealed, card.rarity]);
   useEffect(() => {
     if ('zoom' in camera) { camera.zoom = Math.min(size.width / 6.8, size.height / 4.5); camera.updateProjectionMatrix(); }
   }, [camera, size]);
@@ -110,7 +110,7 @@ function CardModel({ card, revealed, round, onComplete, onReady }: { card: GameC
   return (
     <group ref={group} rotation={[0, Math.PI, -0.025]}>
       <RoundedBox args={[2.5, 3.5, 0.065]} radius={0.08} smoothness={4}>
-        <meshStandardMaterial color={edge} roughness={0.35} metalness={0.65} />
+        <meshStandardMaterial color={edge} emissive={edge} emissiveIntensity={revealed ? .25 : .06} roughness={0.35} metalness={0.65} />
       </RoundedBox>
       {front && <mesh position={[0, 0, 0.035]}><planeGeometry args={[2.42, 3.42]} /><meshBasicMaterial map={front} toneMapped={false} /></mesh>}
       {back && <mesh position={[0, 0, -0.035]} rotation={[0, Math.PI, 0]}><planeGeometry args={[2.42, 3.42]} /><meshBasicMaterial map={back} toneMapped={false} /></mesh>}

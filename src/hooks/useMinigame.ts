@@ -33,7 +33,13 @@ export const useMinigame = () => {
   const { data: itemImages = {} } = useQuery({ queryKey: ['market-item-images'], queryFn: async () => { const { data, error } = await supabase.from('market_item_images').select('item_id,image_url'); if (error) throw error; return Object.fromEntries((data || []).map(r => [r.item_id, r.image_url])); }, staleTime: 60000 });
   const marketItems = useMemo(() => getCycleMarketItems(cycleId, state.data?.halloween || false).map(item => itemImages[item.id] ? { ...item, imageUrl: itemImages[item.id] } : item), [cycleId, state.data?.halloween, itemImages]);
   const action = useCallback(async (body: Record<string, unknown>) => {
-    const result = await challengeRequest({ requestId: crypto.randomUUID(), ...body });
+    const request = { requestId: crypto.randomUUID(), ...body };
+    let result: ChallengeState;
+    try { result = await challengeRequest(request); }
+    catch (error) {
+      if (!(error instanceof Error) || error.message !== 'Action impossible. Réessayez.') throw error;
+      result = await challengeRequest(request);
+    }
     qc.setQueryData(['challenge-state', user?.id], result);
     if (user) {
       if (result.lastDailyCardAt) localStorage.setItem(`flipz_last_daily_card_${user.id}`, result.lastDailyCardAt);
