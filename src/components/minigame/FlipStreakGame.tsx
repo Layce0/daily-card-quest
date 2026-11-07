@@ -391,23 +391,18 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                 disabled={busy || isRevealed}
                 onClick={() => handleGuess('higher')}
                 className={cn(
-                  "arcade-btn-green relative h-15 sm:h-16 px-3.5 rounded-2xl text-white flex items-center justify-start gap-3 group select-none",
+                  "flex-1 h-12 sm:h-13 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-black flex flex-col items-center justify-center transition-all select-none shadow-sm",
                   (busy || isRevealed) && "opacity-50 cursor-not-allowed pointer-events-none",
                   selectedGuess === 'higher' && "ring-2 ring-white scale-[0.98]"
                 )}
               >
-                {/* Bold directional game badge */}
-                <div className="w-10 h-10 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center shrink-0 shadow-sm">
-                  <ArrowUp className="w-6 h-6 stroke-[3.5] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]" />
+                <div className="flex items-center gap-1.5 text-xs sm:text-sm font-black tracking-wide">
+                  <ArrowUp className="w-4 h-4 stroke-[3]" />
+                  <span>PLUS FORTE</span>
                 </div>
-                <div className="flex flex-col items-start leading-none text-left">
-                  <span className="font-display font-black text-xs sm:text-sm tracking-wider text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
-                    PLUS FORTE
-                  </span>
-                  <span className="text-[10px] sm:text-[11px] font-bold text-emerald-100 mt-1">
-                    Rareté supérieure
-                  </span>
-                </div>
+                <span className="text-[10px] sm:text-[11px] font-semibold text-emerald-100/90 leading-tight mt-0.5">
+                  Rareté supérieure
+                </span>
               </button>
 
               {/* Moins Forte ou Égale Button */}
@@ -416,44 +411,36 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                 disabled={busy || isRevealed}
                 onClick={() => handleGuess('lower_or_equal')}
                 className={cn(
-                  "arcade-btn-blue relative h-15 sm:h-16 px-3.5 rounded-2xl text-white flex items-center justify-start gap-3 group select-none",
+                  "flex-1 h-12 sm:h-13 px-3 rounded-2xl bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white font-black flex flex-col items-center justify-center transition-all select-none shadow-sm",
                   (busy || isRevealed) && "opacity-50 cursor-not-allowed pointer-events-none",
                   selectedGuess === 'lower_or_equal' && "ring-2 ring-white scale-[0.98]"
                 )}
               >
-                {/* Bold directional game badge */}
-                <div className="w-10 h-10 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center shrink-0 shadow-sm">
-                  <ArrowDown className="w-6 h-6 stroke-[3.5] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]" />
+                <div className="flex items-center gap-1.5 text-xs sm:text-sm font-black tracking-wide">
+                  <ArrowDown className="w-4 h-4 stroke-[3]" />
+                  <span>MOINS FORTE</span>
                 </div>
-                <div className="flex flex-col items-start leading-none text-left">
-                  <span className="font-display font-black text-xs sm:text-sm tracking-wider text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
-                    MOINS FORTE
-                  </span>
-                  <span className="text-[10px] sm:text-[11px] font-bold text-sky-100 mt-1 flex items-center gap-0.5">
-                    ≤ Ou égale <span className="font-black text-amber-200">(gagnant !)</span>
-                  </span>
-                </div>
+                <span className="text-[10px] sm:text-[11px] font-bold text-amber-300 leading-tight mt-0.5">
+                  ≤ Ou égale (victoire !)
+                </span>
               </button>
             </div>
 
-            {/* Cash Out Button (Only if streak >= 1) */}
+            {/* Cash Out Button (Only if streak >= 1) - Exact style as Rejouer button */}
             {streak >= 1 && (
               <div className="w-full pt-0.5">
-                <button
-                  type="button"
+                <Button
                   disabled={busy || isFlipping}
                   onClick={handleCashOut}
                   className={cn(
-                    "arcade-btn-gold w-full h-12 rounded-2xl font-black text-xs sm:text-sm text-amber-950 flex items-center justify-center gap-2 select-none",
+                    "w-full h-11 sm:h-12 rounded-2xl bg-primary hover:bg-primary/90 active:scale-[0.98] text-primary-foreground font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-sm select-none",
                     (busy || isFlipping) && "opacity-50 cursor-not-allowed pointer-events-none"
                   )}
                 >
-                  <ShieldCheck className="w-5 h-5 text-amber-950" />
-                  <span className="text-amber-950 font-black">
-                    Sécuriser mon butin : <b className="text-white ml-0.5 font-black">{loot.toLocaleString('fr-FR')}</b>
-                  </span>
-                  <ChallengeCoin className="h-4 w-4 sm:h-5 sm:w-5 drop-shadow" />
-                </button>
+                  <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-primary-foreground" />
+                  <span>Sécuriser mon butin : <b className="text-primary-foreground ml-0.5 font-black">{loot.toLocaleString('fr-FR')}</b> pièces</span>
+                  <ChallengeCoin className="h-4 w-4 drop-shadow-sm" />
+                </Button>
               </div>
             )}
           </>
