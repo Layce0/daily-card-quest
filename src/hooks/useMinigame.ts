@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAllCards, saveCardObtainedAt } from '@/hooks/useCards';
 import { useInventory } from '@/hooks/useInventory';
@@ -111,10 +112,25 @@ export const useMinigame = () => {
     }
   }, [purchasesKey]);
 
+  // Custom images defined by admins for catalog items (else black square)
+  const { data: itemImages = {} } = useQuery({
+    queryKey: ['market-item-images'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('market_item_images')
+        .select('item_id, image_url');
+      if (error) throw error;
+      return Object.fromEntries((data || []).map(r => [r.item_id, r.image_url])) as Record<string, string>;
+    },
+    staleTime: 60_000,
+  });
+
   // Generate 12 items for current 5-min cycle from the 100-item catalog
   const marketItems = useMemo<ShopCatalogItem[]>(() => {
-    return getCycleMarketItems(cycleId, isHalloweenActive);
-  }, [cycleId, isHalloweenActive]);
+    return getCycleMarketItems(cycleId, isHalloweenActive).map(item =>
+      itemImages[item.id] ? { ...item, imageUrl: itemImages[item.id] } : item
+    );
+  }, [cycleId, isHalloweenActive, itemImages]);
 
   // Buy item logic
   const buyMarketItem = useCallback(async (
