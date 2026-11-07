@@ -5,7 +5,7 @@ import { useMinigame, type ChallengeRun, type ChallengeState } from '@/hooks/use
 import { useSfx } from '@/hooks/useSfx';
 import { GameCard } from '@/types/card';
 import { rarityLabel as getRarityLabel, RarityGuess } from '@/lib/minigameRules';
-import { MysteryCard } from '@/components/MysteryCard';
+import { ChallengeFlipCard } from './ChallengeFlipCard';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ChallengeRewardDialog } from './ChallengeRewardDialog';
 import { ChallengeCoin } from './ChallengeCoin';
@@ -77,7 +77,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
     if (result.run.status === 'won') { setClaimedReward(tierForStreak(7)); setPrize(result); }
     actionLock.current = false;
   }, [play]);
-  useEffect(() => { if (!isFlipping) return; const t = setTimeout(finishFlip, 850); return () => clearTimeout(t); }, [isFlipping, finishFlip]);
+  useEffect(() => { if (!isFlipping) return; const t = setTimeout(finishFlip, 950); return () => clearTimeout(t); }, [isFlipping, finishFlip]);
   // After a win, show the result briefly then deal a new hidden card automatically.
   useEffect(() => { if (lastGuessResult !== 'win' || run?.status !== 'active') return; const t = setTimeout(() => nextRound(), 1300); return () => clearTimeout(t); }, [lastGuessResult, run]);
   const nextRound = () => {
@@ -107,27 +107,28 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
       <ol className="challenge-dots" aria-label={`Série ${streak} sur 7`}>
         {TIERS.map(tier => <li key={tier.level} className={cn(streak >= tier.level && 'is-complete', streak + 1 === tier.level && !finished && 'is-next')} />)}
       </ol>
-      <div className="challenge-board">
-        <div className="challenge-stage">
-          <p className="challenge-status" aria-live="polite">
-            {isFlipping ? '' : lastGuessResult === 'win' ? <span className="text-success">✓ {getRarityLabel(nextCard || currentCard)}</span> : lastGuessResult === 'lose' ? <span className="text-destructive">{getRarityLabel(nextCard || currentCard)}</span> : <span className="text-foreground/80">Plus rare ou moins rare que la carte précédente ?</span>}
-          </p>
-          <div className="challenge-card-slot"><MysteryCard key={round} card={nextCard || currentCard} isRevealed={isRevealed} size={isMobile ? 'md' : 'lg'} flipOnClick={false} /></div>
-          <div className="challenge-prev" data-rarity={currentCard.custom_rarity ? 'special' : currentCard.rarity} >
-            <span className="challenge-prev-label">Carte précédente</span>
-            <img src={currentCard.image_url} alt={`Carte précédente : ${currentCard.title}`} />
-          </div>
+      <p className="challenge-status" aria-live="polite">
+        {isFlipping ? <span className="text-foreground/60">…</span> : lastGuessResult === 'win' ? <span className="challenge-win-pop">+{loot.toLocaleString('fr-FR')} <ChallengeCoin className="h-6 w-6" /> · Bien vu !</span> : lastGuessResult === 'lose' ? <span className="text-destructive">{getRarityLabel(nextCard || currentCard)} · Perdu</span> : <span>Plus rare ou moins rare que la carte précédente ?</span>}
+      </p>
+      <div className="challenge-stage2">
+        <div className="challenge-prev2" data-rarity={currentCard.custom_rarity ? 'special' : currentCard.rarity}>
+          <span>Carte précédente</span>
+          <div className="challenge-prev2-card"><img src={currentCard.image_url} alt={`Carte précédente : ${currentCard.title}`} /></div>
+          <em>{getRarityLabel(currentCard)}</em>
         </div>
-        {!finished && <aside className="challenge-side">
-          {streak >= 1 && <button className="challenge-keep" disabled={busy || isFlipping} onClick={handleCashOut}><ShieldCheck className="h-4 w-4" />Conserver</button>}
-          <div className="challenge-gain"><span>Étape actuelle ({streak})</span><b><ChallengeCoin className="h-4 w-4" />{loot.toLocaleString('fr-FR')}</b></div>
-          {nextTier && <div className="challenge-gain is-next"><span>Suivant ({streak + 1})</span><b><ChallengeCoin className="h-3.5 w-3.5" />{nextTier.coins.toLocaleString('fr-FR')}</b></div>}
-          {<>
-            <button className="challenge-pick is-up" disabled={busy || isRevealed} onClick={() => handleGuess('higher')} aria-label="Plus rare"><ArrowUp /><span>Plus rare</span></button>
-            <button className="challenge-pick is-down" disabled={busy || isRevealed} onClick={() => handleGuess('lower_or_equal')} aria-label="Moins rare ou égale"><ArrowDown /><span>Moins / égale</span></button>
-          </>}
-        </aside>}
+        <ChallengeFlipCard key={round} card={nextCard || currentCard} revealed={isRevealed} className="challenge-main-card" />
       </div>
+      {!finished && <div className="challenge-bottom">
+        <div className="challenge-gains">
+          <div className="challenge-gain2"><span>Étape actuelle ({streak})</span><b><ChallengeCoin className="h-5 w-5" />{loot.toLocaleString('fr-FR')}</b></div>
+          {nextTier && <div className="challenge-gain2 is-next"><span>Suivant ({streak + 1})</span><b><ChallengeCoin className="h-5 w-5" />{nextTier.coins.toLocaleString('fr-FR')}</b></div>}
+        </div>
+        {streak >= 1 && <button className="challenge-keep" disabled={busy || isFlipping} onClick={handleCashOut}><ShieldCheck className="h-4 w-4" />Conserver {loot.toLocaleString('fr-FR')}</button>}
+        <div className="challenge-picks">
+          <button className="challenge-pick is-up" disabled={busy || isRevealed} onClick={() => handleGuess('higher')} aria-label="Plus rare"><ArrowUp /><span>Plus rare</span></button>
+          <button className="challenge-pick is-down" disabled={busy || isRevealed} onClick={() => handleGuess('lower_or_equal')} aria-label="Moins rare ou égale"><ArrowDown /><span>Moins / égale</span></button>
+        </div>
+      </div>}
       {finished ? (
         <div className="challenge-result animate-in fade-in slide-in-from-bottom-2" aria-live="polite">
           {gameOver ? <X className="h-7 w-7 text-destructive mx-auto" /> : <Trophy className="h-7 w-7 text-primary mx-auto" />}
