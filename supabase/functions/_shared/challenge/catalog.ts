@@ -1917,10 +1917,18 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
   }
 ];
 
-// Simple deterministic PRNG based on numeric seed
-function seededRandom(seed: number) {
-  const x = Math.sin(seed++) * 10000;
-  return x - Math.floor(x);
+// Integer PRNG (mulberry32): identical results in every JavaScript engine
+// (browser, iOS WebView, Deno), so the client and the server always agree on
+// the 12 items of a cycle.
+function createCycleRandom(cycleId: number) {
+  let state = (Math.imul(cycleId | 0, 2654435761) ^ 0x9e3779b9) >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 /**
@@ -1941,12 +1949,12 @@ export function getCycleMarketItems(cycleId: number, isHalloweenActive: boolean 
   const tier56 = pool.filter(i => i.tier === 5 || i.tier === 6);
 
   const selected: ShopCatalogItem[] = [];
-  let seed = cycleId * 1000;
+  const random = createCycleRandom(cycleId);
 
   const pickFrom = (subPool: ShopCatalogItem[], count: number) => {
     const copy = [...subPool];
     for (let c = 0; c < count && copy.length > 0; c++) {
-      const idx = Math.floor(seededRandom(seed++) * copy.length);
+      const idx = Math.floor(random() * copy.length);
       selected.push(copy.splice(idx, 1)[0]);
     }
   };
