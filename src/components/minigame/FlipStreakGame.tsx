@@ -45,6 +45,19 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
     finally { actionLock.current = false; setBusy(false); }
   }, [game.action]);
   useEffect(() => { void initGame(); }, [initGame]);
+  // A run changed elsewhere (other tab/device): adopt the server's run or start fresh instead of erroring.
+  const resync = useCallback(async () => {
+    try {
+      const fresh = await game.action({ action: 'state' });
+      if (fresh.run && fresh.run.status === 'active') {
+        setRun(fresh.run); setCurrentCard(fresh.run.currentCard); setNextCard(null);
+        setIsFlipping(false); setIsRevealed(false); setLastGuessResult(null); setRound(r => r + 1);
+        return;
+      }
+    } catch { /* fall through to a new game */ }
+    actionLock.current = false; await initGame();
+  }, [game.action, initGame]);
+  const isStale = (e: unknown) => e instanceof Error && /actualisée/i.test(e.message);
   const handleGuess = useCallback(async (guess: RarityGuess) => {
     if (actionLock.current || !run || finished || isRevealed) return;
     actionLock.current = true; setBusy(true);
@@ -52,9 +65,9 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
       const result = await game.action({ action: 'guess', runId: run.id, streak: run.streak, guess });
       if (!result.revealedCard) throw new Error('Révélation indisponible.');
       pending.current = result; setNextCard(result.revealedCard); setIsFlipping(true); setIsRevealed(true); play('cardFlip');
-    } catch (e) { toast.error(e instanceof Error ? e.message : 'Pari indisponible.'); actionLock.current = false; }
+    } catch (e) { actionLock.current = false; if (isStale(e)) { pending.current = null; await resync(); } else toast.error(e instanceof Error ? e.message : 'Pari indisponible.'); }
     finally { setBusy(false); }
-  }, [run, finished, isRevealed, game.action, play]);
+  }, [run, finished, isRevealed, game.action, play, resync]);
   const finishFlip = useCallback(() => {
     const result = pending.current;
     if (!result?.run) return;
@@ -73,9 +86,9 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
     try {
       const result = await game.action({ action: 'cashout', runId: run.id, streak });
       setRun(result.run); setClaimedReward(tierForStreak(streak)); setPrize(result); play('collectSuccess');
-    } catch (e) { toast.error(e instanceof Error ? e.message : 'Encaissement indisponible.'); }
+    } catch (e) { if (isStale(e)) { actionLock.current = false; await resync(); } else toast.error(e instanceof Error ? e.message : 'Encaissement indisponible.'); }
     finally { actionLock.current = false; setBusy(false); }
-  }, [run, streak, finished, game.action, play]);
+  }, [run, streak, finished, game.action, play, resync]);
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || document.querySelector('[role="dialog"]')) return;
