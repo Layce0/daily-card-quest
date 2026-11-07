@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 import packBoosterImg from '@/assets/pack-booster.png';
 import { useSfx } from '@/hooks/useSfx';
 import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
+import '@/components/minigame/challenge.css';
 
 const Packs = () => {
   const { data: activeDailyBooster } = useActiveDailyBooster();
