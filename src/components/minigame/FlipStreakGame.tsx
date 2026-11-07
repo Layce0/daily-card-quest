@@ -13,6 +13,7 @@ import { Flame, ArrowUp, ArrowDown, ShieldCheck, Sparkles, Trophy, RotateCcw, Co
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import cardBackImage from '@/assets/card-back.png';
+import { PackType } from '@/types/pack';
 
 export interface TierReward {
   level: number;
@@ -26,7 +27,7 @@ export interface TierReward {
     description: string;
   };
   pack?: {
-    type: 'pack' | 'pack_lucky' | 'pack_ultra';
+    type: PackType;
     name: string;
     cardCount: number;
   };
@@ -53,7 +54,7 @@ export const TIERS: TierReward[] = [
     label: 'Série x5',
     coins: 600,
     pack: {
-      type: 'pack_lucky',
+      type: 'lucky',
       name: 'Booster Chanceux',
       cardCount: 4,
     },
@@ -69,7 +70,7 @@ export const TIERS: TierReward[] = [
     label: '👑 JACKPOT ULTIME',
     coins: 3500,
     pack: {
-      type: 'pack_ultra',
+      type: 'ultra',
       name: 'Pack Ultra',
       cardCount: 5,
     },
@@ -101,7 +102,7 @@ const getRarityLabel = (card: GameCard): string => {
 };
 
 export const FlipStreakGame = () => {
-  const { allCards } = useAllCards();
+  const { data: allCards = [] } = useAllCards();
   const { addCoins } = useMinigame();
   const { addPack, addPotion } = useInventory();
   const { play } = useSfx();

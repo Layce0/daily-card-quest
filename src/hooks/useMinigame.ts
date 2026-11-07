@@ -16,7 +16,7 @@ export const MARKET_CYCLE_DURATION_MS = 5 * 60 * 1000;
 
 export const useMinigame = () => {
   const { user } = useAuth();
-  const { allCards } = useAllCards();
+  const { data: allCards = [] } = useAllCards();
   const { addPack, addPotion } = useInventory();
   const { data: activeDailyBooster } = useActiveDailyBooster();
   const isHalloweenActive = !!activeDailyBooster?.is_daily_replacement;

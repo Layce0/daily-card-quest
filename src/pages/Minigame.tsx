@@ -20,6 +20,7 @@ const Minigame = () => {
       <Seo
         title="L'Arène du Défi & Le Marché — FLIPZ"
         description="Défiez le hasard dans le Défi Plus ou Moins et échangez vos Pièces Défi au Marché Éphémère !"
+        path="/minigame"
       />
 
       <div className="min-h-screen bg-gradient-to-b from-slate-950 via-purple-950/20 to-slate-950 text-foreground pb-24 px-4 pt-4 sm:pt-6">
