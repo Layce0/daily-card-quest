@@ -50,37 +50,37 @@ interface Props {
 export const ChristmasCardSnowOverlay = memo(({ isBack = false }: Props) => {
   return (
     <div
-      className="absolute inset-0 pointer-events-none overflow-hidden rounded-xl"
+      className="absolute inset-0 pointer-events-none overflow-hidden rounded-inherit"
       style={{ zIndex: 30 }}
       aria-hidden="true"
     >
-      {/* 1ER CONTOUR : ROUGE ÉCLATANT (Bord externe de la carte) */}
+      {/* 1ER CONTOUR : ROUGE VIF / SOMBRE NOËL (Bord externe de la carte) */}
       <div
-        className="absolute inset-0 rounded-xl pointer-events-none"
+        className="absolute inset-0 pointer-events-none rounded-[inherit]"
         style={{
-          border: '3.5px solid #ef4444',
+          border: '3px solid #b91c1c',
           boxShadow: isBack
-            ? '0 0 25px rgba(239,68,68,0.9), inset 0 0 15px rgba(239,68,68,0.4)'
-            : '0 0 20px rgba(239,68,68,0.85), inset 0 0 10px rgba(239,68,68,0.35)',
+            ? '0 0 20px rgba(185,28,28,0.7), inset 0 0 8px rgba(153,27,27,0.35)'
+            : '0 0 16px rgba(185,28,28,0.65), inset 0 0 6px rgba(153,27,27,0.3)',
         }}
       />
 
-      {/* 2ÈME CONTOUR : DORÉ LUMINEUX (Juste à l'intérieur du contour rouge) */}
+      {/* 2ÈME CONTOUR : DORÉ / OR CHAUD (Juste à l'intérieur, parfaitement aligné) */}
       <div
         className="absolute pointer-events-none"
         style={{
-          inset: '3.5px',
-          border: '3px solid #fbbf24',
-          borderRadius: '9px',
-          boxShadow: '0 0 12px rgba(251,191,36,0.95), inset 0 0 8px rgba(245,158,11,0.5)',
+          inset: '3px',
+          border: '2.5px solid #d97706',
+          borderRadius: 'calc(var(--card-radius, 1rem) - 3px)',
+          boxShadow: '0 0 8px rgba(217,119,6,0.5), inset 0 0 6px rgba(180,83,9,0.3)',
         }}
       />
 
-      {/* Lueur d'ambiance de fête */}
+      {/* Ambiance festive subtile */}
       <div
-        className="absolute inset-0 rounded-xl"
+        className="absolute inset-0 rounded-[inherit]"
         style={{
-          background: 'radial-gradient(ellipse at 50% 0%, rgba(245,158,11,0.18) 0%, transparent 60%), radial-gradient(ellipse at 50% 100%, rgba(220,38,38,0.12) 0%, transparent 50%)',
+          background: 'radial-gradient(ellipse at 50% 0%, rgba(217,119,6,0.12) 0%, transparent 60%), radial-gradient(ellipse at 50% 100%, rgba(185,28,28,0.08) 0%, transparent 50%)',
           pointerEvents: 'none',
         }}
       />
