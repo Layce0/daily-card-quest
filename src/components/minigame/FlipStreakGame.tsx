@@ -119,7 +119,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
         </figure>
       </div>
       <p className="cg-status" aria-live="polite" aria-atomic="true">
-        {busy && selectedGuess ? <span className="text-muted-foreground">Choix enregistré · {selectedGuess === 'higher' ? 'Plus rare' : 'Moins rare / identique'}</span> : isFlipping ? <span className="text-muted-foreground">Révélation…</span> : lastGuessResult === 'win' ? <span className="cg-win"><Check className="h-5 w-5" />Bien vu ! Étape {streak} réussie</span> : lastGuessResult === 'lose' && nextCard ? <span className="text-destructive">{getRarityLabel(nextCard)} · {rarityValue(nextCard.rarity) === rarityValue(currentCard.rarity) ? 'Rareté identique' : rarityValue(nextCard.rarity) > rarityValue(currentCard.rarity) ? 'Elle était plus rare' : 'Elle était moins rare'}</span> : <>La prochaine carte sera-t-elle plus rare ?</>}
+        {busy && selectedGuess ? <span className="text-muted-foreground">Choix enregistré · {selectedGuess === 'higher' ? 'Plus rare' : 'Moins rare / identique'}</span> : isFlipping ? <span className="text-muted-foreground">Révélation…</span> : lastGuessResult === 'win' ? <span className="cg-win"><Check className="h-5 w-5" />Bien vu ! Étape {streak} réussie</span> : lastGuessResult === 'lose' && nextCard ? <span className="text-destructive">{getRarityLabel(nextCard)} · {rarityValue(nextCard) === rarityValue(currentCard) ? 'Rareté identique' : rarityValue(nextCard) > rarityValue(currentCard) ? 'Elle était plus rare' : 'Elle était moins rare'}</span> : <>La prochaine carte sera-t-elle plus rare ?</>}
       </p>
       {!finished && <div className="cg-dock">
         <div className="cg-picks">
