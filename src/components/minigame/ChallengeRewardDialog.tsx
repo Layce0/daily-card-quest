@@ -13,7 +13,7 @@ export function ChallengeRewardDialog({ result, onClose }: { result: ChallengeSt
   const [opened, setOpened] = useState<StoredPack | null>(null);
   const entries = result?.inventory.filter(entry => !entry.consumed_at) || [];
   // Show only newly delivered entries, not the player's older inventory.
-  const fresh = entries.filter(entry => Date.now() - new Date(entry.created_at).getTime() < 15000);
+  const fresh = entries.filter(entry => result?.deliveredIds?.includes(entry.id));
   const useItem = async (id: string, kind: 'pack' | 'potion') => {
     if (busy) return;
     setBusy(id);

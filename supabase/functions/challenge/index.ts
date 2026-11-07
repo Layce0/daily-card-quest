@@ -45,7 +45,8 @@ Deno.serve(async req => {
     if (body.action==='state') return reply(await state());
     if (!body.requestId) return reply({ error:'Identifiant de demande manquant.' },400);
     const previous = await checked(db.from('challenge_requests').select('response').eq('user_id',user.id).eq('request_id',body.requestId).maybeSingle());
-    if (previous) return reply(previous.response);
+    const hydrate = async (receipt: any) => ({ ...receipt, ...(await state()), run:receipt.run ? safeRun(receipt.run) : (await state()).run, deliveredIds: (receipt.inventory || []).map((entry:any) => entry.id) });
+    if (previous) return reply(await hydrate(previous.response));
     let input: Record<string,unknown> = {}; let reward: ChallengeReward = {}; let coins=0; let revealedCard: Card | undefined; let win: boolean | undefined;
     if (body.action==='start') {
       const current=pick(base); input={current:current.id,next:pick(base.filter(c=>c.id!==current.id)).id};
@@ -87,13 +88,8 @@ Deno.serve(async req => {
       inventory.push({kind:'pack',payload:{packId:`challenge_${pack.type}`,packType:pack.type,name:pack.name,cardCount:drawn.length,cards:drawn}});
     }
     for(const potion of reward.potions || []) inventory.push({kind:'potion',payload:{type:potion.type,name:potion.name,description:potion.name,config:{multiplier:potion.multiplier,bonus:potion.bonus,duration_hours:potion.durationHours}}});
-    const committed=await checked(db.rpc('challenge_commit',{_user_id:user.id,_request_id:body.requestId,_action:body.action,_input:input,_delivery:{coins,cards,inventory,dailyRecharges:reward.dailyRecharges,streakShields:reward.streakShields}}));
-    const response={...committed, run:safeRun(committed.run), revealedCard, win, ...(await state())};
-    // Preserve the terminal run in the response; the state only returns resumable runs.
-    if(committed.run) response.run=safeRun(committed.run);
-    // Persist the complete public response for reliable retries (never the hidden next card).
-    await checked(db.from('challenge_requests').update({response}).eq('user_id',user.id).eq('request_id',body.requestId));
-    return reply(response);
+    const committed=await checked(db.rpc('challenge_commit_v2',{_user_id:user.id,_request_id:body.requestId,_action:body.action,_input:input,_delivery:{coins,cards,inventory,dailyRecharges:reward.dailyRecharges,streakShields:reward.streakShields},_public:{revealedCard,win}}));
+    return reply(await hydrate(committed));
   } catch(error) {
     console.error('challenge:',error);
     const message=error instanceof Error ? error.message : typeof error==='object' && error && 'message' in error ? String(error.message) : '';
