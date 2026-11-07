@@ -76,3 +76,25 @@
 .challenge-wallet { display: flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; border-radius: 999px; border: 1px solid hsl(var(--primary) / .35); background: hsl(var(--card) / .6); font-weight: 800; color: hsl(var(--primary)); font-variant-numeric: tabular-nums; }
 .challenge-market-item { box-shadow: 0 0 18px -8px hsl(var(--challenge-rarity) / .7); }
 .challenge-market-item.is-poor { opacity: .7; }
+
+/* Table v3 */
+.challenge-card-slot { display: flex; justify-content: center; align-items: center; padding: 8px 0 70px; }
+.challenge-card-slot .flip-card, .challenge-card-slot .flip-card * { --tw-ring-color: transparent; }
+.challenge-card-slot .flip-card { box-shadow: none; }
+.challenge-prev { width: 72px; bottom: 6px; left: 0; overflow: visible; border-width: 2px; opacity: 1; transform: rotate(-5deg); box-shadow: 0 0 16px hsl(var(--challenge-rarity, var(--primary)) / .45); }
+.challenge-prev img { border-radius: 4px; }
+.challenge-prev-label { position: absolute; bottom: calc(100% + 6px); left: -2px; white-space: nowrap; font-size: 10px; font-weight: 800; color: hsl(var(--foreground)); transform: rotate(5deg); }
+.challenge-gain span { font-size: 10px; color: hsl(var(--foreground) / .75); text-transform: none; letter-spacing: 0; text-align: right; }
+.challenge-gain b { font-size: 20px; }
+.challenge-gain.is-next b { font-size: 16px; color: hsl(var(--foreground) / .7); }
+.challenge-keep { display: flex; align-items: center; justify-content: center; gap: 4px; height: 40px; border-radius: 12px; font-size: 12px; font-weight: 800; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); box-shadow: 0 0 16px hsl(var(--primary) / .45); animation: challenge-pop .35s ease-out; }
+.challenge-keep:disabled { opacity: .5; }
+@keyframes challenge-pop { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.challenge-pick { height: 64px; font-size: 11px; font-weight: 700; }
+.challenge-pick:not(:disabled) { animation: challenge-hint 2.4s ease-in-out infinite; }
+@keyframes challenge-hint { 0%,100% { box-shadow: 0 0 0 hsl(var(--primary) / 0); } 50% { box-shadow: 0 0 14px hsl(var(--primary) / .35); } }
+@media (max-width: 640px) {
+  .challenge-board { grid-template-columns: minmax(0, 1fr) 96px; }
+  .challenge-prev { width: 60px; }
+  .challenge-card-slot { padding-bottom: 92px; }
+}
