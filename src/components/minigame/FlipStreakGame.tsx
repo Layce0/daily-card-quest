@@ -33,13 +33,13 @@ export interface TierReward {
 }
 
 export const TIERS: TierReward[] = [
-  { level: 1, label: 'Échauffement', coins: 0 },
-  { level: 2, label: 'Série x2', coins: 50 },
-  { level: 3, label: 'Série x3', coins: 150 },
+  { level: 1, label: 'Échauffement (1)', coins: 10 },
+  { level: 2, label: 'Série x2', coins: 30 },
+  { level: 3, label: 'Série x3', coins: 75 },
   {
     level: 4,
     label: 'Série x4',
-    coins: 250,
+    coins: 175,
     potion: {
       type: 'boost_luck',
       multiplier: 1.35,
@@ -50,7 +50,7 @@ export const TIERS: TierReward[] = [
   {
     level: 5,
     label: 'Série x5',
-    coins: 500,
+    coins: 400,
     pack: {
       type: 'pack_lucky',
       name: 'Booster Chanceux',
@@ -60,7 +60,7 @@ export const TIERS: TierReward[] = [
   {
     level: 6,
     label: 'Série x6',
-    coins: 1000,
+    coins: 900,
     cardRarity: 'epic',
   },
   {
@@ -256,7 +256,7 @@ export const FlipStreakGame = () => {
 
   // Cash out current loot
   const handleCashOut = useCallback(async () => {
-    if (streak < 2 || gameOver || gameWon || cashedOut) return;
+    if (streak < 1 || gameOver || gameWon || cashedOut) return;
 
     const currentTier = TIERS.find(t => t.level === streak) || TIERS[streak - 1];
     setCashedOut(true);
@@ -506,7 +506,7 @@ export const FlipStreakGame = () => {
             </div>
 
             {/* Cash Out Button */}
-            {streak >= 2 && (
+            {streak >= 1 && (
               <div className="pt-2">
                 <Button
                   variant="outline"
