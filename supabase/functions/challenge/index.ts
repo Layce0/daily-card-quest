@@ -29,7 +29,12 @@ Deno.serve(async req => {
     const checked = async (query: PromiseLike<{ data: any; error: any }>) => { const { data, error } = await query; if (error) throw error; return data; };
     const now = Date.now(); const cycleId = getCycleId(now);
     const events = await checked(db.from('events').select('name').eq('is_active',true).eq('is_draft',false).lte('start_at',new Date(now).toISOString()).gt('end_at',new Date(now).toISOString()));
-    const halloween = events.some((e: {name:string}) => /halloween/i.test(e.name));
+    const boosters = await checked(db.from('boosters').select('id,name,rarity_colors,is_active'));
+    const config = await checked(db.from('app_config').select('value').eq('key','event_daily_booster').maybeSingle());
+    let replacement: { boosterId?: string; isDailyReplacement?: boolean } = {};
+    try { replacement = JSON.parse(config?.value || '{}'); } catch { /* ignore invalid metadata */ }
+    const eventBooster = replacement.isDailyReplacement === false ? null : boosters.find((b:any) => b.is_active && ((replacement.isDailyReplacement && b.id===replacement.boosterId) || b.rarity_colors?.__event_replacement==='true'));
+    const halloween = !!eventBooster || events.some((e: {name:string}) => /halloween/i.test(e.name));
     const all: Card[] = await checked(db.from('cards').select('*').lte('release_date',new Date(now).toISOString().slice(0,10)));
     const base = all.filter(c => !c.booster_id);
     const counts = Object.fromEntries(CHALLENGE_RARITIES.map(r => [r,base.filter(c => c.rarity===r).length])) as Record<typeof CHALLENGE_RARITIES[number],number>;
@@ -71,14 +76,15 @@ Deno.serve(async req => {
       input={itemId:item.id,cycleId,price:item.price}; reward=item.reward;
     } else { if(!body.inventoryId) return reply({error:'Objet manquant.'},400); input={inventoryId:body.inventoryId}; }
     const cards: Card[]=[]; const inventory: {kind:string;payload:unknown}[]=[];
-    const poolFor=(rarity:string) => rarity==='event' ? all.filter(c=>!!c.booster_id && halloween) : base.filter(c=>c.rarity===rarity);
+    const eventPool = all.filter(c => !!c.booster_id && halloween && (eventBooster ? c.booster_id===eventBooster.id : boosters.some((b:any)=>b.id===c.booster_id && b.is_active && /halloween/i.test(b.name))));
+    const poolFor=(rarity:string) => rarity==='event' ? eventPool : base.filter(c=>c.rarity===rarity);
     for(const r of reward.cards || []) for(let i=0;i<r.count;i++) cards.push(pick(poolFor(r.rarity)));
     let selected=0;
     for(const r of reward.jokers || []) for(let i=0;i<r.count;i++) { const card=poolFor(r.rarity).find(c=>c.id===body.selectedCardIds[selected++]); if(!card) return reply({error:'Choisissez toutes les cartes du joker avant l’achat.'},400); cards.push(card); }
     if(selected!==body.selectedCardIds.length) return reply({error:'Sélection de cartes invalide.'},400);
     const boosts=await readChallengeBoosts(db,user.id);
     for(const pack of reward.packs || []) {
-      const pool=pack.type==='halloween' ? all.filter(c=>!!c.booster_id && halloween) : base;
+      const pool=pack.type==='halloween' ? eventPool : base;
       if(!pool.length) throw new Error('Booster indisponible.');
       const rows=await checked(db.from('pack_probability_tables').select('*').eq('pack_type',`paid_${pack.type==='halloween' ? pack.ultra?'ultra':pack.lucky?'lucky':'standard' : pack.type}`));
       const table=Object.fromEntries(rows.map((r:any)=>[Number(r.luck_multiplier),{common:Number(r.common_rate),rare:Number(r.rare_rate),epic:Number(r.epic_rate),legendary:Number(r.legendary_rate)}]));

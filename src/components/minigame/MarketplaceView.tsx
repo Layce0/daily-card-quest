@@ -51,11 +51,12 @@ export const MarketplaceView = memo(() => {
         {marketItems.map(item => {
           const sold = purchasedSlots.includes(item.id);
           const affordable = coins >= item.price;
+          const ItemIcon = item.type === 'potion' ? Zap : item.type === 'pack' ? Package : item.type === 'winstreak_shield' ? Shield : item.type === 'joker_pick' ? Crown : item.type === 'daily_reset' ? RefreshCw : Sparkles;
           return (
             <article key={item.id} className={cn('challenge-market-item group', sold && 'is-sold')} data-rarity={item.rarity}>
               <div className="flex items-center justify-between gap-1 mb-3"><span className="challenge-rarity" data-rarity={item.rarity}>{RARITY_LABELS[item.rarity]}</span><span className="text-[10px] text-muted-foreground">{TYPE_LABELS[item.type]}</span></div>
               <div className="relative aspect-square bg-challenge-ink rounded-md overflow-hidden flex items-center justify-center">
-                {item.imageUrl ? <img src={item.imageUrl} alt={item.title} className="w-full h-full object-contain transition-transform duration-300 motion-safe:group-hover:scale-105" loading="lazy" /> : <div className="flex flex-col items-center gap-3 text-center p-3"><ShoppingBag className="h-8 w-8 text-muted-foreground/50" /><span className="text-xs text-muted-foreground line-clamp-3">{item.title}</span></div>}
+                {item.imageUrl ? <img src={item.imageUrl} alt={item.title} className="w-full h-full object-contain transition-transform duration-300 motion-safe:group-hover:scale-105" loading="lazy" /> : <div className="flex flex-col items-center gap-3 text-center p-3"><ItemIcon className="h-8 w-8 text-muted-foreground/50" /><span className="text-xs text-muted-foreground line-clamp-3">{item.title}</span></div>}
                 {sold && <div className="absolute inset-0 bg-background/85 flex items-center justify-center gap-1 text-sm"><Check className="h-4 w-4" />Épuisé</div>}
               </div>
               <h2 className="text-sm font-bold leading-snug mt-3 min-h-10 line-clamp-2" title={item.title}>{item.title}</h2>
