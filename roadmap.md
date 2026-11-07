@@ -14,6 +14,7 @@
 - Jokers : on choisit la carte avant de payer
 
 ## Phase 1 — Défi finalisé et vérifié
+- [ ] Activer la fin de partie à la dixième manche côté serveur, vérifier la cohérence des règles et conserver les protections existantes.
 - [x] Règles et catalogue partagés client/serveur (paliers, rareté, cycle de 5 min, 100 objets avec récompenses structurées)
 - [x] Catalogue : chaque objet livre exactement ce que dit sa description (bundles, doubles jokers, recharges, boucliers)
 - [x] Base : portefeuille Pièces Défi, parties, achats par cycle (RLS + fonctions atomiques)
