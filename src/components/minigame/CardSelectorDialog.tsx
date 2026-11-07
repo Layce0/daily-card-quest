@@ -26,7 +26,7 @@ export const CardSelectorDialog = memo(({
   title,
   onCardSelected,
 }: CardSelectorDialogProps) => {
-  const { allCards } = useAllCards();
+  const { data: allCards = [] } = useAllCards();
   const { user } = useAuth();
   const { play } = useSfx();
   const [search, setSearch] = useState('');

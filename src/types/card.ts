@@ -10,6 +10,7 @@ export interface GameCard {
   custom_rarity_color?: string | null;
   custom_rarity_icon?: string | null;
   card_back_url?: string | null;
+  booster_id?: string | null;
   release_date: string;
   created_at: string;
   title_en?: string | null;

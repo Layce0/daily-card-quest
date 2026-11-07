@@ -450,6 +450,24 @@ export type Database = {
           },
         ]
       }
+      market_item_images: {
+        Row: {
+          image_url: string
+          item_id: string
+          updated_at: string
+        }
+        Insert: {
+          image_url: string
+          item_id: string
+          updated_at?: string
+        }
+        Update: {
+          image_url?: string
+          item_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       native_oauth_handoffs: {
         Row: {
           access_token: string

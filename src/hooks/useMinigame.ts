@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAllCards, saveCardObtainedAt } from '@/hooks/useCards';
 import { useInventory } from '@/hooks/useInventory';
 import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
 import { supabase } from '@/integrations/supabase/client';
-import { GameCard } from '@/types/card';
 import { toast } from 'sonner';
 import { ShopCatalogItem, getCycleMarketItems } from '@/lib/minigameShopCatalog';
 
@@ -14,61 +15,82 @@ const PURCHASES_KEY = (userId?: string, cycleId?: number) => `flipz_minigame_pur
 // 5 minutes in milliseconds
 export const MARKET_CYCLE_DURATION_MS = 5 * 60 * 1000;
 
+// ============================================================
+// Store partagé (module-level) : toutes les instances de
+// useMinigame() voient le même solde et les mêmes achats.
+// ============================================================
+const listeners = new Set<() => void>();
+const emitChange = () => listeners.forEach(l => l());
+const subscribe = (cb: () => void) => {
+  listeners.add(cb);
+  return () => { listeners.delete(cb); };
+};
+
+const coinsCache = new Map<string, number>();
+const purchasesCache = new Map<string, string[]>();
+
+const readCoins = (key: string): number => {
+  if (!coinsCache.has(key)) {
+    try {
+      coinsCache.set(key, parseInt(localStorage.getItem(key) || '0', 10) || 0);
+    } catch {
+      coinsCache.set(key, 0);
+    }
+  }
+  return coinsCache.get(key)!;
+};
+
+const writeCoins = (key: string, value: number) => {
+  coinsCache.set(key, value);
+  try {
+    localStorage.setItem(key, value.toString());
+  } catch (e) {
+    console.warn('Failed to save minigame coins', e);
+  }
+  emitChange();
+};
+
+const readPurchases = (key: string): string[] => {
+  if (!purchasesCache.has(key)) {
+    try {
+      purchasesCache.set(key, JSON.parse(localStorage.getItem(key) || '[]'));
+    } catch {
+      purchasesCache.set(key, []);
+    }
+  }
+  return purchasesCache.get(key)!;
+};
+
+const writePurchases = (key: string, value: string[]) => {
+  purchasesCache.set(key, value);
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {
+    console.warn('Failed to save market purchases', e);
+  }
+  emitChange();
+};
+
 export const useMinigame = () => {
   const { user } = useAuth();
-  const { allCards } = useAllCards();
+  const { data: allCards = [] } = useAllCards();
   const { addPack, addPotion } = useInventory();
   const { data: activeDailyBooster } = useActiveDailyBooster();
   const isHalloweenActive = !!activeDailyBooster?.is_daily_replacement;
 
-  // 1. Coins management
+  // 1. Coins management (shared store)
   const coinsKey = useMemo(() => COINS_KEY(user?.id), [user?.id]);
-  const [coins, setCoins] = useState<number>(() => {
-    try {
-      const saved = localStorage.getItem(COINS_KEY(user?.id));
-      return saved ? parseInt(saved, 10) || 0 : 0;
-    } catch {
-      return 0;
-    }
-  });
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(coinsKey);
-      setCoins(saved ? parseInt(saved, 10) || 0 : 0);
-    } catch {
-      setCoins(0);
-    }
-  }, [coinsKey]);
+  const coins = useSyncExternalStore(subscribe, () => readCoins(coinsKey));
 
   const addCoins = useCallback((amount: number) => {
-    setCoins(prev => {
-      const next = Math.max(0, prev + amount);
-      try {
-        localStorage.setItem(coinsKey, next.toString());
-      } catch (e) {
-        console.warn('Failed to save minigame coins', e);
-      }
-      return next;
-    });
+    writeCoins(coinsKey, Math.max(0, readCoins(coinsKey) + amount));
   }, [coinsKey]);
 
   const spendCoins = useCallback((amount: number): boolean => {
-    let success = false;
-    setCoins(prev => {
-      if (prev >= amount) {
-        success = true;
-        const next = prev - amount;
-        try {
-          localStorage.setItem(coinsKey, next.toString());
-        } catch (e) {
-          console.warn('Failed to save minigame coins', e);
-        }
-        return next;
-      }
-      return prev;
-    });
-    return success;
+    const current = readCoins(coinsKey);
+    if (current < amount) return false;
+    writeCoins(coinsKey, current - amount);
+    return true;
   }, [coinsKey]);
 
   // 2. 5-Minute Market Cycle
@@ -91,43 +113,43 @@ export const useMinigame = () => {
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   }, [msRemainingInCycle]);
 
-  // Track purchased item IDs in the current cycle
+  // Track purchased item IDs in the current cycle (shared store)
   const purchasesKey = useMemo(() => PURCHASES_KEY(user?.id, cycleId), [user?.id, cycleId]);
-  const [purchasedSlots, setPurchasedSlots] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem(purchasesKey);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const purchasedSlots = useSyncExternalStore(subscribe, () => readPurchases(purchasesKey));
 
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(purchasesKey);
-      setPurchasedSlots(saved ? JSON.parse(saved) : []);
-    } catch {
-      setPurchasedSlots([]);
-    }
-  }, [purchasesKey]);
+  // Custom images defined by admins for catalog items (else black square)
+  const { data: itemImages = {} } = useQuery({
+    queryKey: ['market-item-images'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('market_item_images')
+        .select('item_id, image_url');
+      if (error) throw error;
+      return Object.fromEntries((data || []).map(r => [r.item_id, r.image_url])) as Record<string, string>;
+    },
+    staleTime: 60_000,
+  });
 
   // Generate 12 items for current 5-min cycle from the 100-item catalog
   const marketItems = useMemo<ShopCatalogItem[]>(() => {
-    return getCycleMarketItems(cycleId, isHalloweenActive);
-  }, [cycleId, isHalloweenActive]);
+    return getCycleMarketItems(cycleId, isHalloweenActive).map(item =>
+      itemImages[item.id] ? { ...item, imageUrl: itemImages[item.id] } : item
+    );
+  }, [cycleId, isHalloweenActive, itemImages]);
 
   // Buy item logic
   const buyMarketItem = useCallback(async (
     item: ShopCatalogItem,
     onJokerOpen?: (rarity: 'rare' | 'epic' | 'legendary' | 'event', title: string) => void
   ): Promise<boolean> => {
-    if (purchasedSlots.includes(item.id)) {
+    if (readPurchases(purchasesKey).includes(item.id)) {
       toast.error('Cet article est déjà épuisé pour cet arrivage.');
       return false;
     }
 
-    if (coins < item.price) {
-      toast.error(`Pièces insuffisantes ! Il vous manque ${(item.price - coins).toLocaleString()} Pièces Défi.`);
+    const currentCoins = readCoins(coinsKey);
+    if (currentCoins < item.price) {
+      toast.error(`Pièces insuffisantes ! Il vous manque ${(item.price - currentCoins).toLocaleString()} Pièces Défi.`);
       return false;
     }
 
@@ -135,13 +157,7 @@ export const useMinigame = () => {
     if (!deducted) return false;
 
     // Record as purchased in current cycle
-    const nextPurchases = [...purchasedSlots, item.id];
-    setPurchasedSlots(nextPurchases);
-    try {
-      localStorage.setItem(purchasesKey, JSON.stringify(nextPurchases));
-    } catch (e) {
-      console.warn('Failed to save market purchases', e);
-    }
+    writePurchases(purchasesKey, [...readPurchases(purchasesKey), item.id]);
 
     // 1. Pack
     if (item.type === 'pack' && item.packConfig) {
@@ -237,7 +253,7 @@ export const useMinigame = () => {
     }
 
     return true;
-  }, [coins, purchasedSlots, spendCoins, purchasesKey, addPack, addPotion, allCards, user?.id]);
+  }, [spendCoins, purchasesKey, coinsKey, addPack, addPotion, allCards, user?.id]);
 
   return {
     coins,

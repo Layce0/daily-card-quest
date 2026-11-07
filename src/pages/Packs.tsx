@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Navigation } from '@/components/Navigation';
@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { MysteryCard } from '@/components/MysteryCard';
 import { PackOpeningAnimation } from '@/components/PackOpeningAnimation';
 import { PackSummary } from '@/components/shop/PackSummary';
-import { Play, Loader2, X, ChevronLeft, FastForward } from 'lucide-react';
+import { Play, Loader2, X, ChevronLeft, FastForward, Package, Flame } from 'lucide-react';
+import { MinigameSection } from '@/components/minigame/MinigameSection';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUserCards } from '@/hooks/useCards';
 import { useAdMob } from '@/hooks/useAdMob';
@@ -24,6 +25,8 @@ const Packs = () => {
   const isHalloweenActive = !!activeDailyBooster?.is_daily_replacement;
   const { user, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view = searchParams.get('tab') === 'jeu' ? 'minigame' : 'packs';
   const { t } = useTranslation();
   const { showRewardedAd, showFakeAd, fakeAdCountdown, dismissFakeAd, isAdReady } = useAdMob();
   const [isWatchingAd, setIsWatchingAd] = useState(false);
@@ -264,7 +267,47 @@ const Packs = () => {
         onComplete={handlePackAnimationComplete}
       />
 
-      {!isRevealing ? (
+      {/* Switch discret : Packs / Mini-Jeu */}
+      {!isRevealing && (
+        <div className="flex justify-center pt-4 px-4 relative z-10">
+          <div className="p-1 rounded-full bg-card/80 border border-border flex items-center gap-1">
+            <button
+              onClick={() => {
+                play('navClick');
+                setSearchParams({});
+              }}
+              className={cn(
+                "flex items-center gap-1.5 py-1.5 px-4 rounded-full text-xs font-bold transition-all",
+                view === 'packs'
+                  ? "bg-primary text-primary-foreground shadow"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Package className="w-3.5 h-3.5" /> Packs
+            </button>
+            <button
+              onClick={() => {
+                play('navClick');
+                setSearchParams({ tab: 'jeu' });
+              }}
+              className={cn(
+                "flex items-center gap-1.5 py-1.5 px-4 rounded-full text-xs font-bold transition-all",
+                view === 'minigame'
+                  ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Flame className="w-3.5 h-3.5" /> Mini-Jeu
+            </button>
+          </div>
+        </div>
+      )}
+
+      {view === 'minigame' && !isRevealing ? (
+        <div className="flex-1 px-4 pt-6 pb-24">
+          <MinigameSection />
+        </div>
+      ) : !isRevealing ? (
         <div className="flex-1 flex flex-col items-center justify-center relative px-4 pt-12">
           {/* Page title */}
           <div className="text-center mb-6 z-10">
