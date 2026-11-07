@@ -19,12 +19,14 @@ import { cn } from '@/lib/utils';
 import packBoosterImg from '@/assets/pack-booster.png';
 import { useSfx } from '@/hooks/useSfx';
 import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
+import { useActiveBoosts } from '@/hooks/useActiveBoosts';
 import '@/components/minigame/challenge.css';
 
 const Packs = () => {
   const { data: activeDailyBooster } = useActiveDailyBooster();
   const isHalloweenActive = !!activeDailyBooster?.is_daily_replacement;
   const { user, isLoading: authLoading } = useAuth();
+  const { data: activeBoosts = [] } = useActiveBoosts(user?.id);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const view = searchParams.get('tab') === 'jeu' ? 'minigame' : 'packs';
@@ -269,7 +271,8 @@ const Packs = () => {
       />
 
       {!isRevealing && (
-        <div className="flex justify-center pt-4 px-4 relative z-10">
+        <div className={cn('flex justify-center pt-4 px-4 relative z-10', view === 'minigame' && 'cg-page-header')}>
+          {view === 'minigame' && <div className="cg-boost-clearance" aria-hidden="true">{activeBoosts.filter(boost => new Date(boost.boost_expires_at).getTime() > Date.now()).map(boost => <div key={boost.id} />)}</div>}
           <div className="challenge-segment" role="group" aria-label="Packs ou mini-jeu">
             <Button variant="ghost" aria-pressed={view === 'packs'} onClick={() => { play('navClick'); setSearchParams({}); }} className={cn('challenge-segment-button', view === 'packs' && 'is-active')}><Package />Packs</Button>
             <Button variant="ghost" aria-pressed={view === 'minigame'} onClick={() => { play('navClick'); setSearchParams({ tab: 'jeu' }); }} className={cn('challenge-segment-button', view === 'minigame' && 'is-active')}><Flame />Mini-Jeu</Button>

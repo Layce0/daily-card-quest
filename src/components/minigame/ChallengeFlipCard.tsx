@@ -5,6 +5,14 @@ import { useSfx } from '@/hooks/useSfx';
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
+/** Preserve the original image; only its decorative duplicate is cropped. */
+export function ChallengeArtwork({ src, alt }: { src: string; alt: string }) {
+  return <div className="cg-artwork">
+    <img className="cg-artwork-fill" src={src} alt="" aria-hidden="true" draggable={false} />
+    <img className="cg-artwork-original" src={src} alt={alt} draggable={false} />
+  </div>;
+}
+
 /** Two compositor-backed faces; decode the artwork before beginning the reveal. */
 export function ChallengeFlipCard({ card, revealed, className, onComplete }: { card: GameCard; revealed: boolean; className?: string; onComplete?: () => void }) {
   const { play } = useSfx();
@@ -34,10 +42,10 @@ export function ChallengeFlipCard({ card, revealed, className, onComplete }: { c
     <div className={cn('cflip', className)} data-rarity={rarity} aria-label={showFace ? `${card.title}, ${rarityLabel(card)}` : 'Carte mystère'}>
       <div className={cn('cflip-inner', showFace && 'is-flipped')} onTransitionEnd={event => { if (event.target === event.currentTarget && event.propertyName === 'transform' && showFace) complete.current?.(); }}>
         <div className="cflip-face cflip-back">
-          <img src={card.card_back_url || cardBackImage} alt="" draggable={false} />
+          <ChallengeArtwork src={card.card_back_url || cardBackImage} alt="" />
         </div>
         <div className="cflip-face cflip-front">
-          <img src={card.image_url} alt={card.title} draggable={false} />
+          <ChallengeArtwork src={card.image_url} alt={card.title} />
         </div>
       </div>
     </div>
