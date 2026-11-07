@@ -64,6 +64,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
     actionLock.current = true; setBusy(true);
     try {
       const result = await game.action({ action: 'guess', runId: run.id, streak: run.streak, guess });
+      if (result.stale) { actionLock.current = false; await resync(); return; }
       if (!result.revealedCard) throw new Error('Révélation indisponible.');
       pending.current = result; setNextCard(result.revealedCard); setIsFlipping(true); setIsRevealed(true);
     } catch (e) { actionLock.current = false; if (isStale(e)) { pending.current = null; await resync(); } else toast.error(e instanceof Error ? e.message : 'Pari indisponible.'); }
@@ -89,6 +90,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
     actionLock.current = true; setBusy(true);
     try {
       const result = await game.action({ action: 'cashout', runId: run.id, streak });
+      if (result.stale) { actionLock.current = false; await resync(); return; }
       setRun(result.run); setClaimedReward(tierForStreak(streak)); setPrize(result); play('collectSuccess');
     } catch (e) { if (isStale(e)) { actionLock.current = false; await resync(); } else toast.error(e instanceof Error ? e.message : 'Encaissement indisponible.'); }
     finally { actionLock.current = false; setBusy(false); }
