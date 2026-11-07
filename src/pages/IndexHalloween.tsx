@@ -7,6 +7,7 @@ import { Navigation } from '@/components/Navigation';
 import { PackRevealFlow } from '@/components/shop/PackRevealFlow';
 import { WinstreakBadge } from '@/components/WinstreakBadge';
 import { CommunityEventBadge } from '@/components/CommunityEventBadge';
+import { MinigameBadge } from '@/components/minigame/MinigameBadge';
 import { Clock, Loader2, Sparkles, Flame, Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -218,6 +219,7 @@ export const IndexHalloween = () => {
         <div className="absolute top-20 right-4 z-20 flex flex-col items-end gap-2">
           {streakData && <WinstreakBadge streak={streakData.current_streak} />}
           <CommunityEventBadge isHalloween={true} />
+          <MinigameBadge />
         </div>
         <div className="translate-y-[10px]" data-tour="logo">
           <img 

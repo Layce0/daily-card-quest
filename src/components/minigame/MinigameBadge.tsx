@@ -1,0 +1,42 @@
+import { memo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Flame, Coins } from 'lucide-react';
+import { useSfx } from '@/hooks/useSfx';
+import { useMinigame } from '@/hooks/useMinigame';
+
+export const MinigameBadge = memo(() => {
+  const navigate = useNavigate();
+  const { play } = useSfx();
+  const { coins } = useMinigame();
+
+  return (
+    <button
+      onClick={() => {
+        play('navClick');
+        navigate('/minigame');
+      }}
+      className="group relative flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-purple-950/90 via-slate-900/90 to-amber-950/90 border border-purple-500/50 shadow-[0_0_15px_rgba(168,85,247,0.3)] hover:scale-105 active:scale-95 transition-all duration-300"
+      title="Accéder au Défi Plus ou Moins & au Marché"
+    >
+      <div className="relative">
+        <Flame className="w-4 h-4 text-orange-400 fill-orange-400 animate-pulse" />
+      </div>
+      <div className="flex flex-col items-start leading-none">
+        <span className="text-[11px] font-bold bg-gradient-to-r from-amber-300 via-orange-300 to-yellow-200 bg-clip-text text-transparent">
+          Le Défi
+        </span>
+        {coins > 0 && (
+          <span className="text-[9px] text-amber-400 font-mono flex items-center gap-0.5">
+            <Coins className="w-2.5 h-2.5" /> {coins}
+          </span>
+        )}
+      </div>
+      <span className="relative flex h-2 w-2">
+        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+        <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+      </span>
+    </button>
+  );
+});
+
+MinigameBadge.displayName = 'MinigameBadge';
