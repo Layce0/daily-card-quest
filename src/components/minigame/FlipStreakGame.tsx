@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAllCards, saveCardObtainedAt } from '@/hooks/useCards';
 import { useMinigame } from '@/hooks/useMinigame';
 import { useInventory } from '@/hooks/useInventory';
@@ -33,13 +34,13 @@ export interface TierReward {
 }
 
 export const TIERS: TierReward[] = [
-  { level: 1, label: 'Échauffement (1)', coins: 10 },
-  { level: 2, label: 'Série x2', coins: 30 },
-  { level: 3, label: 'Série x3', coins: 75 },
+  { level: 1, label: 'Échauffement (1)', coins: 15 },
+  { level: 2, label: 'Série x2', coins: 40 },
+  { level: 3, label: 'Série x3', coins: 100 },
   {
     level: 4,
     label: 'Série x4',
-    coins: 175,
+    coins: 250,
     potion: {
       type: 'boost_luck',
       multiplier: 1.35,
@@ -50,7 +51,7 @@ export const TIERS: TierReward[] = [
   {
     level: 5,
     label: 'Série x5',
-    coins: 400,
+    coins: 600,
     pack: {
       type: 'pack_lucky',
       name: 'Booster Chanceux',
@@ -60,13 +61,13 @@ export const TIERS: TierReward[] = [
   {
     level: 6,
     label: 'Série x6',
-    coins: 900,
+    coins: 1400,
     cardRarity: 'epic',
   },
   {
     level: 7,
     label: '👑 JACKPOT ULTIME',
-    coins: 2500,
+    coins: 3500,
     pack: {
       type: 'pack_ultra',
       name: 'Pack Ultra',
@@ -105,6 +106,7 @@ export const FlipStreakGame = () => {
   const { addPack, addPotion } = useInventory();
   const { play } = useSfx();
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const [currentCard, setCurrentCard] = useState<GameCard | null>(null);
   const [nextCard, setNextCard] = useState<GameCard | null>(null);
@@ -420,19 +422,30 @@ export const FlipStreakGame = () => {
 
         {/* State Banners */}
         {gameOver && (
-          <div className="mt-6 p-4 rounded-2xl bg-destructive/20 border border-destructive/40 text-center animate-in fade-in">
+          <div className="mt-6 p-5 rounded-2xl bg-destructive/15 border border-destructive/30 text-center animate-in fade-in">
             <p className="text-sm font-bold text-red-400">
               Aïe ! Série rompue !
             </p>
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
               La carte était {getRarityLabel(nextCard)} ({getRarityValue(nextCard)}/5). Le butin non encaissé a été perdu.
             </p>
-            <Button
-              onClick={initGame}
-              className="mt-3 bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 text-white font-bold rounded-xl"
-            >
-              <RotateCcw className="w-4 h-4 mr-1.5" /> Rejouer (Illimité)
-            </Button>
+
+            <div className="flex flex-col items-center gap-2.5 mt-4">
+              <Button
+                onClick={initGame}
+                className="w-full max-w-xs h-11 bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold rounded-xl shadow-[0_0_20px_rgba(147,51,234,0.3)] transition-all active:scale-95 flex items-center justify-center gap-2"
+              >
+                <RotateCcw className="w-4 h-4" /> Rejouer (Accès Illimité)
+              </Button>
+
+              <button
+                type="button"
+                onClick={() => navigate('/')}
+                className="text-xs text-muted-foreground/75 hover:text-white transition-colors py-1 px-3"
+              >
+                Quitter le défi
+              </button>
+            </div>
           </div>
         )}
 
