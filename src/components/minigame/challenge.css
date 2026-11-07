@@ -1,4 +1,7 @@
 .challenge-shell { letter-spacing: 0; }
+.cg-page-header { flex-direction: column; align-items: center; }
+.cg-boost-clearance { width: 100%; }
+.cg-boost-clearance > div { height: 58px; }
 .challenge-segment { display: flex; gap: 4px; padding: 4px; border: 1px solid hsl(var(--border)); background: hsl(var(--card) / .7); border-radius: 999px; }
 .challenge-segment-button { border-radius: 999px; height: 36px; font-size: 12px; padding-inline: 20px; color: hsl(var(--muted-foreground)); }
 .challenge-segment-button.is-active { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
