@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useEvents, GameEvent, getDefaultHalloweenEvent, getDefaultChristmasEvent } from '@/hooks/useEvents';
+import { useEvents, GameEvent, getDefaultHalloweenEvent } from '@/hooks/useEvents';
 import { useBoosters, Booster } from '@/hooks/useBoosters';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Sparkles, Calendar, Plus, Trash2, Pencil, Package, CheckCircle2, Clock, Flame, AlertCircle, Gift } from 'lucide-react';
+import { Sparkles, Calendar, Plus, Trash2, Pencil, Package, CheckCircle2, Clock, Flame, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { CommunityEventManager } from './CommunityEventManager';
 
@@ -25,7 +25,7 @@ export const EventsManager = () => {
     id?: string;
     name: string;
     description: string;
-    type: 'halloween' | 'christmas' | 'booster_drop' | 'bonus_rates' | 'special';
+    type: 'halloween' | 'booster_drop' | 'bonus_rates' | 'special';
     is_active: boolean;
     booster_id: string;
     daily_cycle_hours: number;
@@ -42,25 +42,10 @@ export const EventsManager = () => {
     end_at: '',
   });
 
-  // Trouver les événements thématiques (avec fallback par défaut garanti)
-  const defaultChristmas = getDefaultChristmasEvent(boosters);
+  // Trouver l'événement Halloween (avec fallback par défaut garanti)
   const defaultHalloween = getDefaultHalloweenEvent(boosters);
-  const christmasEvent = events.find(e => e.type === 'christmas' || e.id === 'event-christmas-main') || defaultChristmas;
   const halloweenEvent = events.find(e => e.type === 'halloween' || e.id === 'event-halloween-main') || defaultHalloween;
-  const otherEvents = events.filter(e => e.id !== halloweenEvent?.id && e.id !== christmasEvent?.id && e.type !== 'halloween' && e.type !== 'christmas');
-
-  // State local pour la configuration rapide de Noël
-  const [xmasBoosterId, setXmasBoosterId] = useState<string>(
-    christmasEvent?.booster_id || 
-    boosters.find(b => 
-      b.name.toLowerCase().includes('noël') || 
-      b.name.toLowerCase().includes('noel') || 
-      b.name.toLowerCase().includes('christmas')
-    )?.id || 
-    boosters[0]?.id || 
-    ''
-  );
-  const [xmasCycleHours, setXmasCycleHours] = useState<number>(christmasEvent?.daily_cycle_hours || 12);
+  const otherEvents = events.filter(e => e.id !== halloweenEvent?.id && e.type !== 'halloween');
 
   // State local pour la configuration rapide de Halloween
   const [hwBoosterId, setHwBoosterId] = useState<string>(
@@ -122,7 +107,7 @@ export const EventsManager = () => {
       daily_cycle_hours: Math.max(1, Number(formData.daily_cycle_hours) || 12),
       start_at: formData.start_at || null,
       end_at: formData.end_at || null,
-      theme: formData.type === 'halloween' ? 'halloween' : formData.type === 'christmas' ? 'christmas' : undefined,
+      theme: formData.type === 'halloween' ? 'halloween' : undefined,
     };
 
     try {
@@ -134,57 +119,10 @@ export const EventsManager = () => {
     }
   };
 
-  // Basculer l'événement Noël
-  const handleToggleChristmas = async (active: boolean) => {
-    if (!christmasEvent) return;
-    try {
-      const targetBoosterId = xmasBoosterId || christmasEvent.booster_id || boosters[0]?.id;
-      if (active && halloweenEvent && halloweenEvent.is_active) {
-        await saveEvent.mutateAsync({ ...halloweenEvent, is_active: false });
-      }
-
-      const updatedXmasEvent: GameEvent = {
-        ...christmasEvent,
-        is_active: active,
-        booster_id: targetBoosterId,
-        daily_cycle_hours: xmasCycleHours,
-        theme: 'christmas',
-      };
-
-      await saveEvent.mutateAsync(updatedXmasEvent);
-      if (active) {
-        toast.success("🎄 Événement de Noël ACTIVÉ ! Chutes de neige, thème féerique et Calendrier de l'Avent en ligne.");
-      } else {
-        toast.info("Événement de Noël désactivé. Retour au tirage quotidien standard.");
-      }
-    } catch (err) {
-      toast.error("Erreur lors de la mise à jour de l'événement de Noël");
-    }
-  };
-
-  // Enregistrer les réglages spécifiques du booster / cycle pour Noël
-  const handleSaveChristmasSettings = async () => {
-    if (!christmasEvent) return;
-    try {
-      const updatedXmasEvent: GameEvent = {
-        ...christmasEvent,
-        booster_id: xmasBoosterId,
-        daily_cycle_hours: xmasCycleHours,
-      };
-      await saveEvent.mutateAsync(updatedXmasEvent);
-      toast.success("Configuration de Noël enregistrée !");
-    } catch (err) {
-      toast.error("Erreur d'enregistrement");
-    }
-  };
-
   // Basculer l'événement Halloween
   const handleToggleHalloween = async (active: boolean) => {
     if (!halloweenEvent) return;
     try {
-      if (active && christmasEvent && christmasEvent.is_active) {
-        await saveEvent.mutateAsync({ ...christmasEvent, is_active: false });
-      }
 
       // Déterminer le booster ID à utiliser
       const targetBoosterId = hwBoosterId || halloweenEvent.booster_id || boosters[0]?.id;
@@ -244,7 +182,6 @@ export const EventsManager = () => {
   };
 
   const selectedBoosterInfo = boosters.find(b => b.id === (hwBoosterId || halloweenEvent?.booster_id));
-  const selectedXmasBoosterInfo = boosters.find(b => b.id === (xmasBoosterId || christmasEvent?.booster_id));
 
   return (
     <div className="space-y-6">
@@ -274,168 +211,6 @@ export const EventsManager = () => {
           Créer un événement
         </Button>
       </div>
-
-      {/* Hero Card : Événement Noël (FLIPZMAS) */}
-      {christmasEvent && (
-        <div className={`relative overflow-hidden rounded-2xl border-2 transition-all duration-300 p-6 ${
-          christmasEvent.is_active 
-            ? 'border-red-500/70 bg-gradient-to-br from-red-950/40 via-card to-emerald-950/30 shadow-[0_0_35px_rgba(220,38,38,0.25)]' 
-            : 'border-border/60 bg-card/40 opacity-90'
-        }`}>
-          {/* Subtle background glow */}
-          {christmasEvent.is_active && (
-            <div className="absolute -top-24 -right-24 w-64 h-64 bg-red-500/15 rounded-full blur-3xl pointer-events-none" />
-          )}
-
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            {/* Infos Principales */}
-            <div className="space-y-3 max-w-xl">
-              <div className="flex items-center flex-wrap gap-2.5">
-                <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-red-500/20 text-red-400 border border-red-500/40 flex items-center gap-1.5 shadow-sm">
-                  <Gift className="w-3.5 h-3.5 text-red-400" />
-                  Événement Spécial Noël (FLIPZMAS)
-                </span>
-                {christmasEvent.is_active ? (
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    En direct (Actif)
-                  </span>
-                ) : (
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-muted text-muted-foreground border border-border">
-                    Inactif (Désactivé)
-                  </span>
-                )}
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                  🎁 Calendrier de l'Avent 25j
-                </span>
-              </div>
-
-              <div>
-                <h3 className="text-xl font-display text-foreground flex items-center gap-2">
-                  🎄 {christmasEvent.name}
-                </h3>
-                <p className="text-xs sm:text-sm text-muted-foreground mt-1 leading-relaxed">
-                  {christmasEvent.description}
-                </p>
-              </div>
-
-              {/* Status details */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 text-xs">
-                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-background/50 border border-border/60">
-                  <Package className="w-4 h-4 text-red-400 shrink-0" />
-                  <div className="truncate">
-                    <span className="text-muted-foreground block text-[10px] uppercase font-bold">Booster Accueil</span>
-                    <span className="font-semibold text-foreground truncate block">
-                      {selectedXmasBoosterInfo?.name || "Aucun booster lié"}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-background/50 border border-border/60">
-                  <Clock className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <div>
-                    <span className="text-muted-foreground block text-[10px] uppercase font-bold">Cycle de recharge</span>
-                    <span className="font-semibold text-foreground">
-                      Toutes les {xmasCycleHours} heures
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Interrupteur & Configuration */}
-            <div className="flex flex-col sm:flex-row lg:flex-col items-start lg:items-end justify-between gap-4 p-4 rounded-xl bg-background/40 border border-border/80">
-              <div className="flex items-center gap-3">
-                <Label htmlFor="toggle-christmas" className="text-sm font-bold cursor-pointer select-none">
-                  {christmasEvent.is_active ? 'Événement Actif' : 'Activer Noël'}
-                </Label>
-                <Switch
-                  id="toggle-christmas"
-                  checked={christmasEvent.is_active}
-                  onCheckedChange={handleToggleChristmas}
-                  className="data-[state=checked]:bg-red-600"
-                />
-              </div>
-
-              {/* Configuration rapide */}
-              <div className="w-full space-y-3 pt-2 border-t border-border/40">
-                <div className="space-y-1">
-                  <Label className="text-[11px] text-muted-foreground font-semibold">Changer le booster de Noël</Label>
-                  <Select
-                    value={xmasBoosterId || christmasEvent.booster_id || ''}
-                    onValueChange={(val) => {
-                      setXmasBoosterId(val);
-                    }}
-                  >
-                    <SelectTrigger className="w-full h-8 text-xs bg-background border-border">
-                      <SelectValue placeholder="Sélectionner un booster" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {boosters.map(b => (
-                        <SelectItem key={b.id} value={b.id} className="text-xs">
-                          {b.name} ({b.card_count} cartes)
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex justify-between items-center">
-                    <Label className="text-[11px] text-muted-foreground font-semibold">Temps de recharge (heures)</Label>
-                    <span className="text-xs font-bold text-red-400">{xmasCycleHours}h</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {[1, 6, 12, 24].map((h) => (
-                      <button
-                        key={h}
-                        type="button"
-                        onClick={() => setXmasCycleHours(h)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                          xmasCycleHours === h
-                            ? 'bg-red-600 text-white shadow-md'
-                            : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
-                        }`}
-                      >
-                        {h}h
-                      </button>
-                    ))}
-                    <Input
-                      type="number"
-                      min={1}
-                      max={168}
-                      value={xmasCycleHours}
-                      onChange={(e) => setXmasCycleHours(Math.max(1, parseInt(e.target.value) || 12))}
-                      className="h-7 w-16 text-xs text-center ml-auto bg-background border-border"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={handleSaveChristmasSettings}
-                    className="flex-1 text-xs font-semibold hover:border-red-500/50"
-                  >
-                    Appliquer
-                  </Button>
-                  {christmasEvent.is_active && (
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      onClick={() => handleToggleChristmas(false)}
-                      className="text-xs font-semibold shrink-0"
-                    >
-                      Désactiver l'événement
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Hero Card : Événement Halloween */}
       {halloweenEvent && (
@@ -728,7 +503,6 @@ export const EventsManager = () => {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="christmas">Événement Noël (FLIPZMAS)</SelectItem>
                   <SelectItem value="halloween">Événement Halloween</SelectItem>
                   <SelectItem value="booster_drop">Remplacement Quotidien (Booster sur l'accueil)</SelectItem>
                   <SelectItem value="bonus_rates">Taux de Drop Boostés</SelectItem>

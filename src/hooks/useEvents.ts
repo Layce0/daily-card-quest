@@ -8,7 +8,7 @@ export interface GameEvent {
   id: string;
   name: string;
   description: string;
-  type: 'halloween' | 'christmas' | 'booster_drop' | 'bonus_rates' | 'special';
+  type: 'halloween' | 'booster_drop' | 'bonus_rates' | 'special';
   is_active: boolean;
   booster_id?: string | null;
   daily_cycle_hours?: number;
@@ -20,26 +20,6 @@ export interface GameEvent {
 }
 
 const STORAGE_KEY = 'flipz_game_events_config';
-
-export const getDefaultChristmasEvent = (boosters: Booster[] = []): GameEvent => {
-  const xBooster = boosters.find(b => 
-    b.name.toLowerCase().includes('noël') ||
-    b.name.toLowerCase().includes('noel') ||
-    b.name.toLowerCase().includes('christmas')
-  ) || boosters[0];
-
-  return {
-    id: 'event-christmas-main',
-    name: '🎄 Événement Noël (FLIPZMAS)',
-    description: "Ambiance féerique, chutes de neige, Calendrier de l'Avent 25 cases et booster exclusif de Noël.",
-    type: 'christmas',
-    is_active: false,
-    booster_id: xBooster?.id || null,
-    daily_cycle_hours: xBooster?.daily_cycle_hours || 12,
-    theme: 'christmas',
-    created_at: new Date().toISOString(),
-  };
-};
 
 export const getDefaultHalloweenEvent = (boosters: Booster[] = []): GameEvent => {
   const hwBooster = boosters.find(b => 
@@ -66,11 +46,7 @@ const getLocalEvents = (boosters: Booster[] = []): GameEvent[] => {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        // S'assurer que les événements par défaut Noël et Halloween existent dans la liste
         let merged = [...parsed];
-        if (!merged.some(e => e.id === 'event-christmas-main' || e.type === 'christmas')) {
-          merged.push(getDefaultChristmasEvent(boosters));
-        }
         if (!merged.some(e => e.id === 'event-halloween-main' || e.type === 'halloween')) {
           merged.unshift(getDefaultHalloweenEvent(boosters));
         }
@@ -78,7 +54,7 @@ const getLocalEvents = (boosters: Booster[] = []): GameEvent[] => {
       }
     }
   } catch {}
-  return [getDefaultChristmasEvent(boosters), getDefaultHalloweenEvent(boosters)];
+  return [getDefaultHalloweenEvent(boosters)];
 };
 
 export const useEvents = () => {
@@ -117,15 +93,12 @@ export const useEvents = () => {
         // S'assurer que les événements officiels Halloween et Noël sont TOUJOURS disponibles
         let merged = [...eventsList];
         if (!merged.some(e => e.id === 'event-halloween-main' || e.type === 'halloween')) {
-          merged.push(getDefaultHalloweenEvent(boosters));
-        }
-        if (!merged.some(e => e.id === 'event-christmas-main' || e.type === 'christmas')) {
-          merged.unshift(getDefaultChristmasEvent(boosters));
+          merged.unshift(getDefaultHalloweenEvent(boosters));
         }
         eventsList = merged;
 
         // Synchroniser l'état du booster quotidien si un événement actif est présent
-        const activeEvt = eventsList.find(e => e.is_active && (e.type === 'christmas' || e.type === 'halloween' || !!e.booster_id));
+        const activeEvt = eventsList.find(e => e.is_active && (e.type === 'halloween' || !!e.booster_id));
         if (activeEvt) {
           // Vérifier app_config pour savoir si l'événement est expressément désactivé
           const { data: cfgRow } = await db
@@ -172,7 +145,7 @@ export const useEvents = () => {
     }
 
     // Gérer l'événement actif qui remplace le tirage quotidien (Noël, Halloween, etc.)
-    const activeEvent = newList.find(e => e.is_active && (e.type === 'christmas' || e.type === 'halloween' || !!e.booster_id));
+    const activeEvent = newList.find(e => e.is_active && (e.type === 'halloween' || !!e.booster_id));
     const boosterId = activeEvent?.booster_id;
     const isReplacementActive = !!activeEvent?.is_active && !!boosterId;
     const cycleHours = activeEvent?.daily_cycle_hours || 12;
@@ -186,7 +159,7 @@ export const useEvents = () => {
           const colors = boosterData.rarity_colors || {};
           colors.__event_replacement = 'true';
           colors.__daily_cycle_hours = String(cycleHours);
-          colors.__event_theme = activeEvent.type === 'christmas' ? 'christmas' : activeEvent.type === 'halloween' ? 'halloween' : 'default';
+          colors.__event_theme = activeEvent.type === 'halloween' ? 'halloween' : 'default';
           await db.from('boosters').update({ rarity_colors: colors }).eq('id', boosterId);
         }
 
