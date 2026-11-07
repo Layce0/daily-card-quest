@@ -43,6 +43,10 @@
     --input: 240 15% 18%;
     --ring: 45 90% 55%;
 
+    --google-button-background: 240 3% 8%;
+    --google-button-foreground: 120 3% 89%;
+    --google-button-border: 140 1% 56%;
+
     --radius: 0.75rem;
 
     /* Rarity colors */

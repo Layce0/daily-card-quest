@@ -14,6 +14,7 @@ const buttonVariants = cva(
         outline: "border border-primary/50 bg-transparent text-primary hover:bg-primary/10 hover:border-primary",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-muted hover:text-foreground",
+        google: "border border-[hsl(var(--google-button-border))] bg-[hsl(var(--google-button-background))] text-[hsl(var(--google-button-foreground))] hover:brightness-125",
         link: "text-primary underline-offset-4 hover:underline",
         mystical: "bg-gradient-to-r from-accent to-secondary text-foreground border border-primary/30 hover:border-primary/60 hover:shadow-[0_0_20px_hsl(45_90%_55%_/_0.3)] transition-all duration-300",
         gold: "bg-gradient-to-r from-primary via-yellow-400 to-primary text-primary-foreground font-display tracking-wide hover:shadow-[0_0_30px_hsl(45_90%_55%_/_0.5)] transition-all duration-300",
