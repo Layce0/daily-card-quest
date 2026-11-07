@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
       // First card ever: streak goes directly to 1
       const { error } = await supabaseAdmin
         .from('user_streaks')
-        .insert({ user_id: userId, current_streak: 1, streak_progress: 0, last_streak_date: today })
+        .insert({ user_id: userId, current_streak: 1, streak_progress: 0, last_streak_date: today, last_collection_at: now.toISOString() })
       if (error) throw error
       return new Response(JSON.stringify({ success: true, current_streak: 1, streak_progress: 0 }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
 
     // 36h rule: the streak survives only if the last card was collected
     // less than 36 hours ago, regardless of calendar days.
-    const lastUpdateMs = existing.updated_at ? new Date(existing.updated_at).getTime() : 0;
+    const lastUpdateMs = existing.last_collection_at ? new Date(existing.last_collection_at).getTime() : 0;
     const hoursSinceLast = lastUpdateMs > 0 ? (now.getTime() - lastUpdateMs) / (60 * 60 * 1000) : Infinity;
     const within36h = hoursSinceLast <= 36;
 
@@ -119,6 +119,7 @@ Deno.serve(async (req) => {
         current_streak: newStreak,
         streak_progress: newProgress,
         last_streak_date: today,
+        last_collection_at: now.toISOString(),
         updated_at: new Date().toISOString(),
       })
       .eq('user_id', userId)
