@@ -109,7 +109,8 @@ const AppContent = () => {
   useAdMob(); // Préchargement global immédiat des pubs AdMob dès le lancement
   const { updateRequired, storeUrl } = useForceUpdate();
   const { isLoading: isAuthLoading } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const isChallengeView = pathname === '/packs' && new URLSearchParams(search).get('tab') === 'jeu';
   const { data: activeDailyBooster } = useActiveDailyBooster();
   
   const isHalloweenActive = !!activeDailyBooster?.is_daily_replacement;
@@ -140,7 +141,7 @@ const AppContent = () => {
       <ActiveBoostsOverlay />
       <TradeInviteNotification />
       {!isCanvasPreview && !pathname.startsWith("/admin") && pathname !== '/auth/native' && <Suspense fallback={null}><OnboardingTutorial /></Suspense>}
-      <GlobalGifsOverlay />
+      {!isChallengeView && <GlobalGifsOverlay />}
       {!isCanvasPreview && <GiftRevealPopup />}
       <main className="relative z-[5]">
         <Suspense fallback={<div className="flex items-center justify-center min-h-screen text-muted-foreground">Chargement...</div>}>

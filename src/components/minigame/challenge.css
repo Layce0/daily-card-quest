@@ -31,7 +31,7 @@
 .challenge-market-item:hover { border-color: hsl(var(--challenge-rarity) / .55); }
 .challenge-market-item.is-sold { opacity: .6; }
 @media (max-width: 480px) {
-  .challenge-scene { height: 310px; }
+  .challenge-scene { height: 258px; }
   .challenge-reference { left: -3px; top: 72px; width: 75px; }
   .challenge-reference-card { width: 52px; height: 73px; }
   .challenge-reference > p:not(.challenge-eyebrow) { max-width: 70px; font-size: 10px; }
