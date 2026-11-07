@@ -602,13 +602,6 @@ export const useLastDailyCardAt = (userId: string | undefined) => {
     queryFn: async () => {
       if (!userId) return null;
 
-      // Check local storage first
-      const localStored = localStorage.getItem(`flipz_last_daily_card_${userId}`);
-      if (localStored) {
-        const parsed = new Date(localStored);
-        if (!isNaN(parsed.getTime())) return parsed;
-      }
-
       // Database fallback
       const { data } = await supabase
         .from('profiles')
@@ -664,93 +657,11 @@ export const useCollectCard = () => {
     mutationFn: async ({ userId }: { userId: string; cardId?: string }) => {
       if (!userId) throw new Error("Utilisateur non connecté");
 
-      // 1. Fetch available cards from catalog
-      const { data: allCards, error: cardErr } = await supabase
-        .from('cards')
-        .select('*')
-        .is('booster_id', null);
-
-      if (cardErr || !allCards || allCards.length === 0) throw new Error("Aucune carte disponible");
-
-      // 2. Pick a random card weighted by rarity (Common: 60%, Rare: 25%, Epic: 12%, Legendary: 3%)
-      const rarityWeights: Record<string, number> = { common: 60, rare: 25, epic: 12, legendary: 3 };
-      const cardsByRarity = allCards.reduce((acc: Record<string, GameCard[]>, card: any) => {
-        const rarity = card.rarity || 'common';
-        if (!acc[rarity]) acc[rarity] = [];
-        acc[rarity].push(card as GameCard);
-        return acc;
-      }, {});
-
-      const rand = Math.random() * 100;
-      let selectedRarity = 'common';
-      if (rand < 3) selectedRarity = 'legendary';
-      else if (rand < 15) selectedRarity = 'epic';
-      else if (rand < 40) selectedRarity = 'rare';
-
-      const pool = cardsByRarity[selectedRarity]?.length ? cardsByRarity[selectedRarity] : allCards;
-      const targetCard = pool[Math.floor(Math.random() * pool.length)];
-
-      // 3. Save to local storage immediately so it is 100% recorded in the client collection
-      const nowIso = new Date().toISOString();
-      let finalObtainedAt = nowIso;
-      saveCardObtainedAt(userId, targetCard.id, nowIso);
-
-      // 4. Insert or update in Supabase user_cards
-      try {
-        const { data: inserted, error: insertErr } = await supabase
-          .from('user_cards')
-          .insert({ user_id: userId, card_id: targetCard.id, obtained_at: nowIso })
-          .select('obtained_at')
-          .maybeSingle();
-
-        if (insertErr) {
-          if (insertErr.code === '23505') {
-            // Duplicate card: update obtained_at so it is marked as freshly obtained in DB!
-            const { data: updated } = await supabase
-              .from('user_cards')
-              .update({ obtained_at: nowIso })
-              .eq('user_id', userId)
-              .eq('card_id', targetCard.id)
-              .select('obtained_at')
-              .maybeSingle();
-            if (updated?.obtained_at) finalObtainedAt = updated.obtained_at;
-          } else {
-            console.warn('user_cards insert warning:', insertErr);
-          }
-        } else if (inserted?.obtained_at) {
-          finalObtainedAt = inserted.obtained_at;
-        }
-      } catch (dbErr) {
-        console.warn('Supabase user_cards write error bypassed:', dbErr);
-      }
-
-      // 5. Compute new last_daily_card_at date according to current stored claims
-      const localStored = localStorage.getItem(`flipz_last_daily_card_${userId}`);
-      let lastAt = localStored ? new Date(localStored) : null;
-      
-      const cooldownMs = 1 * 60 * 60 * 1000; // 1h
-      const now = new Date();
-      const elapsed = lastAt ? now.getTime() - lastAt.getTime() : cooldownMs * 2;
-      const storedCards = Math.min(2, Math.max(0, Math.floor(elapsed / cooldownMs)));
-
-      // If user had 2 banked claims, consuming 1 sets new lastAt to (now - 1h) so 1 remains in stock
-      const newLastAt = storedCards >= 2 ? new Date(now.getTime() - cooldownMs) : now;
-
-      // Update local storage
-      localStorage.setItem(`flipz_last_daily_card_${userId}`, newLastAt.toISOString());
-
-      // Update profiles asynchronously
-      supabase
-        .from('profiles')
-        .update({ last_daily_card_at: newLastAt.toISOString() })
-        .eq('id', userId)
-        .then();
-
-      return {
-        success: true,
-        card: targetCard as GameCard,
-        obtained_at: finalObtainedAt,
-      };
+      const { data, error } = await supabase.functions.invoke('collect-daily-card', { body: {} });
+      if (error || data?.error || !data?.card) throw new Error(data?.error || "La carte n’a pas pu être récupérée.");
+      if (data.last_daily_card_at) localStorage.setItem(`flipz_last_daily_card_${userId}`, data.last_daily_card_at);
+      saveCardObtainedAt(userId, data.card.id, data.obtained_at);
+      return { success: true, card: data.card as GameCard, obtained_at: data.obtained_at };
     },
     onSuccess: (result, { userId }) => {
       const obtainedAt = result.obtained_at || new Date().toISOString();

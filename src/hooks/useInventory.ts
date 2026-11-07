@@ -1,8 +1,9 @@
-﻿import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { StoredPack, StoredPotion, ActivePotion, InventoryData } from '@/types/inventory';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useMinigame } from '@/hooks/useMinigame';
 
 const getInventoryKey = (userId: string | undefined) => `flipz_inventory_${userId || 'anonymous'}`;
 
@@ -95,6 +96,7 @@ export const getPotionDescription = (type: string, config: Record<string, any>) 
 export const useInventory = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const challenge = useMinigame();
   const storageKey = getInventoryKey(user?.id);
   const storageKeyRef = useRef(storageKey);
   storageKeyRef.current = storageKey;
@@ -243,7 +245,11 @@ export const useInventory = () => {
   }, [persist]);
 
   // Use 1 potion from stock: decrement quantity by 1, then activate or extend duration by 1h
-  const usePotion = useCallback((potionId: string) => {
+  const usePotion = useCallback(async (potionId: string) => {
+    if (potionId.startsWith("challenge:")) {
+      try { await challenge.action({ action: "activate", inventoryId: potionId.slice(10) }); toast.success("Potion activée."); } catch (e) { toast.error(e instanceof Error ? e.message : "Activation impossible."); }
+      return;
+    }
     const current = loadFromStorage(storageKeyRef.current);
     const potion = current.potions.find(p => p.id === potionId);
 
@@ -295,7 +301,12 @@ export const useInventory = () => {
     } else {
       toast.success(`${potion.name} activee pour ${durationHours}h !`);
     }
-  }, [persist]);
+  }, [persist, challenge.action]);
+
+  const remote = challenge.data?.inventory || [];
+  const remotePacks: StoredPack[] = remote.filter(e => e.kind === "pack" && !e.consumed_at).map(e => ({ ...e.payload, instanceId: `challenge:${e.id}`, obtainedAt: e.created_at }));
+  const remotePotions: StoredPotion[] = remote.filter(e => e.kind === "potion" && !e.consumed_at).map(e => ({ ...e.payload, id: `challenge:${e.id}`, quantity: 1, obtainedAt: e.created_at }));
+  const remoteActive: ActivePotion[] = remote.filter(e => e.kind === "potion" && e.expires_at && new Date(e.expires_at).getTime() > Date.now()).map(e => ({ ...e.payload, id: e.id, potionId: e.id, activatedAt: e.consumed_at || e.created_at, expiresAt: e.expires_at || "" }));
 
   const totalItemCount = useMemo(() => {
     const packsCount = inventory.packs.length;
@@ -304,15 +315,15 @@ export const useInventory = () => {
   }, [inventory.packs, inventory.potions]);
 
   return {
-    packs: inventory.packs,
-    potions: inventory.potions,
-    activePotions: inventory.activePotions,
+    packs: [...remotePacks, ...inventory.packs],
+    potions: [...remotePotions, ...inventory.potions],
+    activePotions: [...remoteActive, ...inventory.activePotions],
     addPack,
     removePack,
     removePotion,
     addPotion,
     activatePotionDirectly,
     usePotion,
-    totalItemCount,
+    totalItemCount: totalItemCount + remotePacks.length + remotePotions.length,
   };
 };

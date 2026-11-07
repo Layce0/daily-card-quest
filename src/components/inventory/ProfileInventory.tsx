@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useInventory } from '@/hooks/useInventory';
 import { StoredPack, StoredPotion, ActivePotion } from '@/types/inventory';
@@ -12,6 +12,9 @@ import { PackRevealFlow } from '@/components/shop/PackRevealFlow';
 import { GameCard } from '@/types/card';
 import { useSfx } from '@/hooks/useSfx';
 import { useNavigate } from 'react-router-dom';
+import { useMinigame } from '@/hooks/useMinigame';
+import { toast } from 'sonner';
+import { useRef } from 'react';
 import inventoryBagImg from '@/assets/inventory-bag.png';
 
 // Countdown helper for active potions
@@ -48,14 +51,28 @@ export const ProfileInventory: React.FC = () => {
   const { packs, potions, activePotions, removePack, usePotion } = useInventory();
   const { play } = useSfx();
   const navigate = useNavigate();
+  const challenge = useMinigame();
+  const openingLock = useRef(false);
+  const [openingId, setOpeningId] = useState<string | null>(null);
 
   // Pack reveal state
   const [openingPack, setOpeningPack] = useState<StoredPack | null>(null);
   const [revealCards, setRevealCards] = useState<GameCard[]>([]);
   const [showReveal, setShowReveal] = useState(false);
 
-  const handleOpenPack = (pack: StoredPack) => {
-    if (!pack.cards || pack.cards.length === 0) return;
+  const handleOpenPack = async (pack: StoredPack) => {
+    if (openingLock.current) return;
+    if (pack.instanceId.startsWith("challenge:")) {
+      openingLock.current = true; setOpeningId(pack.instanceId);
+      try {
+        const result = await challenge.action({ action: "open", inventoryId: pack.instanceId.slice(10) });
+        if (!result.opened?.cards?.length) throw new Error("Pack indisponible.");
+        setOpeningPack(pack); setRevealCards(result.opened.cards); setShowReveal(true); play("packTap");
+      } catch (e) { toast.error(e instanceof Error ? e.message : "Ouverture impossible."); }
+      finally { openingLock.current = false; setOpeningId(null); }
+      return;
+    }
+    if (!pack.cards || pack.cards.length === 0) { toast.error("Ce pack ancien ne contient aucune carte. Contactez l’administrateur."); return; }
     // Remove from inventory first (reads synchronously from localStorage)
     removePack(pack.instanceId);
     setOpeningPack(pack);
@@ -176,6 +193,7 @@ export const ProfileInventory: React.FC = () => {
                   </div>
 
                   <Button
+                    disabled={!!openingId}
                     onClick={() => handleOpenPack(firstItem)}
                     className="h-10 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-[0_0_15px_rgba(168,85,247,0.4)] flex-shrink-0"
                   >

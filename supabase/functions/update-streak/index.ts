@@ -95,6 +95,11 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       })
     } else {
+      if ((existing.streak_shields || 0) > 0 && (existing.current_streak || 0) > 0) {
+        const { data: protectedStreak, error: shieldError } = await supabaseAdmin.rpc('challenge_consume_shield', { _user_id: userId, _date: today, _expected_date: lastDate });
+        if (shieldError) throw shieldError;
+        if (protectedStreak) return new Response(JSON.stringify({ success: true, current_streak: protectedStreak, streak_progress: 0, shield_used: true }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      }
       const prevStreakForRestore = existing.current_streak ?? 0;
       streakReset = prevStreakForRestore > 0;
       newStreak = 1;
