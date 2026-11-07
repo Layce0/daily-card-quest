@@ -1,3 +1,5 @@
+import { readChallengeBoosts } from '../_shared/challenge/boosts.ts';
+import { interpolateWeights } from '../_shared/challenge/probabilities.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = {
@@ -184,6 +186,11 @@ Deno.serve(async (req) => {
       });
     }
 
+    const challengeBoosts = await readChallengeBoosts(supabaseAdmin, userId);
+    luckMultiplier = Math.max(luckMultiplier, challengeBoosts.luck);
+    bonusCards = Math.max(bonusCards, challengeBoosts.bonus);
+    cardMultiplier = Math.max(cardMultiplier, challengeBoosts.count);
+
     // Apply pack boost to card count
     let finalCardCount = 5; // free pack = 5 cards
     finalCardCount = Math.round(finalCardCount * cardMultiplier) + bonusCards;
@@ -208,7 +215,7 @@ Deno.serve(async (req) => {
     });
 
     const effectiveLuck = luckMultiplier > 1 ? luckMultiplier : 1;
-    const weights = dbTable[effectiveLuck] ?? dbTable[1] ?? FALLBACK_WEIGHTS;
+    const weights = interpolateWeights(dbTable, effectiveLuck, FALLBACK_WEIGHTS);
 
     const selectedCards = generateWeightedCards(cards, weights, finalCardCount);
 

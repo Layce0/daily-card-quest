@@ -64,7 +64,7 @@ export const CardSelectorDialog = memo(({
       if (onCardSelected) {
         onCardSelected(card);
       }
-      onOpenChange(false);
+      if (!onCardSelected) onOpenChange(false);
       setSelectedCardId(null);
     } finally {
       setIsSubmitting(false);
