@@ -1,15 +1,17 @@
 import { useState, useEffect, useCallback, useMemo, memo } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { 
   Gift, Lock, Check, Sparkles, Play, Star, Calendar, 
-  Flame, Zap, Clock, X, ChevronRight, Award, Trophy, Package
+  Clock, X, ChevronRight, Award, Trophy, Package, Eye, LayoutGrid, Home
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useSfx } from '@/hooks/useSfx';
 import { useAdMob } from '@/hooks/useAdMob';
 import { useInventory } from '@/hooks/useInventory';
+import { AdventGiftBox3D, GiftBoxColor } from './AdventGiftBox3D';
+import advent3dSceneImg from '@/assets/advent-3d-scene.jpg';
 
 export interface AdventReward {
   day: number;
@@ -17,6 +19,7 @@ export interface AdventReward {
   subtitle: string;
   icon: string;
   type: 'card' | 'booster' | 'potion' | 'luck' | 'grand_gift';
+  color?: GiftBoxColor;
   highlight?: boolean;
   packConfig?: {
     packType: 'standard' | 'lucky' | 'ultra' | 'custom';
@@ -40,6 +43,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: '1x Potion Sauve-Streak', 
     icon: '🧪', 
     type: 'potion',
+    color: 'red',
     potionConfig: {
       type: 'boost_luck',
       name: 'Potion de Sauve-Streak',
@@ -54,6 +58,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: '1x Booster Standard (5 Cartes)', 
     icon: '🧦', 
     type: 'booster',
+    color: 'green',
     packConfig: {
       packType: 'standard',
       cardCount: 5,
@@ -66,6 +71,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: 'Boost Luck x2 (1 heure)', 
     icon: '✨', 
     type: 'luck',
+    color: 'blue',
     potionConfig: {
       type: 'boost_luck',
       name: 'Poussière d’Étoiles Festives',
@@ -80,6 +86,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: '1x Booster Chanceux (5 Cartes)', 
     icon: '🍭', 
     type: 'booster',
+    color: 'red',
     packConfig: {
       packType: 'lucky',
       cardCount: 5,
@@ -92,6 +99,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: 'Boost Pack +2 Cartes (2 heures)', 
     icon: '⚡', 
     type: 'luck', 
+    color: 'gold',
     highlight: true,
     potionConfig: {
       type: 'boost_pack',
@@ -107,6 +115,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: '1x Booster de Noël Exclusif (5 Cartes)', 
     icon: '🎁', 
     type: 'booster',
+    color: 'green',
     highlight: true,
     packConfig: {
       packType: 'custom',
@@ -121,6 +130,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: '1x Potion Sauve-Streak', 
     icon: '❄️', 
     type: 'potion',
+    color: 'blue',
     potionConfig: {
       type: 'boost_luck',
       name: 'Flocon Protecteur',
@@ -135,6 +145,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: '1x Booster Standard (10 Cartes)', 
     icon: '🔔', 
     type: 'booster',
+    color: 'red',
     packConfig: {
       packType: 'standard',
       cardCount: 10,
@@ -147,6 +158,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: 'Boost Luck x3 (1 heure)', 
     icon: '🍪', 
     type: 'luck',
+    color: 'green',
     potionConfig: {
       type: 'boost_luck',
       name: 'Essence de Pain d’Épices',
@@ -161,6 +173,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: '1x Booster Noël Chanceux (10 Cartes)', 
     icon: '🛷', 
     type: 'booster', 
+    color: 'gold',
     highlight: true,
     packConfig: {
       packType: 'lucky',
@@ -175,6 +188,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: '1x Booster Standard (5 Cartes) + Potion', 
     icon: '🌌', 
     type: 'booster',
+    color: 'blue',
     packConfig: {
       packType: 'standard',
       cardCount: 5,
@@ -187,6 +201,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: '1x Potion Sauve-Streak Réconfortante', 
     icon: '☕', 
     type: 'potion',
+    color: 'red',
     potionConfig: {
       type: 'boost_luck',
       name: 'Potion Chocolat Chaud',
@@ -201,6 +216,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: '1x Booster Chanceux (10 Cartes)', 
     icon: '🏮', 
     type: 'booster',
+    color: 'green',
     packConfig: {
       packType: 'lucky',
       cardCount: 10,
@@ -213,6 +229,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: 'Boost Pack Multiplicateur x2 (1h)', 
     icon: '⭐', 
     type: 'luck',
+    color: 'blue',
     potionConfig: {
       type: 'boost_pack',
       name: 'Bénédiction de l’Étoile',
@@ -227,6 +244,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: '1x Pack Ultra Légendaire (5 Cartes)', 
     icon: '🔥', 
     type: 'booster', 
+    color: 'gold',
     highlight: true,
     packConfig: {
       packType: 'ultra',
@@ -240,6 +258,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: '1x Potion Sauve-Streak', 
     icon: '🎀', 
     type: 'potion',
+    color: 'red',
     potionConfig: {
       type: 'boost_luck',
       name: 'Ruban Protecteur',
@@ -254,6 +273,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: '1x Booster Noël (5 Cartes)', 
     icon: '🧣', 
     type: 'booster',
+    color: 'green',
     packConfig: {
       packType: 'custom',
       cardCount: 5,
@@ -267,6 +287,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: 'Boost Luck x4 Légendaire (1h)', 
     icon: '🔮', 
     type: 'luck',
+    color: 'blue',
     potionConfig: {
       type: 'boost_luck',
       name: 'Élixir de la Boule à Neige',
@@ -281,6 +302,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: '1x Potion Sauve-Streak Ultime', 
     icon: '🦌', 
     type: 'potion',
+    color: 'red',
     potionConfig: {
       type: 'boost_luck',
       name: 'Étoile de Rudolph',
@@ -295,6 +317,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: '1x Méga Booster Noël (15 Cartes)', 
     icon: '🎁', 
     type: 'booster', 
+    color: 'gold',
     highlight: true,
     packConfig: {
       packType: 'custom',
@@ -309,6 +332,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: '1x Booster Ultra (10 Cartes)', 
     icon: '❄️', 
     type: 'booster',
+    color: 'blue',
     packConfig: {
       packType: 'ultra',
       cardCount: 10,
@@ -321,6 +345,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: 'Boost Pack +3 Cartes (2h)', 
     icon: '🌲', 
     type: 'luck',
+    color: 'green',
     potionConfig: {
       type: 'boost_pack',
       name: 'Sève de Sapin Magique',
@@ -335,6 +360,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: 'Boost Luck x5 Suprême (2h)', 
     icon: '✨', 
     type: 'luck',
+    color: 'blue',
     potionConfig: {
       type: 'boost_luck',
       name: 'Larmes d’Étoile de Noël',
@@ -349,6 +375,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: '1x Booster Spécial Noël (20 Cartes Exclusives)', 
     icon: '🌟', 
     type: 'booster', 
+    color: 'red',
     highlight: true,
     packConfig: {
       packType: 'custom',
@@ -363,6 +390,7 @@ export const ADVENT_REWARDS: AdventReward[] = [
     subtitle: 'Coffre Suprême du Père Noël (Pack 20 Cartes + Pack Ultra + Potions Divines)', 
     icon: '🎄', 
     type: 'grand_gift', 
+    color: 'gold',
     highlight: true,
     packConfig: {
       packType: 'ultra',
@@ -382,47 +410,58 @@ export const ADVENT_REWARDS: AdventReward[] = [
 
 const STORAGE_KEY = 'flipz_advent_claimed_days';
 
-// Guirlande lumineuse animée en haut du calendrier
-const ChristmasGarland = memo(() => {
-  const bulbs = [
-    { color: '#ef4444', glow: 'rgba(239,68,68,0.9)' },
-    { color: '#fbbf24', glow: 'rgba(251,191,36,0.9)' },
-    { color: '#10b981', glow: 'rgba(16,185,129,0.9)' },
-    { color: '#38bdf8', glow: 'rgba(56,189,248,0.9)' },
-    { color: '#ec4899', glow: 'rgba(236,72,153,0.9)' },
-    { color: '#fbbf24', glow: 'rgba(251,191,36,0.9)' },
-    { color: '#ef4444', glow: 'rgba(239,68,68,0.9)' },
-    { color: '#10b981', glow: 'rgba(16,185,129,0.9)' },
-    { color: '#38bdf8', glow: 'rgba(56,189,248,0.9)' },
-    { color: '#fbbf24', glow: 'rgba(251,191,36,0.9)' },
-    { color: '#ef4444', glow: 'rgba(239,68,68,0.9)' },
-    { color: '#10b981', glow: 'rgba(16,185,129,0.9)' },
-  ];
+// BOUTON 3D CARTOON "OUVRIR LE CADEAU !" AVEC NEIGE ONDULÉE (Fidèle à l'image fournie)
+interface Christmas3DButtonProps {
+  onClick?: () => void;
+  disabled?: boolean;
+  label?: string;
+  sublabel?: string;
+}
 
+const Christmas3DButton = memo(({ onClick, disabled = false, label = "OUVRIR LE CADEAU !", sublabel }: Christmas3DButtonProps) => {
   return (
-    <div className="relative w-full h-8 overflow-hidden pointer-events-none mb-1 flex items-center justify-between px-2">
-      {/* Câble de la guirlande */}
-      <div className="absolute top-2 left-0 right-0 h-[2px] bg-emerald-950/80 rounded-full" />
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={cn(
+        "relative group cursor-pointer select-none transition-all duration-200 outline-none max-w-md w-full",
+        disabled ? "opacity-75 cursor-not-allowed" : "hover:scale-[1.03] active:translate-y-1 active:scale-[0.99]"
+      )}
+    >
+      {/* 3D Base depth (socle bois/chocolat foncé 3D) */}
+      <div className="absolute inset-0 translate-y-2 rounded-3xl bg-[#301004] border-2 border-[#1c0802] shadow-[0_10px_25px_rgba(0,0,0,0.85)]" />
 
-      {bulbs.map((bulb, idx) => (
-        <div key={idx} className="relative flex flex-col items-center">
-          {/* Culot de l'ampoule */}
-          <div className="w-1.5 h-1.5 bg-amber-900 rounded-t-sm" />
-          {/* Ampoule lumineuse clignotante */}
-          <div
-            className="w-2.5 h-3.5 rounded-full animate-bulb-twinkle"
-            style={{
-              backgroundColor: bulb.color,
-              color: bulb.color,
-              animationDelay: `${(idx % 4) * 0.45}s`,
-            }}
-          />
+      {/* Face principale dorée brillante */}
+      <div className="relative px-6 sm:px-10 py-3.5 sm:py-4 rounded-3xl bg-gradient-to-b from-[#fde047] via-[#f59e0b] to-[#d97706] border-2 border-[#fef08a] shadow-[inset_0_2px_4px_rgba(255,255,255,0.85),inset_0_-4px_6px_rgba(180,83,9,0.7)] flex flex-col items-center justify-center">
+        
+        {/* Banc de neige ondulé 3D avec gouttes sur le dessus du bouton */}
+        <div className="absolute -top-3 left-4 right-4 h-4 pointer-events-none overflow-visible">
+          <svg viewBox="0 0 240 20" preserveAspectRatio="none" className="w-full h-full drop-shadow-[0_2px_3px_rgba(0,0,0,0.35)]">
+            <path d="M0 8 Q15 17 30 10 Q45 3 60 12 Q75 20 90 10 Q105 2 120 13 Q135 19 150 10 Q165 2 180 12 Q195 20 210 11 Q225 3 240 8 L240 0 L0 0 Z" fill="#ffffff" />
+            <path d="M0 6 Q15 15 30 8 Q45 2 60 10 Q75 17 90 8 Q105 1 120 11 Q135 16 150 8 Q165 1 180 10 Q195 17 210 9 Q225 2 240 6 L240 0 L0 0 Z" fill="#f0f9ff" opacity="0.9" />
+          </svg>
         </div>
-      ))}
-    </div>
+
+        {/* Ligne de texte principale avec flocons */}
+        <div className="flex items-center justify-center gap-2 sm:gap-3">
+          <span className="text-xl sm:text-2xl text-white drop-shadow-[0_2px_0_#000] animate-pulse">❄</span>
+          <span className="font-display text-lg sm:text-2xl font-black uppercase tracking-wider text-white drop-shadow-[0_2px_0_#000] drop-shadow-[0_4px_10px_rgba(0,0,0,0.9)]">
+            {label}
+          </span>
+          <span className="text-xl sm:text-2xl text-white drop-shadow-[0_2px_0_#000] animate-pulse">❄</span>
+        </div>
+
+        {sublabel && (
+          <span className="text-[11px] font-extrabold text-amber-950/90 -mt-0.5 tracking-tight">
+            {sublabel}
+          </span>
+        )}
+      </div>
+    </button>
   );
 });
-ChristmasGarland.displayName = 'ChristmasGarland';
+Christmas3DButton.displayName = 'Christmas3DButton';
 
 interface AdventCalendarDialogProps {
   open: boolean;
@@ -443,46 +482,75 @@ export const AdventCalendarDialog = memo(({ open, onOpenChange }: AdventCalendar
     return new Set<number>();
   });
 
-  // Modal de célébration & déballage en direct
-  const [celebrationReward, setCelebrationReward] = useState<AdventReward | null>(null);
-  const [isUnwrapping, setIsUnwrapping] = useState(false);
-
-  // Modal d'inspection (quand on clique sur une case pour voir ce qu'elle contient)
-  const [inspectedReward, setInspectedReward] = useState<AdventReward | null>(null);
-
-  // Mode Démo / Test : permet de débloquer ou réinitialiser n'importe quel jour pour tester
+  // Mode Démo / Test : permet de débloquer ou tester n'importe quel jour
   const [demoMode, setDemoMode] = useState<boolean>(() => {
-    // Si on n'est pas en décembre, activer le mode test par défaut pour faciliter la vérification
     return new Date().getMonth() !== 11;
   });
 
   // Jour actuel de décembre
   const now = new Date();
   const isDecember = now.getMonth() === 11;
-  const currentDayOfMonth = isDecember ? Math.min(25, Math.max(1, now.getDate())) : (demoMode ? 1 : 1);
+  const currentDayOfMonth = isDecember ? Math.min(25, Math.max(1, now.getDate())) : 1;
+
+  // Jour sélectionné dans le chalet 3D (par défaut : le jour actuel ou premier non réclamé)
+  const [selectedDay, setSelectedDay] = useState<number>(() => {
+    return currentDayOfMonth;
+  });
+
+  // Vue sélectionnée : 'chalet' (la scène 3D complète) ou 'grid' (la grille des 25 cadeaux)
+  const [viewMode, setViewMode] = useState<'chalet' | 'grid'>('chalet');
+
+  // Modal de célébration & unboxing
+  const [celebrationReward, setCelebrationReward] = useState<AdventReward | null>(null);
+  const [isOpening, setIsOpening] = useState(false);
 
   // Nombre de jours réclamés sur 25
   const claimedCount = claimedDays.size;
   const progressPercent = Math.min(100, Math.round((claimedCount / 25) * 100));
 
-  // Paliers majeurs
-  const MILESTONES = [5, 10, 15, 20, 25];
+  // Récupérer l'objet de récompense du jour sélectionné
+  const activeReward = useMemo(() => {
+    return ADVENT_REWARDS.find(r => r.day === selectedDay) || ADVENT_REWARDS[0];
+  }, [selectedDay]);
 
-  // Exécuter la réclamation d'un cadeau
-  const handleClaim = useCallback(async (reward: AdventReward, isCatchup: boolean) => {
-    if (isCatchup) {
+  // Statut du jour sélectionné
+  const isSelectedClaimed = claimedDays.has(selectedDay);
+  const isSelectedToday = demoMode ? !isSelectedClaimed : selectedDay === currentDayOfMonth;
+  const isSelectedPast = demoMode ? false : selectedDay < currentDayOfMonth;
+  const isSelectedFuture = demoMode ? false : selectedDay > currentDayOfMonth;
+
+  // Exécuter l'ouverture d'un cadeau
+  const handleOpenGift = useCallback(async (reward: AdventReward) => {
+    const isClaimed = claimedDays.has(reward.day);
+    if (isClaimed) {
+      // Déjà réclamé : afficher l'aperçu de la récompense
+      setCelebrationReward(reward);
+      play('navClick');
+      return;
+    }
+
+    const isPast = !demoMode && reward.day < currentDayOfMonth;
+    const isFuture = !demoMode && reward.day > currentDayOfMonth;
+
+    if (isFuture) {
+      toast.info(`Ce cadeau sera déverrouillé le ${reward.day} Décembre !`);
+      play('error');
+      return;
+    }
+
+    if (isPast) {
       const success = await showRewardedAd();
       if (!success) {
-        toast.error("Impossible de charger la vidéo publicitaire pour rattraper ce jour.");
+        toast.error("Impossible de charger la publicité pour rattraper ce jour.");
         return;
       }
     }
 
-    setIsUnwrapping(true);
+    setIsOpening(true);
     play('packTear');
 
     setTimeout(() => {
-      // 1. Enregistrer le jour dans le state & localStorage
+      // 1. Sauvegarder l'état
       setClaimedDays(prev => {
         const next = new Set(prev).add(reward.day);
         try {
@@ -491,7 +559,7 @@ export const AdventCalendarDialog = memo(({ open, onOpenChange }: AdventCalendar
         return next;
       });
 
-      // 2. Créditer les véritables objets dans l'inventaire Flipz
+      // 2. Créditer les véritables récompenses dans l'inventaire Flipz
       if (reward.packConfig) {
         addPack({
           packType: reward.packConfig.packType,
@@ -511,15 +579,15 @@ export const AdventCalendarDialog = memo(({ open, onOpenChange }: AdventCalendar
         }, reward.potionConfig.quantity || 1);
       }
 
-      setIsUnwrapping(false);
+      setIsOpening(false);
       setCelebrationReward(reward);
       play('legendaryReveal');
-      toast.success(`🎄 Jour ${reward.day} ouvert avec succès ! Récompense ajoutée à votre inventaire.`);
+      toast.success(`🎁 Cadeau du ${reward.day} Décembre déballé avec succès !`);
     }, 750);
-  }, [play, showRewardedAd, addPack, addPotion]);
+  }, [claimedDays, demoMode, currentDayOfMonth, play, showRewardedAd, addPack, addPotion]);
 
   // Réinitialiser les jours pour le mode test
-  const handleResetDaysForTesting = () => {
+  const handleResetDays = () => {
     localStorage.removeItem(STORAGE_KEY);
     setClaimedDays(new Set());
     toast.info("Calendrier réinitialisé pour vos tests !");
@@ -528,380 +596,349 @@ export const AdventCalendarDialog = memo(({ open, onOpenChange }: AdventCalendar
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-xl max-h-[92vh] overflow-y-auto p-0 bg-gradient-to-b from-[#180808] via-[#120606] to-[#0a0303] border-2 border-red-700/60 text-foreground select-none shadow-[0_0_50px_rgba(220,38,38,0.35)] rounded-3xl focus:outline-none">
+        <DialogContent className="max-w-5xl w-[96vw] max-h-[94vh] p-0 overflow-hidden bg-[#0c0404] border-2 border-amber-500/50 text-foreground select-none shadow-[0_0_60px_rgba(245,158,11,0.45)] rounded-3xl focus:outline-none">
           
-          {/* En-tête féerique avec Guirlande et En-tête */}
-          <div className="relative pt-3 pb-4 px-4 sm:px-6 bg-gradient-to-b from-red-950/70 via-red-900/30 to-transparent border-b border-red-800/30">
-            {/* Guirlande lumineuse */}
-            <ChristmasGarland />
-
-            {/* Titre & sous-titre */}
-            <div className="text-center relative z-10 space-y-1">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-950/90 border border-amber-500/40 text-amber-300 text-[11px] font-black uppercase tracking-wider shadow-inner">
-                <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
-                <span>Événement Magique de Noël</span>
-                <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
+          {/* BARRE DE CONTRÔLES SUPÉRIEURE (Header) */}
+          <div className="relative z-30 px-3 sm:px-6 py-2.5 bg-gradient-to-b from-black/90 via-black/70 to-transparent flex items-center justify-between border-b border-white/10 backdrop-blur-md">
+            {/* Titre & Progression */}
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center font-black text-black text-sm shadow-md">
+                F
               </div>
-
-              <h2 className="font-display text-2xl sm:text-3xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-200 drop-shadow-[0_2px_10px_rgba(245,158,11,0.5)]">
-                CALENDRIER DE L'AVENT
-              </h2>
-
-              <p className="text-xs text-amber-100/75 max-w-sm mx-auto">
-                25 jours féeriques, 25 cadeaux exclusifs à déballer jusqu'au grand jour de Noël !
-              </p>
+              <div>
+                <h3 className="font-display text-sm sm:text-base font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-200 leading-tight">
+                  CALENDRIER DE L'AVENT
+                </h3>
+                <p className="text-[11px] text-amber-200/80 font-semibold flex items-center gap-1.5">
+                  <Gift className="w-3 h-3 text-amber-400" />
+                  {claimedCount} / 25 Ouverts ({progressPercent}%)
+                </p>
+              </div>
             </div>
 
-            {/* Barre de Progression & Paliers Majeurs */}
-            <div className="mt-4 p-3 rounded-2xl bg-black/40 border border-amber-500/30 backdrop-blur-md">
-              <div className="flex items-center justify-between text-xs font-bold mb-2">
-                <span className="text-amber-200 flex items-center gap-1.5">
-                  <Gift className="w-4 h-4 text-amber-400" />
-                  Progression : <span className="text-white font-extrabold">{claimedCount} / 25</span> Cadeaux Ouverts
-                </span>
-                <span className="text-amber-300 font-extrabold bg-amber-500/20 px-2 py-0.5 rounded-full text-[10px]">
-                  {progressPercent}%
-                </span>
+            {/* Sélecteur de vue & Outils de test */}
+            <div className="flex items-center gap-2">
+              {/* Bascule Chalet 3D vs Grille */}
+              <div className="flex items-center p-0.5 rounded-xl bg-black/60 border border-white/15 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('chalet')}
+                  className={cn(
+                    "px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition-all cursor-pointer",
+                    viewMode === 'chalet' ? "bg-amber-400 text-black shadow-sm" : "text-white/70 hover:text-white"
+                  )}
+                >
+                  <Home className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Chalet 3D</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grid')}
+                  className={cn(
+                    "px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition-all cursor-pointer",
+                    viewMode === 'grid' ? "bg-amber-400 text-black shadow-sm" : "text-white/70 hover:text-white"
+                  )}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Grille 25</span>
+                </button>
               </div>
 
-              {/* Barre de progression candy-cane */}
-              <div className="relative h-3 w-full bg-black/60 rounded-full overflow-hidden border border-amber-500/30 shadow-inner">
-                <div
-                  className="h-full bg-gradient-to-r from-red-600 via-amber-500 to-yellow-400 rounded-full transition-all duration-700 shadow-[0_0_12px_rgba(245,158,11,0.8)]"
-                  style={{ width: `${progressPercent}%` }}
+              {/* Mode Test (pratique pour tester tous les jours hors saison) */}
+              <button
+                type="button"
+                onClick={() => setDemoMode(p => !p)}
+                className="hidden sm:inline-block px-2.5 py-1 rounded-xl bg-red-950/60 hover:bg-red-900 border border-red-700/50 text-[10px] font-bold text-amber-200 cursor-pointer"
+                title="Bascule entre mode déverrouillé et mode jour réel"
+              >
+                {demoMode ? 'Mode Test ON' : 'Mode Réel'}
+              </button>
+
+              {claimedCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleResetDays}
+                  className="hidden sm:inline-block text-[10px] text-red-400 hover:text-red-300 underline cursor-pointer"
+                >
+                  Reset
+                </button>
+              )}
+
+              {/* Bouton fermer */}
+              <button
+                type="button"
+                onClick={() => onOpenChange(false)}
+                className="w-8 h-8 rounded-full bg-black/70 hover:bg-black/90 border border-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* VUE 1 : CHALET DE NOËL 3D (Exactement le style de l'image fournie) */}
+          {viewMode === 'chalet' ? (
+            <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] max-h-[82vh] overflow-hidden flex flex-col justify-between">
+              
+              {/* IMAGE DE FOND 3D DU CHALET & DU SAPIN */}
+              <img
+                src={advent3dSceneImg}
+                alt="Chalet de Noël 3D"
+                className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
+              />
+
+              {/* OMBRAGE ET EFFET DE LUMIÈRE 3D */}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/30 pointer-events-none" />
+
+              {/* ÉTOILE DU SOMMET "F" (Flipz Golden Star) */}
+              <div className="relative z-10 pt-2 flex flex-col items-center">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-yellow-300 via-amber-400 to-amber-600 border-2 border-amber-200 flex items-center justify-center text-black font-display font-black text-2xl shadow-[0_0_30px_rgba(251,191,36,0.9)] animate-pulse">
+                  F
+                </div>
+              </div>
+
+              {/* ZONE CENTRALE : PYRAMIDE DES CADEAUX 3D INTERACTIFS */}
+              <div className="relative z-10 px-4 flex flex-col items-center justify-center my-auto">
+                
+                {/* RANGEE SUPERIEURE DE CADEAUX */}
+                <div className="flex items-end justify-center gap-1.5 sm:gap-3 mb-1">
+                  {[20, 14, 10, 16].map(day => {
+                    const r = ADVENT_REWARDS.find(x => x.day === day)!;
+                    const st = claimedDays.has(day) ? 'claimed' : (demoMode || day === currentDayOfMonth) ? 'available' : (day < currentDayOfMonth ? 'catchup' : 'locked');
+                    return (
+                      <AdventGiftBox3D
+                        key={day}
+                        day={day}
+                        color={r.color}
+                        status={st}
+                        isSelected={selectedDay === day}
+                        rewardIcon={r.icon}
+                        rewardTitle={r.title}
+                        size="sm"
+                        onClick={() => setSelectedDay(day)}
+                      />
+                    );
+                  })}
+                </div>
+
+                {/* RANGEE INTERMEDIAIRE 1 */}
+                <div className="flex items-end justify-center gap-1.5 sm:gap-2.5 mb-1">
+                  {[4, 11, 3, 18, 12, 5, 13].map(day => {
+                    const r = ADVENT_REWARDS.find(x => x.day === day)!;
+                    const st = claimedDays.has(day) ? 'claimed' : (demoMode || day === currentDayOfMonth) ? 'available' : (day < currentDayOfMonth ? 'catchup' : 'locked');
+                    return (
+                      <AdventGiftBox3D
+                        key={day}
+                        day={day}
+                        color={r.color}
+                        status={st}
+                        isSelected={selectedDay === day}
+                        rewardIcon={r.icon}
+                        rewardTitle={r.title}
+                        size="sm"
+                        onClick={() => setSelectedDay(day)}
+                      />
+                    );
+                  })}
+                </div>
+
+                {/* RANGEE DU MILIEU AVEC LE CADEAU ACTIF EN GRAND AU CENTRE */}
+                <div className="flex items-center justify-center gap-2 sm:gap-4 my-1">
+                  {/* Cadeaux à gauche */}
+                  <div className="flex items-end gap-1.5 sm:gap-2">
+                    {[17, 6, 23].map(day => {
+                      const r = ADVENT_REWARDS.find(x => x.day === day)!;
+                      const st = claimedDays.has(day) ? 'claimed' : (demoMode || day === currentDayOfMonth) ? 'available' : (day < currentDayOfMonth ? 'catchup' : 'locked');
+                      return (
+                        <AdventGiftBox3D
+                          key={day}
+                          day={day}
+                          color={r.color}
+                          status={st}
+                          isSelected={selectedDay === day}
+                          rewardIcon={r.icon}
+                          rewardTitle={r.title}
+                          size="sm"
+                          onClick={() => setSelectedDay(day)}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  {/* LE GRAND CADEAU MIS EN LUMIÈRE (Spotlight du jour sélectionné) */}
+                  <div className="relative mx-1 sm:mx-2">
+                    <AdventGiftBox3D
+                      day={activeReward.day}
+                      color={activeReward.color || 'red'}
+                      status={
+                        claimedDays.has(activeReward.day) 
+                          ? 'claimed' 
+                          : (demoMode || activeReward.day === currentDayOfMonth)
+                          ? 'available'
+                          : (activeReward.day < currentDayOfMonth ? 'catchup' : 'locked')
+                      }
+                      isSelected={true}
+                      isMainSpotlight={true}
+                      rewardIcon={activeReward.icon}
+                      rewardTitle={activeReward.title}
+                      size="md"
+                      onClick={() => handleOpenGift(activeReward)}
+                    />
+                  </div>
+
+                  {/* Cadeaux à droite */}
+                  <div className="flex items-end gap-1.5 sm:gap-2">
+                    {[8, 15, 9].map(day => {
+                      const r = ADVENT_REWARDS.find(x => x.day === day)!;
+                      const st = claimedDays.has(day) ? 'claimed' : (demoMode || day === currentDayOfMonth) ? 'available' : (day < currentDayOfMonth ? 'catchup' : 'locked');
+                      return (
+                        <AdventGiftBox3D
+                          key={day}
+                          day={day}
+                          color={r.color}
+                          status={st}
+                          isSelected={selectedDay === day}
+                          rewardIcon={r.icon}
+                          rewardTitle={r.title}
+                          size="sm"
+                          onClick={() => setSelectedDay(day)}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* RANGEE INFERIEURE / BASE DU CHALET */}
+                <div className="flex items-end justify-center gap-1.5 sm:gap-2.5">
+                  {[22, 7, 2, 24, 21, 19, 25].map(day => {
+                    const r = ADVENT_REWARDS.find(x => x.day === day)!;
+                    const st = claimedDays.has(day) ? 'claimed' : (demoMode || day === currentDayOfMonth) ? 'available' : (day < currentDayOfMonth ? 'catchup' : 'locked');
+                    return (
+                      <AdventGiftBox3D
+                        key={day}
+                        day={day}
+                        color={r.color}
+                        status={st}
+                        isSelected={selectedDay === day}
+                        rewardIcon={r.icon}
+                        rewardTitle={r.title}
+                        size="sm"
+                        onClick={() => setSelectedDay(day)}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* PIED DU CHALET : LE GROS BOUTON 3D ENNEIGÉ "OUVRIR LE CADEAU !" */}
+              <div className="relative z-20 pb-4 pt-1 px-4 flex flex-col items-center">
+                <Christmas3DButton
+                  onClick={() => handleOpenGift(activeReward)}
+                  label={
+                    isSelectedClaimed
+                      ? "CADEAU DÉJÀ DÉBALLÉ (VOIR)"
+                      : isSelectedToday
+                      ? `OUVRIR LE CADEAU DU JOUR ${activeReward.day} !`
+                      : isSelectedPast
+                      ? `RATTRAPER AVEC PUB (JOUR ${activeReward.day})`
+                      : `VERROUILLÉ (JOUR ${activeReward.day})`
+                  }
+                  sublabel={activeReward.title}
                 />
               </div>
+            </div>
+          ) : (
+            /* VUE 2 : GRILLE COMPLÈTE DES 25 CADEAUX EN 3D */
+            <div className="p-4 sm:p-6 max-h-[82vh] overflow-y-auto space-y-4 bg-gradient-to-b from-[#180808] to-[#080202]">
+              <div className="text-center space-y-1">
+                <h4 className="font-display text-lg font-black text-amber-300">
+                  Vue Grille des 25 Jours de Noël
+                </h4>
+                <p className="text-xs text-muted-foreground">
+                  Cliquez sur n'importe quel cadeau pour le sélectionner et le déballer !
+                </p>
+              </div>
 
-              {/* Paliers étapes affichés en dessous */}
-              <div className="flex items-center justify-between mt-2 pt-1 px-1 border-t border-white/5 text-[10px]">
-                {MILESTONES.map((m) => {
-                  const isReached = claimedCount >= m;
+              <div className="grid grid-cols-4 sm:grid-cols-5 gap-3 sm:gap-4 justify-items-center">
+                {ADVENT_REWARDS.map(r => {
+                  const st = claimedDays.has(r.day)
+                    ? 'claimed'
+                    : (demoMode || r.day === currentDayOfMonth)
+                    ? 'available'
+                    : (r.day < currentDayOfMonth ? 'catchup' : 'locked');
+
                   return (
-                    <div key={m} className="flex flex-col items-center gap-0.5">
-                      <span className={cn(
-                        "w-5 h-5 rounded-full flex items-center justify-center font-black text-[9px] border transition-all",
-                        isReached 
-                          ? "bg-amber-400 text-black border-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.8)]"
-                          : "bg-black/60 text-muted-foreground border-white/10"
-                      )}>
-                        {isReached ? '✓' : m}
-                      </span>
-                      <span className={cn(
-                        "text-[9px] font-semibold",
-                        isReached ? "text-amber-300" : "text-white/40"
-                      )}>
-                        {m === 25 ? '🎅 Fin' : `J${m}`}
+                    <div key={r.day} className="flex flex-col items-center gap-1">
+                      <AdventGiftBox3D
+                        day={r.day}
+                        color={r.color}
+                        status={st}
+                        isSelected={selectedDay === r.day}
+                        rewardIcon={r.icon}
+                        rewardTitle={r.title}
+                        size="md"
+                        onClick={() => {
+                          setSelectedDay(r.day);
+                          handleOpenGift(r);
+                        }}
+                      />
+                      <span className="text-[10px] font-bold text-amber-200/80 truncate max-w-[80px]">
+                        {r.title}
                       </span>
                     </div>
                   );
                 })}
               </div>
             </div>
-
-            {/* Outils Mode Démo (très pratique pour tester hors saison) */}
-            <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground px-1">
-              <span className="flex items-center gap-1 text-amber-200/80">
-                <Clock className="w-3.5 h-3.5 text-amber-400" />
-                {isDecember 
-                  ? `Aujourd'hui : ${currentDayOfMonth} Décembre`
-                  : "Aperçu de la saison de Noël"}
-              </span>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setDemoMode(prev => !prev)}
-                  className="text-[10px] text-amber-300/80 hover:text-amber-200 underline cursor-pointer"
-                  title="Permet de débloquer les jours pour tester l'animation"
-                >
-                  {demoMode ? 'Mode Réel' : 'Mode Test (Débloquer tout)'}
-                </button>
-                {claimedCount > 0 && (
-                  <button
-                    onClick={handleResetDaysForTesting}
-                    className="text-[10px] text-red-400 hover:text-red-300 underline cursor-pointer"
-                  >
-                    Réinitialiser
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Grille des 25 Cases de l'Avent */}
-          <div className="p-4 sm:p-6 space-y-3">
-            <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5">
-              {ADVENT_REWARDS.map((reward) => {
-                const isClaimed = claimedDays.has(reward.day);
-                // Si mode test activé, on peut ouvrir n'importe quel jour non réclamé !
-                const isToday = demoMode ? !isClaimed : reward.day === currentDayOfMonth;
-                const isPast = demoMode ? false : reward.day < currentDayOfMonth;
-                const isFuture = demoMode ? false : reward.day > currentDayOfMonth;
-
-                // Case spéciale jour 25
-                if (reward.day === 25) {
-                  return (
-                    <div
-                      key={reward.day}
-                      onClick={() => {
-                        if (isClaimed) {
-                          setInspectedReward(reward);
-                        } else if (isToday || (demoMode && !isClaimed)) {
-                          handleClaim(reward, false);
-                        } else if (isPast) {
-                          handleClaim(reward, true);
-                        } else {
-                          setInspectedReward(reward);
-                        }
-                      }}
-                      className={cn(
-                        "col-span-4 sm:col-span-5 relative p-4 rounded-2xl border-2 transition-all duration-300 group cursor-pointer flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xl overflow-hidden",
-                        isClaimed
-                          ? "bg-gradient-to-r from-red-950/40 via-amber-950/30 to-red-950/40 border-amber-500/30 opacity-80"
-                          : "bg-gradient-to-r from-red-900/90 via-red-800 to-amber-900/90 border-amber-400 shadow-[0_0_30px_rgba(245,158,11,0.5)] hover:scale-[1.01] active:scale-[0.99]"
-                      )}
-                    >
-                      {/* Lueur de fond dorée */}
-                      <div className="absolute -inset-1 bg-gradient-to-r from-amber-500/20 via-red-500/20 to-amber-500/20 blur-lg pointer-events-none" />
-
-                      <div className="relative flex items-center gap-3">
-                        {/* Grosse boîte cadeau animée */}
-                        <div className={cn(
-                          "w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shadow-lg border-2 transition-transform duration-300",
-                          isClaimed 
-                            ? "bg-amber-950/60 border-amber-500/40"
-                            : "bg-gradient-to-br from-amber-400 to-amber-600 border-amber-200 text-black shadow-amber-500/50 animate-gift-shake group-hover:scale-110"
-                        )}>
-                          {isClaimed ? '🎁' : '🎄'}
-                        </div>
-
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-black uppercase tracking-wider text-amber-300 bg-black/40 px-2 py-0.5 rounded-full border border-amber-400/30">
-                              25 DÉCEMBRE
-                            </span>
-                            <span className="text-xs font-bold text-amber-200 flex items-center gap-1">
-                              <CrownIcon className="w-3.5 h-3.5 text-amber-400 fill-current" />
-                              Grand Cadeau Suprême
-                            </span>
-                          </div>
-                          <h3 className="font-display text-base sm:text-lg font-black text-white drop-shadow-md">
-                            {reward.title}
-                          </h3>
-                          <p className="text-xs text-amber-100/80">
-                            {reward.subtitle}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Bouton d'action */}
-                      <div className="relative w-full sm:w-auto flex justify-end">
-                        {isClaimed ? (
-                          <div className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
-                            <Check className="w-4 h-4" />
-                            Déballé & Ajouté à l'inventaire
-                          </div>
-                        ) : isToday || (demoMode && !isClaimed) ? (
-                          <button
-                            type="button"
-                            className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-black font-black text-xs uppercase tracking-wider shadow-lg hover:shadow-amber-500/50 transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
-                          >
-                            <Sparkles className="w-4 h-4 fill-current" />
-                            OUVRIR MON GRAND CADEAU !
-                          </button>
-                        ) : isPast ? (
-                          <button
-                            type="button"
-                            className="w-full sm:w-auto px-5 py-2 rounded-xl bg-amber-500 text-black font-black text-xs uppercase flex items-center justify-center gap-1.5 shadow-md active:scale-95"
-                          >
-                            <Play className="w-3.5 h-3.5 fill-current" /> Rattraper (Pub)
-                          </button>
-                        ) : (
-                          <div className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-black/50 border border-white/10 text-muted-foreground text-xs font-bold">
-                            <Lock className="w-3.5 h-3.5" />
-                            Déblocage le 25 Décembre
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                }
-
-                // Cases 1 à 24
-                return (
-                  <button
-                    key={reward.day}
-                    type="button"
-                    onClick={() => {
-                      if (isClaimed) {
-                        setInspectedReward(reward);
-                      } else if (isToday || (demoMode && !isClaimed)) {
-                        handleClaim(reward, false);
-                      } else if (isPast) {
-                        handleClaim(reward, true);
-                      } else {
-                        setInspectedReward(reward);
-                      }
-                    }}
-                    className={cn(
-                      "relative aspect-[4/5] rounded-2xl p-2 flex flex-col justify-between items-center border transition-all duration-300 group cursor-pointer overflow-hidden",
-                      // Déjà réclamé
-                      isClaimed && "bg-gradient-to-b from-black/60 to-black/80 border-amber-500/20 opacity-75 hover:opacity-100",
-                      // Disponible AUJOURD'HUI
-                      isToday && !isClaimed && "bg-gradient-to-b from-red-600 via-red-800 to-red-950 border-amber-400 ring-2 ring-amber-400/60 shadow-[0_0_20px_rgba(245,158,11,0.5)] scale-[1.02] active:scale-95",
-                      // Jour passé à rattraper
-                      isPast && !isClaimed && "bg-gradient-to-b from-red-950/60 to-black/80 border-red-500/40 hover:border-amber-400/60 active:scale-95",
-                      // Futur verrouillé
-                      isFuture && !demoMode && "bg-black/50 border-white/10 opacity-60 hover:opacity-80",
-                      // Paliers intermédiaires (jours 5, 10, 15, 20, 24)
-                      reward.highlight && !isClaimed && "ring-1 ring-amber-400 shadow-md"
-                    )}
-                  >
-                    {/* Ruban décoratif pour les jours disponibles */}
-                    {isToday && !isClaimed && (
-                      <div className="absolute -top-6 -right-6 w-12 h-12 bg-amber-400 rotate-45 pointer-events-none opacity-90 shadow-md" />
-                    )}
-
-                    {/* En-tête de la case : Numéro du jour */}
-                    <div className="flex items-center justify-between w-full">
-                      <span className={cn(
-                        "w-6 h-6 rounded-lg flex items-center justify-center font-display font-black text-xs shadow-sm",
-                        isToday && !isClaimed
-                          ? "bg-amber-400 text-black font-extrabold shadow-amber-500/50"
-                          : isClaimed
-                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                          : "bg-white/10 text-white"
-                      )}>
-                        {reward.day}
-                      </span>
-
-                      {/* Badge d'état dans le coin */}
-                      {isClaimed ? (
-                        <span className="w-4 h-4 rounded-full bg-emerald-500 text-black flex items-center justify-center text-[10px] font-black shadow-sm">
-                          ✓
-                        </span>
-                      ) : isPast ? (
-                        <span className="flex items-center text-[9px] font-bold text-amber-300 bg-amber-500/30 px-1.5 py-0.5 rounded-full border border-amber-400/40">
-                          <Play className="w-2 h-2 fill-current mr-0.5" /> Pub
-                        </span>
-                      ) : isFuture && !demoMode ? (
-                        <Lock className="w-3.5 h-3.5 text-muted-foreground/70" />
-                      ) : reward.highlight ? (
-                        <Star className="w-3.5 h-3.5 text-amber-400 fill-current animate-pulse" />
-                      ) : null}
-                    </div>
-
-                    {/* Icône du Cadeau / Objet */}
-                    <div className={cn(
-                      "text-2xl sm:text-3xl transition-transform duration-300 my-auto",
-                      isToday && !isClaimed && "animate-gift-shake group-hover:scale-125",
-                      isClaimed && "grayscale-[25%] opacity-80 group-hover:scale-110",
-                      !isClaimed && !isToday && "group-hover:scale-110"
-                    )}>
-                      {isClaimed ? '🎁' : reward.icon}
-                    </div>
-
-                    {/* Bas de case : Statut ou Action */}
-                    <div className="w-full text-center">
-                      {isToday && !isClaimed ? (
-                        <span className="inline-block w-full py-0.5 rounded-md bg-amber-400 text-black text-[9px] font-black uppercase tracking-tight shadow-sm animate-pulse">
-                          OUVRIR !
-                        </span>
-                      ) : isClaimed ? (
-                        <span className="text-[9px] font-bold text-emerald-400/90 truncate block">
-                          Ouvert
-                        </span>
-                      ) : isPast ? (
-                        <span className="text-[9px] font-bold text-amber-300/90 truncate block">
-                          Rattraper
-                        </span>
-                      ) : (
-                        <span className="text-[9px] font-medium text-white/40 truncate block">
-                          {reward.day} Déc.
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Note d'encouragement de Noël */}
-            <div className="p-3 rounded-2xl bg-gradient-to-r from-red-950/40 via-red-900/30 to-red-950/40 border border-red-700/40 text-center text-xs text-amber-100/90 flex items-center justify-center gap-2 shadow-inner">
-              <span className="text-base">🎅</span>
-              <span>Reviens chaque jour de décembre pour récupérer tous les boosters et potions de Noël !</span>
-            </div>
-          </div>
+          )}
         </DialogContent>
       </Dialog>
 
-      {/* MODAL DE CÉLÉBRATION / UNBOXING EN DIRECT */}
+      {/* MODAL 3D D'UNBOXING & CÉLÉBRATION EN DIRECT (Ouverture du cadeau) */}
       {celebrationReward && (
         <Dialog open={!!celebrationReward} onOpenChange={() => setCelebrationReward(null)}>
-          <DialogContent className="max-w-sm p-6 bg-gradient-to-b from-[#240808] via-[#1a0505] to-[#0d0202] border-2 border-amber-400 text-center text-foreground select-none shadow-[0_0_60px_rgba(245,158,11,0.6)] rounded-3xl animate-unwrap-burst">
+          <DialogContent className="max-w-md p-6 bg-gradient-to-b from-[#240808] via-[#1a0505] to-[#0a0202] border-2 border-amber-400 text-center text-foreground select-none shadow-[0_0_60px_rgba(245,158,11,0.7)] rounded-3xl animate-unwrap-burst">
             
-            {/* Effet soleil doré rotatif en arrière-plan */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none rounded-3xl opacity-20">
-              <div className="absolute -inset-24 bg-[radial-gradient(circle,_rgba(251,191,36,0.5)_0%,_transparent_70%)] animate-sunburst-spin" />
+            {/* Rayons solaires dorés rotatifs en 3D */}
+            <div className="absolute inset-0 overflow-hidden pointer-events-none rounded-3xl opacity-25">
+              <div className="absolute -inset-24 bg-[radial-gradient(circle,_rgba(251,191,36,0.6)_0%,_transparent_70%)] animate-sunburst-spin" />
             </div>
 
-            <div className="relative z-10 space-y-3">
+            <div className="relative z-10 space-y-4">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-xs font-black uppercase tracking-wider">
                 <Sparkles className="w-3.5 h-3.5" />
                 CADEAU DU {celebrationReward.day} DÉCEMBRE
                 <Sparkles className="w-3.5 h-3.5" />
               </div>
 
-              {/* Grosse Icône animée */}
-              <div className="w-24 h-24 mx-auto rounded-3xl bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600 border-2 border-amber-200 flex items-center justify-center text-5xl shadow-[0_0_35px_rgba(245,158,11,0.7)] animate-bounce">
+              {/* Boîte Cadeau 3D qui saute de joie */}
+              <div className="w-24 h-24 mx-auto flex items-center justify-center text-6xl drop-shadow-[0_0_25px_rgba(251,191,36,0.8)] animate-bounce">
                 {celebrationReward.icon}
               </div>
 
-              <h3 className="font-display text-2xl font-black text-white drop-shadow-lg">
-                {celebrationReward.title}
-              </h3>
-
-              <div className="p-3 rounded-2xl bg-black/60 border border-amber-500/30 text-amber-200 font-bold text-sm shadow-inner">
-                {celebrationReward.subtitle}
+              <div>
+                <h3 className="font-display text-2xl font-black text-white drop-shadow-md">
+                  {celebrationReward.title}
+                </h3>
+                <p className="mt-1 text-sm font-extrabold text-amber-300">
+                  {celebrationReward.subtitle}
+                </p>
               </div>
 
-              <p className="text-xs text-muted-foreground leading-relaxed">
+              <div className="p-3 rounded-2xl bg-black/60 border border-amber-500/30 text-xs text-amber-100/90 leading-relaxed shadow-inner">
                 {celebrationReward.packConfig
                   ? "🎉 Le booster a été ajouté directement à votre Inventaire ! Vous pouvez l'ouvrir quand vous voulez."
                   : celebrationReward.potionConfig
-                  ? "🧪 La potion a été ajoutée à vos potions dans l'Inventaire !"
+                  ? "🧪 La potion a été ajoutée à votre réserve de potions dans l'Inventaire !"
                   : "✨ Récompense festive active sur votre compte Flipz !"}
-              </p>
+              </div>
 
+              {/* Bouton de confirmation */}
               <Button
+                type="button"
                 onClick={() => setCelebrationReward(null)}
-                className="w-full mt-2 py-3 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 hover:from-amber-500 hover:to-amber-400 text-black font-black text-sm uppercase tracking-wider shadow-xl cursor-pointer"
+                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 hover:from-amber-500 hover:to-amber-400 text-black font-black text-sm uppercase tracking-wider shadow-xl cursor-pointer"
               >
-                GÉNIAL, MERCI LE PÈRE NOËL ! 🎁
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
-
-      {/* MODAL D'INSPECTION (Quand on clique sur une case pour prévisualiser son contenu) */}
-      {inspectedReward && (
-        <Dialog open={!!inspectedReward} onOpenChange={() => setInspectedReward(null)}>
-          <DialogContent className="max-w-xs p-5 bg-gradient-to-b from-[#180808] to-[#0a0303] border border-amber-500/40 text-center text-foreground rounded-2xl">
-            <div className="space-y-3">
-              <div className="text-4xl">{inspectedReward.icon}</div>
-              <h4 className="font-display text-lg font-black text-amber-200">
-                Jour {inspectedReward.day} : {inspectedReward.title}
-              </h4>
-              <p className="text-xs text-white/80 p-2.5 rounded-xl bg-black/40 border border-white/10 font-semibold">
-                {inspectedReward.subtitle}
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setInspectedReward(null)}
-                className="w-full text-xs font-bold border-white/20"
-              >
-                Fermer
+                GÉNIAL, MERCI ! 🎁
               </Button>
             </div>
           </DialogContent>
@@ -912,11 +949,3 @@ export const AdventCalendarDialog = memo(({ open, onOpenChange }: AdventCalendar
 });
 
 AdventCalendarDialog.displayName = 'AdventCalendarDialog';
-
-function CrownIcon(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" />
-    </svg>
-  );
-}
