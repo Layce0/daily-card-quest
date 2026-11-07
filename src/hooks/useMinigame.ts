@@ -159,98 +159,66 @@ export const useMinigame = () => {
     // Record as purchased in current cycle
     writePurchases(purchasesKey, [...readPurchases(purchasesKey), item.id]);
 
-    // 1. Pack
-    if (item.type === 'pack' && item.packConfig) {
+    // Deliver the structured reward of the catalogue item.
+    const reward = item.reward;
+
+    // 1. Packs (stored in the inventory)
+    (reward.packs || []).forEach(pack => {
       addPack({
-        packId: `market_${item.packConfig.type}_${Date.now()}`,
-        packType: item.packConfig.type,
-        name: item.packConfig.name,
-        cardCount: item.packConfig.cardCount,
+        packId: `market_${pack.type}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        packType: pack.type,
+        name: pack.name,
+        cardCount: pack.cardCount,
         cards: [],
       });
-      toast.success(`${item.title} envoyé dans votre inventaire !`);
-    }
+    });
 
-    // 2. Potion
-    else if (item.type === 'potion' && item.potionConfig) {
+    // 2. Potions
+    (reward.potions || []).forEach(potion => {
       addPotion({
-        type: item.potionConfig.type,
-        name: item.title,
+        type: potion.type,
+        name: potion.name,
         description: item.description,
-        config: item.potionConfig,
+        config: { multiplier: potion.multiplier, bonus: potion.bonus, duration_hours: potion.durationHours },
       }, 1);
-      toast.success(`${item.title} ajoutée à vos potions !`);
-    }
+    });
 
-    // 3. Bundle (Packs + Potions)
-    else if (item.type === 'bundle') {
-      if (item.bundlePacks) {
-        item.bundlePacks.forEach(bp => {
-          addPack({
-            packId: `bundle_${bp.type}_${Date.now()}_${Math.random()}`,
-            packType: bp.type,
-            name: bp.name,
-            cardCount: bp.cardCount,
-            cards: [],
-          });
-        });
-      }
-      if (item.bundlePotions) {
-        item.bundlePotions.forEach(bp => {
-          addPotion({
-            type: bp.type,
-            name: bp.name,
-            config: { multiplier: bp.multiplier, bonus: bp.bonus },
-          }, 1);
-        });
-      }
-      toast.success(`Bundle « ${item.title} » livré dans votre inventaire !`);
-    }
-
-    // 4. Random card of given rarity
-    else if (item.type === 'card_random' && item.cardRarity) {
-      const pool = allCards.filter(c => c.rarity === item.cardRarity);
-      const targetCard = pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : allCards[0];
-      if (targetCard) {
+    // 3. Random cards of a given rarity
+    for (const cardReward of reward.cards || []) {
+      const pool = cardReward.rarity === 'event'
+        ? allCards.filter(c => !!c.custom_rarity || !!c.booster_id)
+        : allCards.filter(c => c.rarity === cardReward.rarity && !c.booster_id);
+      for (let i = 0; i < cardReward.count && pool.length > 0; i++) {
+        const targetCard = pool[Math.floor(Math.random() * pool.length)];
         const nowIso = new Date().toISOString();
         saveCardObtainedAt(user?.id, targetCard.id, nowIso);
         if (user?.id) {
-          try {
-            await supabase.from('user_cards').insert({
-              user_id: user.id,
-              card_id: targetCard.id,
-              obtained_at: nowIso,
-            });
-          } catch (e) {
-            console.warn('user_cards insert error in market:', e);
-          }
+          const { error } = await supabase.from('user_cards').insert({
+            user_id: user.id,
+            card_id: targetCard.id,
+            obtained_at: nowIso,
+          });
+          if (error) console.warn('user_cards insert error in market:', error);
         }
-        toast.success(`Carte « ${targetCard.title} » ajoutée à votre collection !`);
       }
     }
 
-    // 5. Joker : Pick ANY card of rarity!
-    else if (item.type === 'joker_pick') {
-      const rarity = item.jokerRarity || 'epic';
-      if (onJokerOpen) {
-        onJokerOpen(rarity, item.title);
-      } else {
-        toast.success('Joker activé ! Sélectionnez votre carte.');
-      }
+    // 4. Jokers: the player picks the card
+    const firstJoker = (reward.jokers || [])[0];
+    if (firstJoker) {
+      if (onJokerOpen) onJokerOpen(firstJoker.rarity, item.title);
+      else toast.success('Joker activé ! Sélectionnez votre carte.');
     }
 
-    // 6. Daily Reset : Instant recharge of daily draw
-    else if (item.type === 'daily_reset') {
-      if (user?.id) {
-        sessionStorage.removeItem(`flipz_last_drawn_daily_${user.id}`);
-      }
-      toast.success('⚡ Tirage quotidien instantanément rechargé ! Allez tirer votre carte sur l\'accueil.');
+    if (reward.dailyRecharges && user?.id) {
+      sessionStorage.removeItem(`flipz_last_drawn_daily_${user.id}`);
     }
 
-    // 7. Winstreak Shield
-    else if (item.type === 'winstreak_shield') {
-      toast.success('🛡️ Bouclier de Série activé ! Votre série quotidienne est protégée.');
-    }
+    toast.success(
+      reward.packs?.length
+        ? `${item.title} envoyé dans votre inventaire !`
+        : `${item.title} obtenu !`
+    );
 
     return true;
   }, [spendCoins, purchasesKey, coinsKey, addPack, addPotion, allCards, user?.id]);
