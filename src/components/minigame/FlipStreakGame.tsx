@@ -45,6 +45,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
   const finished = gameOver || gameWon || cashedOut;
 
   const loot = tierForStreak(streak)?.coins || 0;
+  const nextTier = streak < 7 ? tierForStreak(streak + 1) : null;
 
   // Initialize fresh game session
   const initGame = useCallback(async () => {
@@ -234,41 +235,49 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
 
   return (
     <section 
-      className="flex flex-col justify-between w-full max-w-md mx-auto h-[calc(100vh-130px)] max-h-[640px] min-h-[480px] px-2 select-none"
+      className="flex flex-col items-center gap-2.5 sm:gap-3 w-full max-w-md mx-auto px-1 select-none pb-4"
       aria-label="Le Défi Plus ou Moins"
     >
-      {/* 1. COMPACT PROGRESSION TRACK (7 PALIERS ÉPURÉS FLIPZ) */}
-      <div className="shrink-0 flex items-center justify-between gap-1 px-3 py-1.5 rounded-2xl bg-card border border-border shadow-sm">
+      {/* 1. PROGRESSION TRACK (7 PALIERS AVEC MONTANTS DE GAIN VISIBLES) */}
+      <div className="w-full flex items-center justify-between gap-1 px-3 py-2 rounded-2xl bg-card border border-border shadow-sm">
         {/* Streak indicator */}
         <div className="flex items-center gap-1.5 text-xs font-black text-muted-foreground shrink-0">
           <Flame className="w-4 h-4 text-orange-400 fill-orange-400 animate-pulse" />
           <span>Série <b className="text-foreground text-sm">{streak}/7</b></span>
         </div>
 
-        {/* 7 Compact Dots */}
+        {/* 7 Nodes with Coins under each node */}
         <div className="flex items-center gap-1 sm:gap-2">
           {TIERS.map((tier) => {
             const isCompleted = streak >= tier.level;
             const isCurrent = streak + 1 === tier.level;
 
             return (
-              <div
-                key={tier.level}
-                title={`Palier ${tier.level} : ${tier.coins} pièces`}
-                className={cn(
-                  "w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-[10px] sm:text-xs font-black transition-all",
-                  isCompleted && "bg-emerald-500 text-white shadow-sm scale-95",
-                  isCurrent && "bg-amber-500 text-black ring-2 ring-amber-400 ring-offset-2 ring-offset-background scale-110 shadow-md",
-                  !isCompleted && !isCurrent && "bg-muted text-muted-foreground/60"
-                )}
-              >
-                {isCompleted ? (
-                  <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3]" />
-                ) : tier.level === 7 ? (
-                  <Crown className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400" />
-                ) : (
-                  <span>{tier.level}</span>
-                )}
+              <div key={tier.level} className="flex flex-col items-center">
+                <div
+                  title={`Palier ${tier.level} : ${tier.coins} pièces`}
+                  className={cn(
+                    "w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-[10px] sm:text-xs font-black transition-all",
+                    isCompleted && "bg-emerald-500 text-white shadow-sm scale-95",
+                    isCurrent && "bg-amber-500 text-black ring-2 ring-amber-400 ring-offset-2 ring-offset-background scale-110 shadow-md",
+                    !isCompleted && !isCurrent && "bg-muted text-muted-foreground/60"
+                  )}
+                >
+                  {isCompleted ? (
+                    <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3]" />
+                  ) : tier.level === 7 ? (
+                    <Crown className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400" />
+                  ) : (
+                    <span>{tier.level}</span>
+                  )}
+                </div>
+                {/* Coin value under each tier */}
+                <span className={cn(
+                  "text-[9px] font-bold tabular-nums leading-tight mt-0.5",
+                  isCompleted ? "text-emerald-400" : isCurrent ? "text-amber-300 font-black" : "text-muted-foreground/60"
+                )}>
+                  {tier.coins >= 1000 ? `${(tier.coins / 1000).toFixed(1)}k` : tier.coins}
+                </span>
               </div>
             );
           })}
@@ -277,80 +286,97 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
         {/* Jackpot target */}
         <div className="flex items-center gap-1 text-xs font-black text-amber-400 shrink-0">
           <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          <span className="tabular-nums">{TIERS[TIERS.length - 1]?.coins.toLocaleString('fr-FR')}</span>
+          <span className="tabular-nums">3 500</span>
         </div>
       </div>
 
-      {/* 2. THE CARD TABLE (CARTES GRAND FORMAT & PROÉMINENTES) */}
-      <div className="flex-1 flex flex-col justify-center my-auto min-h-0 py-1 sm:py-2">
-        <div className="flex items-center justify-center gap-3 sm:gap-5 w-full px-1">
-          {/* Current Card */}
-          <div className="flex flex-col items-center flex-1 max-w-[170px] sm:max-w-[195px] min-h-0">
-            <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1">
-              Carte Actuelle
-            </span>
-            <div className="w-full aspect-[2.5/3.5] rounded-2xl overflow-hidden shadow-xl border-2 transition-transform hover:scale-[1.02]">
-              <ChallengeCardFace card={currentCard} />
-            </div>
-          </div>
-
-          {/* VS Center Emblem */}
-          <div className="flex flex-col items-center justify-center shrink-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-card border-2 border-border/80 shadow-md flex items-center justify-center">
-              <span className="text-xs sm:text-sm font-black text-amber-400">VS</span>
-            </div>
-          </div>
-
-          {/* Next Card */}
-          <div className="flex flex-col items-center flex-1 max-w-[170px] sm:max-w-[195px] min-h-0">
-            <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-primary mb-1.5 flex items-center gap-1">
-              {nextCard ? 'Révélée' : 'Prochaine'}
-            </span>
-            <div className="w-full aspect-[2.5/3.5] rounded-2xl overflow-hidden shadow-xl transition-transform hover:scale-[1.02]">
-              <ChallengeFlipCard 
-                key={round} 
-                card={nextCard || currentCard} 
-                revealed={isRevealed} 
-                onComplete={finishFlip} 
-              />
-            </div>
+      {/* 2. THE CARD TABLE (GRAND FORMAT, COHÉSIF, SANS GAP DÉMESURÉ) */}
+      <div className="w-full flex items-center justify-center gap-3 sm:gap-5 px-1 py-1">
+        {/* Current Card */}
+        <div className="flex flex-col items-center flex-1 max-w-[170px] sm:max-w-[195px] min-h-0">
+          <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-muted-foreground mb-1 flex items-center gap-1">
+            Carte Actuelle
+          </span>
+          <div className="w-full aspect-[2.5/3.5] rounded-2xl overflow-hidden shadow-xl border-2 transition-transform hover:scale-[1.02]">
+            <ChallengeCardFace card={currentCard} />
           </div>
         </div>
 
-        {/* Compact Feedback Line */}
-        <div className="h-6 mt-2 flex items-center justify-center text-center">
-          {busy && selectedGuess ? (
-            <span className="text-xs font-black text-amber-400 animate-pulse flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" />
-              {selectedGuess === 'higher' ? '▲ Pari : PLUS FORTE...' : '▼ Pari : MOINS FORTE OU ÉGALE...'}
-            </span>
-          ) : isFlipping ? (
-            <span className="text-xs font-semibold text-primary animate-pulse">
-              Révélation de la carte...
-            </span>
-          ) : lastGuessResult === 'win' ? (
-            <span className="text-xs sm:text-sm font-black text-emerald-400 flex items-center gap-1 animate-in zoom-in-95">
-              <Check className="w-4 h-4 stroke-[3]" /> Bien vu ! Étape {streak} validée (+{loot} pièces)
-            </span>
-          ) : lastGuessResult === 'lose' && nextCard ? (
-            <span className="text-xs sm:text-sm font-black text-destructive flex items-center gap-1 animate-in zoom-in-95">
-              <X className="w-4 h-4 stroke-[3]" />
-              {getRarityLabel(nextCard)} · {rarityValue(nextCard) === rarityValue(currentCard) ? 'Rareté identique' : rarityValue(nextCard) > rarityValue(currentCard) ? 'Plus forte' : 'Moins forte'}
-            </span>
-          ) : (
-            <span className="text-xs font-semibold text-muted-foreground">
-              La prochaine carte sera-t-elle plus rare ?
-            </span>
-          )}
+        {/* VS Center Emblem */}
+        <div className="flex flex-col items-center justify-center shrink-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-card border-2 border-border/80 shadow-md flex items-center justify-center">
+            <span className="text-xs sm:text-sm font-black text-amber-400">VS</span>
+          </div>
+        </div>
+
+        {/* Next Card */}
+        <div className="flex flex-col items-center flex-1 max-w-[170px] sm:max-w-[195px] min-h-0">
+          <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-primary mb-1 flex items-center gap-1">
+            {nextCard ? 'Révélée' : 'Prochaine'}
+          </span>
+          <div className="w-full aspect-[2.5/3.5] rounded-2xl overflow-hidden shadow-xl transition-transform hover:scale-[1.02]">
+            <ChallengeFlipCard 
+              key={round} 
+              card={nextCard || currentCard} 
+              revealed={isRevealed} 
+              onComplete={finishFlip} 
+            />
+          </div>
         </div>
       </div>
 
-      {/* 3. VIBRANT ARCADE ACTION CONTROLS (BOUTONS JUTEUX TACTILES) */}
-      <div className="shrink-0 space-y-2.5 pt-1">
+      {/* 3. NEXT GAIN CALLOUT (ON SAIT EXACTEMENT CE QU'ON GAGNE SI ON CONTINUE !) */}
+      {!finished && (
+        <div className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-card border border-border shadow-sm text-xs">
+          <div className="flex items-center gap-1.5 font-bold text-muted-foreground">
+            <span className="text-[11px] uppercase tracking-wider">Objectif :</span>
+            <span className="text-foreground font-black">Palier {streak + 1}</span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <span className="text-muted-foreground font-semibold">Si tu réussis :</span>
+            <div className="flex items-center gap-1 font-black text-amber-300 text-sm">
+              <span>+{nextTier?.coins.toLocaleString('fr-FR')}</span>
+              <ChallengeCoin className="h-4 w-4" />
+            </div>
+            {streak >= 1 && nextTier && (
+              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 rounded-md">
+                (+{nextTier.coins - loot} net)
+              </span>
+            )}
+            {nextTier?.potion && (
+              <span className="text-[10px] font-bold text-purple-300 bg-purple-500/15 border border-purple-500/30 px-1.5 py-0.5 rounded-md flex items-center gap-1">
+                <Zap className="w-3 h-3 text-cyan-300" /> Potion
+              </span>
+            )}
+            {nextTier?.pack && (
+              <span className="text-[10px] font-bold text-blue-300 bg-blue-500/15 border border-blue-500/30 px-1.5 py-0.5 rounded-md flex items-center gap-1">
+                <Package className="w-3 h-3 text-blue-300" /> Booster
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Compact Feedback text when guess is happening */}
+      {busy && selectedGuess ? (
+        <div className="h-5 flex items-center justify-center text-xs font-black text-amber-400 animate-pulse gap-1.5">
+          <Sparkles className="w-3.5 h-3.5" />
+          {selectedGuess === 'higher' ? 'Pari en cours : PLUS FORTE...' : 'Pari en cours : MOINS FORTE OU ÉGALE...'}
+        </div>
+      ) : lastGuessResult === 'lose' && nextCard ? (
+        <div className="h-5 flex items-center justify-center text-xs sm:text-sm font-black text-destructive gap-1 animate-in zoom-in-95">
+          <X className="w-4 h-4 stroke-[3]" />
+          {getRarityLabel(nextCard)} · {rarityValue(nextCard) === rarityValue(currentCard) ? 'Rareté identique' : rarityValue(nextCard) > rarityValue(currentCard) ? 'Plus forte' : 'Moins forte'}
+        </div>
+      ) : null}
+
+      {/* 4. ARCADE ACTION BUTTONS (DIRECTEMENT SOUS LES CARTES, ZÉRO VIDE) */}
+      <div className="w-full space-y-2 pt-0.5">
         {!finished ? (
           <>
             {/* Higher / Lower Buttons */}
-            <div className="grid grid-cols-2 gap-3 max-w-md mx-auto w-full">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3 w-full">
               {/* Plus Forte Button */}
               <button
                 type="button"
@@ -404,7 +430,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
 
             {/* Cash Out Button (Only if streak >= 1) */}
             {streak >= 1 && (
-              <div className="max-w-md mx-auto w-full pt-0.5">
+              <div className="w-full pt-0.5">
                 <button
                   type="button"
                   disabled={busy || isFlipping}
@@ -422,8 +448,8 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
             )}
           </>
         ) : (
-          /* Result Card (Replaces buttons directly without expanding screen!) */
-          <div className="p-4 rounded-2xl bg-card border border-border text-center space-y-2.5 max-w-md mx-auto shadow-xl animate-in zoom-in-95">
+          /* Result Card */
+          <div className="p-4 rounded-2xl bg-card border border-border text-center space-y-2.5 w-full shadow-xl animate-in zoom-in-95">
             {gameOver ? (
               <>
                 <div className="text-base font-black text-foreground">

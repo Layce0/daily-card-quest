@@ -7,7 +7,9 @@ import { Button } from '@/components/ui/button';
 import { MysteryCard } from '@/components/MysteryCard';
 import { PackOpeningAnimation } from '@/components/PackOpeningAnimation';
 import { PackSummary } from '@/components/shop/PackSummary';
-import { Play, Loader2, X, ChevronLeft, FastForward, Package, Flame } from 'lucide-react';
+import { Play, Loader2, X, ChevronLeft, FastForward, Package, Flame, ShoppingBag } from 'lucide-react';
+import { ChallengeCoin } from '@/components/minigame/ChallengeCoin';
+import { useMinigame } from '@/hooks/useMinigame';
 import { MinigameSection } from '@/components/minigame/MinigameSection';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUserCards } from '@/hooks/useCards';
@@ -29,7 +31,10 @@ const Packs = () => {
   const { data: activeBoosts = [] } = useActiveBoosts(user?.id);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const view = searchParams.get('tab') === 'jeu' ? 'minigame' : 'packs';
+  const { coins } = useMinigame();
+  const rawTab = searchParams.get('tab');
+  const view = rawTab === 'jeu' || rawTab === 'marche' ? 'minigame' : 'packs';
+  const currentTab = rawTab === 'marche' ? 'marche' : rawTab === 'jeu' ? 'defi' : 'packs';
   const { t } = useTranslation();
   const { showRewardedAd, showFakeAd, fakeAdCountdown, dismissFakeAd, isAdReady } = useAdMob();
   const [isWatchingAd, setIsWatchingAd] = useState(false);
@@ -271,15 +276,15 @@ const Packs = () => {
       />
 
       {!isRevealing && (
-        <div className="flex justify-center pt-2 pb-1 px-3 relative z-20">
-          <div className="flex items-center p-1 rounded-full bg-card/90 border border-border shadow-sm backdrop-blur-md" role="group" aria-label="Packs ou mini-jeu">
+        <div className="flex items-center justify-between gap-2 max-w-md mx-auto w-full px-3 pt-2 pb-1 relative z-20">
+          <div className="flex items-center p-1 rounded-full bg-card/90 border border-border shadow-sm backdrop-blur-md" role="group" aria-label="Navigation Packs et Défi">
             <button
               type="button"
-              aria-pressed={view === 'packs'}
+              aria-pressed={currentTab === 'packs'}
               onClick={() => { play('navClick'); setSearchParams({}); }}
               className={cn(
-                "px-4 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5",
-                view === 'packs'
+                "px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5",
+                currentTab === 'packs'
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               )}
@@ -290,19 +295,42 @@ const Packs = () => {
 
             <button
               type="button"
-              aria-pressed={view === 'minigame'}
+              aria-pressed={currentTab === 'defi'}
               onClick={() => { play('navClick'); setSearchParams({ tab: 'jeu' }); }}
               className={cn(
-                "px-4 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5",
-                view === 'minigame'
+                "px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5",
+                currentTab === 'defi'
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <Flame className={cn("w-3.5 h-3.5", view === 'minigame' ? "text-amber-300" : "")} />
-              <span>Mini-Jeu & Marché</span>
+              <Flame className={cn("w-3.5 h-3.5", currentTab === 'defi' ? "text-amber-300" : "")} />
+              <span>Défi</span>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={currentTab === 'marche'}
+              onClick={() => { play('navClick'); setSearchParams({ tab: 'marche' }); }}
+              className={cn(
+                "px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5",
+                currentTab === 'marche'
+                  ? "bg-amber-500 text-white shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span>Marché</span>
             </button>
           </div>
+
+          {view === 'minigame' && (
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 shrink-0 shadow-sm animate-in fade-in">
+              <ChallengeCoin className="h-4 w-4" />
+              <span className="font-bold text-xs tabular-nums">{coins.toLocaleString('fr-FR')}</span>
+              <span className="text-[10px] text-amber-400/80 hidden sm:inline">pièces</span>
+            </div>
+          )}
         </div>
       )}
 
