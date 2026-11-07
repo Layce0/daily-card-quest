@@ -32,7 +32,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
   const gameOver = run?.status === 'lost'; const gameWon = run?.status === 'won'; const cashedOut = run?.status === 'cashed';
   const finished = gameOver || gameWon || cashedOut;
   const loot = tierForStreak(streak)?.coins || 0;
-  const nextTier = tierForStreak(streak + 1);
+  const nextTier = streak < 7 ? tierForStreak(streak + 1) : null;
   const initGame = useCallback(async () => {
     if (actionLock.current) return;
     actionLock.current = true; setBusy(true);
