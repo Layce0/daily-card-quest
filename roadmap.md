@@ -5,22 +5,27 @@
 - Packs achetés : le joueur choisit — ouvrir tout de suite ou stocker dans un inventaire
 - Cartes du mini-jeu : purement visuelles (pas ajoutées à la collection)
 - Invités : accès complet comme les comptes normaux
+- Le défi reste dans Packs (switch Packs / Mini-Jeu), carte centrale 3D comparée à la précédente
 
-## Tâches
-- [x] Refaire la table du mini-jeu avec carte centrale 3D et référence précédente
-- [x] Harmoniser les écrans de résultat, le marché et le switch Packs / Mini-jeu
-- [x] Retirer le mini-jeu de la navigation principale et vérifier téléphone / ordinateur (partie connectée, encaissement +15, 12 articles)
-- [x] Explorer le code existant (Packs.tsx, hooks booster/Halloween, edge functions, Admin.tsx)
-- [x] Migration : table market_item_images (images admin des 100 articles)
-- [x] Catalogue des 100 objets (src/lib/minigameShopCatalog.ts) + tirage cyclique 5 min (existait déjà)
-- [x] FlipStreakGame.tsx : arène Plus ou Moins, Stop ou Encore, écran défaite (existait, erreurs TS corrigées)
-- [x] MarketplaceView.tsx : 12 articles, compte à rebours, carré noir, badge Épuisé (existait)
-- [x] Inventaire (useInventory) : packs et potions stockés, ouvrables plus tard (existait)
-- [x] CardSelectorDialog.tsx : choix de carte pour les Jokers (existait, erreur TS corrigée)
-- [x] Packs.tsx : switch pilule [Packs | Mini-Jeu] (?tab=jeu)
-- [x] Admin.tsx : onglet « Catalogue Défi » (100 articles + upload image)
-- [x] Store partagé useMinigame (solde/achats synchronisés entre composants)
-- [x] Vérifier le build + test Playwright (jeu, cashout +15, achat -120, badge synchro, admin 100 lignes)
+## Décisions prises pendant la finition (autonomes)
+- Partie, solde et achats tenus par le serveur (anti-triche, synchro entre appareils, récompenses carte/pack réellement livrées)
+- Les cartes du défi viennent uniquement de la collection de base (pas de cartes exclusives de booster)
+- Les packs gagnés/achetés sont tirés par le serveur puis « Ouvrir maintenant / Garder dans l'inventaire »
+- Jokers : on choisit la carte avant de payer
 
-## Reste éventuel (non demandé)
-- Pièces/achats en localStorage (invités OK, mais non synchronisés entre appareils et contournables) — passer par une edge function si un jour les pièces ont une valeur réelle
+## Phase 1 — Finition production (en cours)
+- [ ] Règles et catalogue partagés client/serveur (paliers, rareté, cycle de 5 min, 100 objets avec récompenses structurées)
+- [ ] Catalogue : chaque objet livre exactement ce que dit sa description (bundles, doubles jokers, recharges, boucliers)
+- [ ] Base : portefeuille Pièces Défi, parties, achats par cycle (RLS + fonctions atomiques)
+- [ ] Fonction serveur du défi : état, nouvelle partie, pari, encaissement, achat (livraison cartes/packs/potions/jokers/recharges/boucliers)
+- [ ] Bouclier de série consommé automatiquement quand la série casserait
+- [ ] Scène 3D pro : table, pioche, carte précédente dans la scène, distribution / défausse, lueur de rareté, ombre
+- [ ] Interface du défi : paliers avec récompenses, chances affichées, raccourcis clavier, écrans de résultat, chargement/erreurs
+- [ ] Marché : carrés noirs élégants par type, rafraîchissement, Joker avec choix avant achat, choix ouvrir/garder pour les packs
+- [ ] Inventaire : les packs du défi s'ouvrent réellement
+- [ ] Tests (règles, cycle du marché, livraisons) + vérification navigateur téléphone/ordinateur
+
+## Phase 2 — Ensuite
+- [ ] Potions locales réellement appliquées aux tirages côté serveur (problème existant dans toute l'app : les potions stockées sur le téléphone ne sont pas lues par le serveur ; +10 %/+15 % tombent hors des tables de probabilité)
+- [ ] Vérifier la carte de l'heure pour un compte non admin (l'ajout à la collection passe par le téléphone et peut être refusé par le serveur)
+- [ ] Vérifier sur appareils Android/iOS signés

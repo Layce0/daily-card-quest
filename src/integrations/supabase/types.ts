@@ -175,6 +175,90 @@ export type Database = {
           },
         ]
       }
+      challenge_purchases: {
+        Row: {
+          created_at: string
+          cycle_id: number
+          item_id: string
+          price: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          cycle_id: number
+          item_id: string
+          price: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          cycle_id?: number
+          item_id?: string
+          price?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      challenge_runs: {
+        Row: {
+          created_at: string
+          current_card_id: string
+          finished_at: string | null
+          id: string
+          next_card_id: string
+          status: string
+          streak: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          current_card_id: string
+          finished_at?: string | null
+          id?: string
+          next_card_id: string
+          status?: string
+          streak?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          current_card_id?: string
+          finished_at?: string | null
+          id?: string
+          next_card_id?: string
+          status?: string
+          streak?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      challenge_wallets: {
+        Row: {
+          best_streak: number
+          coins: number
+          runs_played: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          best_streak?: number
+          coins?: number
+          runs_played?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          best_streak?: number
+          coins?: number
+          runs_played?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       code_redemptions: {
         Row: {
           boost_expires_at: string | null
@@ -722,6 +806,7 @@ export type Database = {
           last_free_pack_at: string | null
           last_streak_date: string | null
           streak_progress: number
+          streak_shields: number
           updated_at: string
           user_id: string
         }
@@ -731,6 +816,7 @@ export type Database = {
           last_free_pack_at?: string | null
           last_streak_date?: string | null
           streak_progress?: number
+          streak_shields?: number
           updated_at?: string
           user_id: string
         }
@@ -740,6 +826,7 @@ export type Database = {
           last_free_pack_at?: string | null
           last_streak_date?: string | null
           streak_progress?: number
+          streak_shields?: number
           updated_at?: string
           user_id?: string
         }
@@ -818,6 +905,31 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      challenge_add_streak_shields: {
+        Args: { _count: number; _user_id: string }
+        Returns: number
+      }
+      challenge_credit: {
+        Args: { _coins: number; _streak: number; _user_id: string }
+        Returns: number
+      }
+      challenge_purchase: {
+        Args: {
+          _cycle_id: number
+          _item_id: string
+          _price: number
+          _user_id: string
+        }
+        Returns: string
+      }
+      challenge_record_run: {
+        Args: { _streak: number; _user_id: string }
+        Returns: undefined
+      }
+      challenge_refund: {
+        Args: { _cycle_id: number; _item_id: string; _user_id: string }
+        Returns: undefined
+      }
       claim_daily_card_cooldown: {
         Args: {
           _claimed_at: string
