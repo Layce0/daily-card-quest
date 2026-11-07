@@ -3,6 +3,7 @@ import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import {
   hydrateSessionFromNativeStorage,
+  getSessionFromNativeStorage,
   markAuthBootstrapReady,
   syncSessionToNativeStorage,
 } from '@/lib/capacitorSession';
@@ -59,6 +60,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const initializeAuth = async () => {
       try {
         await hydrateSessionFromNativeStorage();
+        // The client is imported before Preferences hydration; explicitly restore
+        // its in-memory session before INITIAL_SESSION can erase the native copy.
+        const savedNativeSession = await getSessionFromNativeStorage();
+        if (savedNativeSession?.access_token && savedNativeSession.refresh_token) {
+          await supabase.auth.setSession({
+            access_token: savedNativeSession.access_token,
+            refresh_token: savedNativeSession.refresh_token,
+          });
+        }
 
         // Set up auth state listener FIRST
         const { data: { subscription } } = supabase.auth.onAuthStateChange(
