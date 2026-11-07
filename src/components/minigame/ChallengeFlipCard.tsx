@@ -17,14 +17,14 @@ export function ChallengeCardFace({ card }: { card: GameCard }) {
 
   return (
     <div 
-      className="relative w-full h-full bg-card rounded-xl overflow-hidden border-2 flex flex-col justify-between shadow-md select-none"
+      className="relative w-full h-full bg-card rounded-2xl overflow-hidden border-[2.5px] flex flex-col justify-between shadow-lg select-none"
       style={{ borderColor }}
     >
       {/* Top Header Badge */}
-      <div className="absolute top-1.5 left-1.5 z-10">
+      <div className="absolute top-2 left-2 z-10">
         <span 
           className={cn(
-            "px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider text-white shadow-sm",
+            "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider text-white shadow-md",
             card.custom_rarity ? 'rarity-special' : rarityConfig.bgClass
           )}
         >
@@ -33,7 +33,7 @@ export function ChallengeCardFace({ card }: { card: GameCard }) {
       </div>
 
       {/* Main Artwork */}
-      <div className="relative flex-1 w-full overflow-hidden bg-black/30 min-h-0">
+      <div className="relative flex-1 w-full overflow-hidden bg-black/40 min-h-0">
         <img 
           src={card.image_url} 
           alt={title} 
@@ -41,17 +41,17 @@ export function ChallengeCardFace({ card }: { card: GameCard }) {
           draggable={false}
           loading="lazy"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-card via-transparent to-transparent opacity-90" />
+        <div className="absolute inset-0 bg-gradient-to-t from-card via-transparent to-transparent opacity-85" />
       </div>
 
       {/* Bottom Title Bar */}
-      <div className="p-2 pt-1 bg-card shrink-0">
-        <h4 className="text-xs font-bold text-foreground truncate" title={title}>
+      <div className="p-2 sm:p-2.5 pt-1 bg-card shrink-0">
+        <h4 className="text-xs sm:text-sm font-black text-foreground truncate" title={title}>
           {title}
         </h4>
-        <div className="flex items-center justify-between text-[9px] text-muted-foreground font-semibold mt-0.5">
-          <span>FLIPZ</span>
-          <span style={{ color: borderColor }}>{rarityLabel(card)}</span>
+        <div className="flex items-center justify-between text-[10px] text-muted-foreground font-bold mt-0.5">
+          <span className="tracking-widest opacity-60">FLIPZ</span>
+          <span style={{ color: borderColor }} className="font-extrabold">{rarityLabel(card)}</span>
         </div>
       </div>
     </div>
@@ -122,7 +122,7 @@ export function ChallengeFlipCard({
           <img 
             src={card.card_back_url || cardBackImage} 
             alt="Dos de carte FLIPZ" 
-            className="w-full h-full object-cover rounded-xl select-none" 
+            className="w-full h-full object-cover rounded-2xl select-none" 
             draggable={false}
           />
         </div>

@@ -234,19 +234,19 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
 
   return (
     <section 
-      className="flex flex-col justify-between w-full max-w-sm mx-auto h-[calc(100vh-140px)] max-h-[580px] min-h-[460px] px-1 select-none"
+      className="flex flex-col justify-between w-full max-w-md mx-auto h-[calc(100vh-130px)] max-h-[640px] min-h-[480px] px-2 select-none"
       aria-label="Le Défi Plus ou Moins"
     >
       {/* 1. COMPACT PROGRESSION TRACK (7 PALIERS ÉPURÉS FLIPZ) */}
-      <div className="shrink-0 flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl bg-card border border-border shadow-sm">
+      <div className="shrink-0 flex items-center justify-between gap-1 px-3 py-1.5 rounded-2xl bg-card border border-border shadow-sm">
         {/* Streak indicator */}
-        <div className="flex items-center gap-1 text-[11px] font-bold text-muted-foreground shrink-0">
-          <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-          <span>Série <b className="text-foreground">{streak}/7</b></span>
+        <div className="flex items-center gap-1.5 text-xs font-black text-muted-foreground shrink-0">
+          <Flame className="w-4 h-4 text-orange-400 fill-orange-400 animate-pulse" />
+          <span>Série <b className="text-foreground text-sm">{streak}/7</b></span>
         </div>
 
         {/* 7 Compact Dots */}
-        <div className="flex items-center gap-1 sm:gap-1.5">
+        <div className="flex items-center gap-1 sm:gap-2">
           {TIERS.map((tier) => {
             const isCompleted = streak >= tier.level;
             const isCurrent = streak + 1 === tier.level;
@@ -256,16 +256,16 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                 key={tier.level}
                 title={`Palier ${tier.level} : ${tier.coins} pièces`}
                 className={cn(
-                  "w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black transition-all",
-                  isCompleted && "bg-emerald-500 text-white shadow-sm",
-                  isCurrent && "bg-amber-500 text-black ring-2 ring-amber-400 ring-offset-1 ring-offset-background scale-110",
+                  "w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-[10px] sm:text-xs font-black transition-all",
+                  isCompleted && "bg-emerald-500 text-white shadow-sm scale-95",
+                  isCurrent && "bg-amber-500 text-black ring-2 ring-amber-400 ring-offset-2 ring-offset-background scale-110 shadow-md",
                   !isCompleted && !isCurrent && "bg-muted text-muted-foreground/60"
                 )}
               >
                 {isCompleted ? (
-                  <Check className="w-3.5 h-3.5 stroke-[3]" />
+                  <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3]" />
                 ) : tier.level === 7 ? (
-                  <Crown className="w-3 h-3 text-amber-400" />
+                  <Crown className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400" />
                 ) : (
                   <span>{tier.level}</span>
                 )}
@@ -275,38 +275,38 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
         </div>
 
         {/* Jackpot target */}
-        <div className="flex items-center gap-1 text-[11px] font-bold text-amber-400 shrink-0">
-          <Trophy className="w-3.5 h-3.5" />
-          <span className="tabular-nums">{TIERS[TIERS.length - 1]?.coins}</span>
+        <div className="flex items-center gap-1 text-xs font-black text-amber-400 shrink-0">
+          <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          <span className="tabular-nums">{TIERS[TIERS.length - 1]?.coins.toLocaleString('fr-FR')}</span>
         </div>
       </div>
 
-      {/* 2. THE CARD TABLE (TABLE DE JEU FLIPZ SANS OVERFLOW) */}
-      <div className="flex-1 flex flex-col justify-center my-auto min-h-0 py-2">
-        <div className="flex items-center justify-center gap-3 sm:gap-4 w-full">
+      {/* 2. THE CARD TABLE (CARTES GRAND FORMAT & PROÉMINENTES) */}
+      <div className="flex-1 flex flex-col justify-center my-auto min-h-0 py-1 sm:py-2">
+        <div className="flex items-center justify-center gap-3 sm:gap-5 w-full px-1">
           {/* Current Card */}
-          <div className="flex flex-col items-center flex-1 max-w-[145px] sm:max-w-[160px] min-h-0">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
-              Actuelle
+          <div className="flex flex-col items-center flex-1 max-w-[170px] sm:max-w-[195px] min-h-0">
+            <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1">
+              Carte Actuelle
             </span>
-            <div className="w-full aspect-[2.5/3.5] rounded-xl overflow-hidden shadow-md">
+            <div className="w-full aspect-[2.5/3.5] rounded-2xl overflow-hidden shadow-xl border-2 transition-transform hover:scale-[1.02]">
               <ChallengeCardFace card={currentCard} />
             </div>
           </div>
 
-          {/* VS Divider */}
+          {/* VS Center Emblem */}
           <div className="flex flex-col items-center justify-center shrink-0">
-            <div className="w-7 h-7 rounded-full bg-card border border-border shadow-sm flex items-center justify-center">
-              <span className="text-[10px] font-black text-muted-foreground">VS</span>
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-card border-2 border-border/80 shadow-md flex items-center justify-center">
+              <span className="text-xs sm:text-sm font-black text-amber-400">VS</span>
             </div>
           </div>
 
           {/* Next Card */}
-          <div className="flex flex-col items-center flex-1 max-w-[145px] sm:max-w-[160px] min-h-0">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-primary mb-1">
+          <div className="flex flex-col items-center flex-1 max-w-[170px] sm:max-w-[195px] min-h-0">
+            <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-primary mb-1.5 flex items-center gap-1">
               {nextCard ? 'Révélée' : 'Prochaine'}
             </span>
-            <div className="w-full aspect-[2.5/3.5] rounded-xl overflow-hidden shadow-md">
+            <div className="w-full aspect-[2.5/3.5] rounded-2xl overflow-hidden shadow-xl transition-transform hover:scale-[1.02]">
               <ChallengeFlipCard 
                 key={round} 
                 card={nextCard || currentCard} 
@@ -320,116 +320,136 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
         {/* Compact Feedback Line */}
         <div className="h-6 mt-2 flex items-center justify-center text-center">
           {busy && selectedGuess ? (
-            <span className="text-xs font-bold text-amber-400 animate-pulse">
-              {selectedGuess === 'higher' ? '▲ Plus forte...' : '▼ Moins forte...'}
+            <span className="text-xs font-black text-amber-400 animate-pulse flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5" />
+              {selectedGuess === 'higher' ? '▲ Pari : PLUS FORTE...' : '▼ Pari : MOINS FORTE OU ÉGALE...'}
             </span>
           ) : isFlipping ? (
             <span className="text-xs font-semibold text-primary animate-pulse">
               Révélation de la carte...
             </span>
           ) : lastGuessResult === 'win' ? (
-            <span className="text-xs font-bold text-emerald-400 flex items-center gap-1 animate-in zoom-in-95">
-              <Check className="w-3.5 h-3.5 stroke-[3]" /> Bien vu ! Étape {streak} validée (+{loot} pièces)
+            <span className="text-xs sm:text-sm font-black text-emerald-400 flex items-center gap-1 animate-in zoom-in-95">
+              <Check className="w-4 h-4 stroke-[3]" /> Bien vu ! Étape {streak} validée (+{loot} pièces)
             </span>
           ) : lastGuessResult === 'lose' && nextCard ? (
-            <span className="text-xs font-bold text-destructive flex items-center gap-1 animate-in zoom-in-95">
-              <X className="w-3.5 h-3.5 stroke-[3]" />
+            <span className="text-xs sm:text-sm font-black text-destructive flex items-center gap-1 animate-in zoom-in-95">
+              <X className="w-4 h-4 stroke-[3]" />
               {getRarityLabel(nextCard)} · {rarityValue(nextCard) === rarityValue(currentCard) ? 'Rareté identique' : rarityValue(nextCard) > rarityValue(currentCard) ? 'Plus forte' : 'Moins forte'}
             </span>
           ) : (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs font-semibold text-muted-foreground">
               La prochaine carte sera-t-elle plus rare ?
             </span>
           )}
         </div>
       </div>
 
-      {/* 3. ACTION CONTROLS / RESULT (EN BAS DE L'ÉCRAN, ZÉRO SCROLL) */}
-      <div className="shrink-0 space-y-2 pt-1">
+      {/* 3. VIBRANT ARCADE ACTION CONTROLS (BOUTONS JUTEUX TACTILES) */}
+      <div className="shrink-0 space-y-2.5 pt-1">
         {!finished ? (
           <>
             {/* Higher / Lower Buttons */}
-            <div className="grid grid-cols-2 gap-2.5 max-w-sm mx-auto">
-              {/* Plus Forte */}
+            <div className="grid grid-cols-2 gap-3 max-w-md mx-auto w-full">
+              {/* Plus Forte Button */}
               <button
                 type="button"
                 disabled={busy || isRevealed}
                 onClick={() => handleGuess('higher')}
                 className={cn(
-                  "h-12 rounded-xl font-bold text-xs sm:text-sm text-white flex items-center justify-center gap-2 transition-all active:scale-95 shadow-sm",
-                  "bg-emerald-600 hover:bg-emerald-500 border-b-2 border-emerald-800",
-                  (busy || isRevealed) && "opacity-50 cursor-not-allowed"
+                  "arcade-btn-green relative h-14 sm:h-16 px-3 rounded-2xl text-white flex items-center justify-start gap-2.5 sm:gap-3 group select-none",
+                  (busy || isRevealed) && "opacity-50 cursor-not-allowed pointer-events-none",
+                  selectedGuess === 'higher' && "ring-2 ring-white scale-[0.98]"
                 )}
               >
-                <ArrowUp className="w-4 h-4 stroke-[3]" />
-                <span>Plus forte</span>
+                {/* Icon circle with animated bouncy arrow */}
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-black/20 border border-white/20 flex items-center justify-center shrink-0 shadow-inner group-hover:scale-110 transition-transform">
+                  <ArrowUp className="w-5 h-5 sm:w-6 sm:h-6 stroke-[3] text-emerald-100 group-hover:-translate-y-1 transition-transform animate-pulse" />
+                </div>
+                <div className="flex flex-col items-start leading-none text-left">
+                  <span className="text-xs sm:text-sm font-black tracking-wide drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
+                    PLUS FORTE
+                  </span>
+                  <span className="text-[10px] sm:text-[11px] font-bold text-emerald-100/90 mt-1">
+                    Rareté supérieure
+                  </span>
+                </div>
               </button>
 
-              {/* Moins Forte / Égale */}
+              {/* Moins Forte ou Égale Button */}
               <button
                 type="button"
                 disabled={busy || isRevealed}
                 onClick={() => handleGuess('lower_or_equal')}
                 className={cn(
-                  "h-12 rounded-xl font-bold text-xs sm:text-sm text-white flex items-center justify-center gap-2 transition-all active:scale-95 shadow-sm",
-                  "bg-indigo-600 hover:bg-indigo-500 border-b-2 border-indigo-800",
-                  (busy || isRevealed) && "opacity-50 cursor-not-allowed"
+                  "arcade-btn-blue relative h-14 sm:h-16 px-3 rounded-2xl text-white flex items-center justify-start gap-2.5 sm:gap-3 group select-none",
+                  (busy || isRevealed) && "opacity-50 cursor-not-allowed pointer-events-none",
+                  selectedGuess === 'lower_or_equal' && "ring-2 ring-white scale-[0.98]"
                 )}
               >
-                <ArrowDown className="w-4 h-4 stroke-[3]" />
-                <span>Moins forte</span>
+                {/* Icon circle with animated bouncy arrow */}
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-black/20 border border-white/20 flex items-center justify-center shrink-0 shadow-inner group-hover:scale-110 transition-transform">
+                  <ArrowDown className="w-5 h-5 sm:w-6 sm:h-6 stroke-[3] text-blue-100 group-hover:translate-y-1 transition-transform animate-pulse" />
+                </div>
+                <div className="flex flex-col items-start leading-none text-left">
+                  <span className="text-xs sm:text-sm font-black tracking-wide drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
+                    MOINS FORTE
+                  </span>
+                  <span className="text-[10px] sm:text-[11px] font-black text-amber-300 mt-1 flex items-center gap-0.5">
+                    ≤ Ou égale (victoire !)
+                  </span>
+                </div>
               </button>
             </div>
 
             {/* Cash Out Button (Only if streak >= 1) */}
             {streak >= 1 && (
-              <div className="max-w-sm mx-auto">
+              <div className="max-w-md mx-auto w-full pt-0.5">
                 <button
                   type="button"
                   disabled={busy || isFlipping}
                   onClick={handleCashOut}
                   className={cn(
-                    "w-full h-10 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95",
-                    "bg-amber-500/15 border border-amber-500/40 text-amber-300 hover:bg-amber-500/25 shadow-sm",
-                    (busy || isFlipping) && "opacity-50 cursor-not-allowed"
+                    "arcade-btn-gold w-full h-11 sm:h-12 rounded-2xl font-black text-xs sm:text-sm text-amber-300 flex items-center justify-center gap-2 select-none",
+                    (busy || isFlipping) && "opacity-50 cursor-not-allowed pointer-events-none"
                   )}
                 >
-                  <ShieldCheck className="w-4 h-4 text-amber-400" />
+                  <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 animate-pulse" />
                   <span>Sécuriser mon butin : <b className="text-white ml-0.5">{loot.toLocaleString('fr-FR')}</b></span>
-                  <ChallengeCoin className="h-4 w-4" />
+                  <ChallengeCoin className="h-4 w-4 sm:h-5 sm:w-5 drop-shadow-[0_0_6px_rgba(245,158,11,0.5)]" />
                 </button>
               </div>
             )}
           </>
         ) : (
           /* Result Card (Replaces buttons directly without expanding screen!) */
-          <div className="p-3.5 rounded-xl bg-card border border-border text-center space-y-2 max-w-sm mx-auto shadow-md animate-in zoom-in-95">
+          <div className="p-4 rounded-2xl bg-card border border-border text-center space-y-2.5 max-w-md mx-auto shadow-xl animate-in zoom-in-95">
             {gameOver ? (
               <>
-                <div className="text-sm font-bold text-foreground">
+                <div className="text-base font-black text-foreground">
                   Série terminée !
                 </div>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Le butin de cette série a été perdu. L'accès est gratuit et illimité !
                 </p>
 
                 <div className="flex flex-col items-center gap-2 pt-1">
                   <Button
-                    size="default"
+                    size="lg"
                     disabled={busy}
                     onClick={initGame}
-                    className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-xl shadow-sm flex items-center justify-center gap-2"
+                    className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-black text-sm rounded-xl shadow-md flex items-center justify-center gap-2"
                   >
-                    <RotateCcw className="w-4 h-4" /> Rejouer
+                    <RotateCcw className="w-4 h-4" /> Rejouer (Accès Illimité)
                   </Button>
 
-                  <div className="flex items-center gap-4 text-[11px] text-muted-foreground pt-0.5">
+                  <div className="flex items-center gap-4 text-xs text-muted-foreground pt-0.5 font-semibold">
                     <button
                       type="button"
                       onClick={onMarket}
-                      className="hover:text-foreground transition-colors"
+                      className="hover:text-foreground transition-colors flex items-center gap-1"
                     >
-                      Aller au Marché
+                      <ShoppingBag className="w-3.5 h-3.5" /> Aller au Marché
                     </button>
                     <span>•</span>
                     <button
@@ -444,45 +464,45 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
               </>
             ) : (
               <>
-                <div className="text-sm font-bold text-amber-400 flex items-center justify-center gap-1.5">
-                  <Trophy className="w-4 h-4" />
+                <div className="text-base font-black text-amber-400 flex items-center justify-center gap-1.5">
+                  <Trophy className="w-5 h-5" />
                   <span>{gameWon ? '🎉 Victoire ultime (7/7) !' : '🎒 Butin sécurisé !'}</span>
                 </div>
 
-                <div className="flex items-center justify-center gap-1.5 text-xs text-foreground font-bold">
+                <div className="flex items-center justify-center gap-1.5 text-sm text-foreground font-black">
                   <span>+{(claimedReward?.coins || loot).toLocaleString('fr-FR')}</span>
                   <ChallengeCoin className="h-4 w-4" />
                   <span className="text-muted-foreground font-normal">ajoutées à votre cagnotte</span>
                 </div>
 
                 {claimedReward && (claimedReward.potion || claimedReward.pack || claimedReward.cardRarity) && (
-                  <div className="flex flex-wrap justify-center gap-1 text-[10px] pt-0.5">
+                  <div className="flex flex-wrap justify-center gap-1.5 text-[11px] pt-0.5">
                     {claimedReward.potion && (
-                      <span className="px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 font-semibold flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-300 font-bold flex items-center gap-1">
                         <Zap className="w-3 h-3" /> {claimedReward.potion.name}
                       </span>
                     )}
                     {claimedReward.pack && (
-                      <span className="px-2 py-0.5 rounded bg-blue-500/15 text-blue-300 font-semibold flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-300 font-bold flex items-center gap-1">
                         <Package className="w-3 h-3" /> {claimedReward.pack.name}
                       </span>
                     )}
                   </div>
                 )}
 
-                <div className="flex items-center gap-2 pt-1">
+                <div className="flex items-center gap-2.5 pt-1">
                   <Button
                     onClick={initGame}
-                    className="flex-1 h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-xl"
+                    className="flex-1 h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-black text-xs sm:text-sm rounded-xl"
                   >
-                    <RotateCcw className="w-3.5 h-3.5 mr-1" /> Rejouer
+                    <RotateCcw className="w-4 h-4 mr-1.5" /> Rejouer
                   </Button>
                   <Button
                     variant="outline"
                     onClick={onMarket}
-                    className="flex-1 h-10 font-bold text-xs rounded-xl border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
+                    className="flex-1 h-11 font-black text-xs sm:text-sm rounded-xl border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
                   >
-                    <ShoppingBag className="w-3.5 h-3.5 mr-1" /> Marché
+                    <ShoppingBag className="w-4 h-4 mr-1.5" /> Marché
                   </Button>
                 </div>
               </>
