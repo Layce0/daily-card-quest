@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Flame, Coins } from 'lucide-react';
+import { Flame } from 'lucide-react';
+import { ChallengeCoin } from './ChallengeCoin';
 import { useSfx } from '@/hooks/useSfx';
 import { useMinigame } from '@/hooks/useMinigame';
 
@@ -27,7 +28,7 @@ export const MinigameBadge = memo(() => {
         </span>
         {coins > 0 && (
           <span className="text-[9px] text-amber-400 font-mono flex items-center gap-0.5">
-            <Coins className="w-2.5 h-2.5" /> {coins}
+            <ChallengeCoin className="w-3 h-3" /> {coins}
           </span>
         )}
       </div>
