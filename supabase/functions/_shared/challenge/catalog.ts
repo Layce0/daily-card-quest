@@ -3,7 +3,7 @@ export type ChallengeCardRarity = 'common' | 'rare' | 'epic' | 'legendary';
 export type ChallengeJokerRarity = 'rare' | 'epic' | 'legendary' | 'event';
 export type ShopItemType = 'potion' | 'pack' | 'card_random' | 'joker_pick' | 'daily_reset' | 'winstreak_shield' | 'bundle';
 
-export interface ChallengePackReward { type: ChallengePackType; name: string; cardCount: number; lucky?: boolean } // lucky only for halloween "x2 Chance" packs
+export interface ChallengePackReward { type: ChallengePackType; name: string; cardCount: number; lucky?: boolean; ultra?: boolean } // halloween odds: lucky = x2 chance table, ultra = x5 chance table
 export interface ChallengePotionReward { type: 'boost_luck' | 'boost_pack'; name: string; multiplier?: number; bonus?: number; durationHours: number }
 export interface ChallengeCardReward { rarity: ChallengeCardRarity | 'event'; count: number } // random card(s) of that rarity added to the collection
 export interface ChallengeJokerReward { rarity: ChallengeJokerRarity; count: number } // the player PICKS that many cards of that rarity
@@ -1321,7 +1321,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
   {
     "id": "pack_halloween_ultra_10",
     "title": "Booster Halloween Ultra (10 Cartes)",
-    "description": "Pack Halloween de 10 cartes à ouvrir",
+    "description": "Pack Halloween de 10 cartes avec chances x5",
     "rarity": "legendary",
     "tier": 4,
     "price": 6500,
@@ -1332,7 +1332,8 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
         {
           "type": "halloween",
           "name": "Booster Halloween Ultra (10 cartes)",
-          "cardCount": 10
+          "cardCount": 10,
+          "ultra": true
         }
       ]
     }
