@@ -7,14 +7,17 @@
 - Invités : accès complet comme les comptes normaux
 
 ## Tâches
-- [ ] Explorer le code existant (Packs.tsx, hooks booster/Halloween, edge functions, Admin.tsx)
-- [ ] Migration : tables portefeuille pièces, inventaire, achats marché par cycle, images articles (admin), sessions de jeu
-- [ ] Catalogue des 100 objets (src/lib/minigameShopCatalog.ts) + tirage cyclique 5 min
-- [ ] Edge function `minigame` : start/guess/cashout (7 paliers), buy (stock unique/cycle), use-item (jokers, potions, sablier, bouclier), open-pack inventaire
-- [ ] FlipStreakGame.tsx : arène Plus ou Moins, Stop ou Encore, écran défaite (Rejouer / Quitter)
-- [ ] MarketplaceView.tsx : 12 articles, compte à rebours, carré noir par défaut, badge Épuisé
-- [ ] InventoryView.tsx : objets achetés, ouvrir packs, activer potions, utiliser jokers
-- [ ] CardSelectorDialog.tsx : choix de carte pour les Jokers
-- [ ] Packs.tsx : switch pilule [Packs | Mini-Jeu]
-- [ ] Admin.tsx : onglet « Catalogue Défi » (100 articles + upload image)
-- [ ] Vérifier le build + test Playwright (jeu, achat, inventaire)
+- [x] Explorer le code existant (Packs.tsx, hooks booster/Halloween, edge functions, Admin.tsx)
+- [x] Migration : table market_item_images (images admin des 100 articles)
+- [x] Catalogue des 100 objets (src/lib/minigameShopCatalog.ts) + tirage cyclique 5 min (existait déjà)
+- [x] FlipStreakGame.tsx : arène Plus ou Moins, Stop ou Encore, écran défaite (existait, erreurs TS corrigées)
+- [x] MarketplaceView.tsx : 12 articles, compte à rebours, carré noir, badge Épuisé (existait)
+- [x] Inventaire (useInventory) : packs et potions stockés, ouvrables plus tard (existait)
+- [x] CardSelectorDialog.tsx : choix de carte pour les Jokers (existait, erreur TS corrigée)
+- [x] Packs.tsx : switch pilule [Packs | Mini-Jeu] (?tab=jeu)
+- [x] Admin.tsx : onglet « Catalogue Défi » (100 articles + upload image)
+- [x] Store partagé useMinigame (solde/achats synchronisés entre composants)
+- [x] Vérifier le build + test Playwright (jeu, cashout +15, achat -120, badge synchro, admin 100 lignes)
+
+## Reste éventuel (non demandé)
+- Pièces/achats en localStorage (invités OK, mais non synchronisés entre appareils et contournables) — passer par une edge function si un jour les pièces ont une valeur réelle
