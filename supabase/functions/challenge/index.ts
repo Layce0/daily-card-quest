@@ -58,7 +58,7 @@ Deno.serve(async req => {
     } else if (body.action==='guess' || body.action==='cashout') {
       if (!body.runId || body.streak===undefined) return reply({error:'Partie manquante.'},400);
       const run=await checked(db.from('challenge_runs').select('*').eq('id',body.runId).eq('user_id',user.id).maybeSingle());
-      if (!run || run.status!=='active' || run.streak!==body.streak) return reply({error:'Partie déjà actualisée. Réessayez.'},409);
+      if (!run || run.status!=='active' || run.streak!==body.streak) return reply({ ...(await state()), stale:true });
       input={runId:run.id,streak:run.streak};
       if (body.action==='guess') {
         if (!body.guess) return reply({error:'Choisissez plus ou moins rare.'},400);

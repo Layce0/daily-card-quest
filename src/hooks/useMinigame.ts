@@ -9,7 +9,7 @@ import type { StoredPack } from '@/types/inventory';
 export { MARKET_CYCLE_DURATION_MS };
 export interface ChallengeRun { id: string; streak: number; status: string; currentCard: GameCard; odds: { higher: number; lowerOrEqual: number } }
 export interface ChallengeInventoryEntry { id: string; kind: 'pack' | 'potion'; payload: any; consumed_at: string | null; expires_at: string | null; created_at: string }
-export interface ChallengeState { coins: number; cycleId: number; serverTime: number; halloween: boolean; purchasedSlots: string[]; inventory: ChallengeInventoryEntry[]; deliveredIds?: string[]; run: ChallengeRun | null; revealedCard?: GameCard; win?: boolean; cards?: GameCard[]; opened?: StoredPack; lastDailyCardAt: string | null }
+export interface ChallengeState { coins: number; cycleId: number; serverTime: number; halloween: boolean; purchasedSlots: string[]; inventory: ChallengeInventoryEntry[]; deliveredIds?: string[]; run: ChallengeRun | null; revealedCard?: GameCard; win?: boolean; stale?: boolean; cards?: GameCard[]; opened?: StoredPack; lastDailyCardAt: string | null }
 export async function challengeRequest(body: Record<string, unknown>): Promise<ChallengeState> {
   const { data, error } = await supabase.functions.invoke('challenge', { body });
   if (error) {
