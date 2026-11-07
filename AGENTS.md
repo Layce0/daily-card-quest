@@ -7,3 +7,4 @@
  - Keep the challenge inside Packs and redirect legacy /minigame links there; use global semantic challenge tokens for its interfaces so seasonal themes remain consistent.
  - Challenge mutations use authenticated Edge Functions and a service-only transactional commit with request IDs; wallet locks, run versions and persistent inventory prevent duplicate payouts or partial purchases.
  - Challenge potions are activated server-side and their boosts use interpolated administrator probability tables; never trust phone-local values for server rewards.
+ - Daily streak expiry uses last_collection_at rather than updated_at because inventory/shield updates must not restart the collection window.
