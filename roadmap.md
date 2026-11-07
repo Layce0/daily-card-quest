@@ -33,6 +33,7 @@
 - Appels directs de crédit et achat hors cycle refusés.
 
 ## Limites restantes
+- [x] Audit UX approfondi : décisions neutres et sélection immédiate, raretés lisibles, duel aux proportions identiques, progression après les décisions et étapes contextualisées ; retournement 560 ms (220 ms en réduction des animations), transition automatique 900 ms. Vérifié à 320/360/390/430/1280 px sans débordement ; double clic = un seul pari, victoire, nouvelle référence conforme à la carte serveur, encaissement, défaite, marché 12 articles et retour aux packs ; aucune erreur navigateur. Les 13 tests passent, dont égalité et récompense du palier 7 ; jackpot complet non rejoué dans le navigateur.
 - [x] Refonte du document : duel de cartes lisible et proportions originales, décisions turquoise/rouge, progression sobre, flip 3D avec images décodées et fin synchronisée, pièce originale portable ; vérifié à 320/393/1280 px, victoire/avance automatique/encaissement (+15), défaite, marché 12 articles, sans débordement ni erreur navigateur ; 13 tests réussis.
 - [ ] Vérification sur applications Android/iOS signées : nécessite un téléphone réel ; rendu GPU, son et fluidité non mesurables ici.
 - Les anciennes potions locales issues des codes/winstreak restent un chantier distinct ; les nouvelles potions du défi sont persistées et appliquées côté serveur à tous les packs.
