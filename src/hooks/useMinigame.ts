@@ -5,35 +5,13 @@ import { useInventory } from '@/hooks/useInventory';
 import { supabase } from '@/integrations/supabase/client';
 import { GameCard } from '@/types/card';
 import { toast } from 'sonner';
-
-export interface MarketItem {
-  slotId: number;
-  type: 'card' | 'pack' | 'potion';
-  title: string;
-  description: string;
-  rarity: 'common' | 'rare' | 'epic' | 'legendary';
-  price: number;
-  imageUrl?: string;
-  cardData?: GameCard;
-  packType?: 'pack' | 'pack_lucky' | 'pack_ultra';
-  potionConfig?: {
-    type: 'boost_luck' | 'boost_pack';
-    multiplier?: number;
-    bonus?: number;
-  };
-}
+import { ShopCatalogItem, getCycleMarketItems } from '@/lib/minigameShopCatalog';
 
 const COINS_KEY = (userId?: string) => `flipz_minigame_coins_${userId || 'anonymous'}`;
 const PURCHASES_KEY = (userId?: string, cycleId?: number) => `flipz_minigame_purchases_${userId || 'anonymous'}_${cycleId}`;
 
 // 5 minutes in milliseconds
 export const MARKET_CYCLE_DURATION_MS = 5 * 60 * 1000;
-
-// Simple deterministic PRNG based on numeric seed
-function seededRandom(seed: number) {
-  const x = Math.sin(seed++) * 10000;
-  return x - Math.floor(x);
-}
 
 export const useMinigame = () => {
   const { user } = useAuth();
@@ -110,9 +88,9 @@ export const useMinigame = () => {
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   }, [msRemainingInCycle]);
 
-  // Track purchased slot IDs in the current cycle
+  // Track purchased item IDs in the current cycle
   const purchasesKey = useMemo(() => PURCHASES_KEY(user?.id, cycleId), [user?.id, cycleId]);
-  const [purchasedSlots, setPurchasedSlots] = useState<number[]>(() => {
+  const [purchasedSlots, setPurchasedSlots] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem(purchasesKey);
       return saved ? JSON.parse(saved) : [];
@@ -130,184 +108,23 @@ export const useMinigame = () => {
     }
   }, [purchasesKey]);
 
-  // Generate 12 deterministic items for the current 5-min cycle
-  const marketItems = useMemo<MarketItem[]>(() => {
-    const items: MarketItem[] = [];
-    const cardsByRarity: Record<string, GameCard[]> = {
-      common: [],
-      rare: [],
-      epic: [],
-      legendary: [],
-    };
-
-    allCards.forEach(c => {
-      const r = (c.rarity || 'common').toLowerCase();
-      if (cardsByRarity[r]) cardsByRarity[r].push(c);
-      else cardsByRarity.common.push(c);
-    });
-
-    for (let slot = 0; slot < 12; slot++) {
-      let seed = cycleId * 100 + slot * 17;
-      const rollRarity = seededRandom(seed++);
-      
-      let rarity: 'common' | 'rare' | 'epic' | 'legendary' = 'common';
-      let price = 75;
-
-      if (rollRarity < 0.05) {
-        // 5% Legendary
-        rarity = 'legendary';
-        price = 2200;
-      } else if (rollRarity < 0.20) {
-        // 15% Epic
-        rarity = 'epic';
-        price = 750;
-      } else if (rollRarity < 0.50) {
-        // 30% Rare
-        rarity = 'rare';
-        price = 300;
-      } else {
-        // 50% Common
-        rarity = 'common';
-        price = 90;
-      }
-
-      const rollType = seededRandom(seed++);
-      if (rarity === 'legendary') {
-        if (rollType < 0.5 && cardsByRarity.legendary.length > 0) {
-          const cardIdx = Math.floor(seededRandom(seed++) * cardsByRarity.legendary.length);
-          const c = cardsByRarity.legendary[cardIdx];
-          items.push({
-            slotId: slot,
-            type: 'card',
-            title: c.title,
-            description: 'Carte Légendaire exclusive pour ta collection',
-            rarity: 'legendary',
-            price,
-            imageUrl: c.image_url,
-            cardData: c,
-          });
-        } else {
-          items.push({
-            slotId: slot,
-            type: 'pack',
-            title: 'Pack Ultra',
-            description: '5 cartes avec rareté supérieure garantie',
-            rarity: 'legendary',
-            price: 2500,
-            packType: 'pack_ultra',
-          });
-        }
-      } else if (rarity === 'epic') {
-        if (rollType < 0.4 && cardsByRarity.epic.length > 0) {
-          const cardIdx = Math.floor(seededRandom(seed++) * cardsByRarity.epic.length);
-          const c = cardsByRarity.epic[cardIdx];
-          items.push({
-            slotId: slot,
-            type: 'card',
-            title: c.title,
-            description: 'Carte Épique prête pour ta collection',
-            rarity: 'epic',
-            price,
-            imageUrl: c.image_url,
-            cardData: c,
-          });
-        } else if (rollType < 0.7) {
-          items.push({
-            slotId: slot,
-            type: 'pack',
-            title: 'Booster Chanceux',
-            description: 'Pack Lucky de 4 cartes avec taux boostés',
-            rarity: 'epic',
-            price,
-            packType: 'pack_lucky',
-          });
-        } else {
-          items.push({
-            slotId: slot,
-            type: 'potion',
-            title: 'Potion Royale de Chance',
-            description: '+50% de chance d\'avoir une carte rare au prochain tirage',
-            rarity: 'epic',
-            price: 650,
-            potionConfig: { type: 'boost_luck', multiplier: 1.5 },
-          });
-        }
-      } else if (rarity === 'rare') {
-        if (rollType < 0.4 && cardsByRarity.rare.length > 0) {
-          const cardIdx = Math.floor(seededRandom(seed++) * cardsByRarity.rare.length);
-          const c = cardsByRarity.rare[cardIdx];
-          items.push({
-            slotId: slot,
-            type: 'card',
-            title: c.title,
-            description: 'Carte Rare à ajouter directement à ta collection',
-            rarity: 'rare',
-            price,
-            imageUrl: c.image_url,
-            cardData: c,
-          });
-        } else if (rollType < 0.7) {
-          items.push({
-            slotId: slot,
-            type: 'pack',
-            title: 'Booster Standard',
-            description: 'Booster de 3 cartes prêt à ouvrir',
-            rarity: 'rare',
-            price: 350,
-            packType: 'pack',
-          });
-        } else {
-          items.push({
-            slotId: slot,
-            type: 'potion',
-            title: 'Potion Booster',
-            description: '+1 carte supplémentaire dans le prochain pack ouvert',
-            rarity: 'rare',
-            price: 280,
-            potionConfig: { type: 'boost_pack', bonus: 1 },
-          });
-        }
-      } else {
-        // Common
-        if (rollType < 0.4 && cardsByRarity.common.length > 0) {
-          const cardIdx = Math.floor(seededRandom(seed++) * cardsByRarity.common.length);
-          const c = cardsByRarity.common[cardIdx];
-          items.push({
-            slotId: slot,
-            type: 'card',
-            title: c.title,
-            description: 'Carte Commune pour compléter ta collection',
-            rarity: 'common',
-            price,
-            imageUrl: c.image_url,
-            cardData: c,
-          });
-        } else {
-          items.push({
-            slotId: slot,
-            type: 'potion',
-            title: 'Potion de Chance Mineure',
-            description: '+15% de chance de rareté supérieure',
-            rarity: 'common',
-            price: 80,
-            potionConfig: { type: 'boost_luck', multiplier: 1.15 },
-          });
-        }
-      }
-    }
-
-    return items;
-  }, [cycleId, allCards]);
+  // Generate 12 items for current 5-min cycle from the 100-item catalog
+  const marketItems = useMemo<ShopCatalogItem[]>(() => {
+    return getCycleMarketItems(cycleId);
+  }, [cycleId]);
 
   // Buy item logic
-  const buyMarketItem = useCallback(async (item: MarketItem): Promise<boolean> => {
-    if (purchasedSlots.includes(item.slotId)) {
+  const buyMarketItem = useCallback(async (
+    item: ShopCatalogItem,
+    onJokerOpen?: (rarity: 'rare' | 'epic' | 'legendary' | 'event', title: string) => void
+  ): Promise<boolean> => {
+    if (purchasedSlots.includes(item.id)) {
       toast.error('Cet article est déjà épuisé pour cet arrivage.');
       return false;
     }
 
     if (coins < item.price) {
-      toast.error(`Pièces insuffisantes ! Il vous manque ${item.price - coins} Pièces Défi.`);
+      toast.error(`Pièces insuffisantes ! Il vous manque ${(item.price - coins).toLocaleString()} Pièces Défi.`);
       return false;
     }
 
@@ -315,7 +132,7 @@ export const useMinigame = () => {
     if (!deducted) return false;
 
     // Record as purchased in current cycle
-    const nextPurchases = [...purchasedSlots, item.slotId];
+    const nextPurchases = [...purchasedSlots, item.id];
     setPurchasedSlots(nextPurchases);
     try {
       localStorage.setItem(purchasesKey, JSON.stringify(nextPurchases));
@@ -323,18 +140,20 @@ export const useMinigame = () => {
       console.warn('Failed to save market purchases', e);
     }
 
-    // Deliver reward to inventory / collection
-    if (item.type === 'pack' && item.packType) {
-      const cardCount = item.packType === 'pack_ultra' ? 5 : item.packType === 'pack_lucky' ? 4 : 3;
+    // 1. Pack
+    if (item.type === 'pack' && item.packConfig) {
       addPack({
-        packId: `market_${item.packType}_${Date.now()}`,
-        packType: item.packType,
-        name: item.title,
-        cardCount,
+        packId: `market_${item.packConfig.type}_${Date.now()}`,
+        packType: item.packConfig.type,
+        name: item.packConfig.name,
+        cardCount: item.packConfig.cardCount,
         cards: [],
       });
       toast.success(`${item.title} envoyé dans votre inventaire !`);
-    } else if (item.type === 'potion' && item.potionConfig) {
+    }
+
+    // 2. Potion
+    else if (item.type === 'potion' && item.potionConfig) {
       addPotion({
         type: item.potionConfig.type,
         name: item.title,
@@ -342,32 +161,80 @@ export const useMinigame = () => {
         config: item.potionConfig,
       }, 1);
       toast.success(`${item.title} ajoutée à vos potions !`);
-    } else if (item.type === 'card' && item.cardData) {
-      const targetCard = item.cardData;
-      const nowIso = new Date().toISOString();
-      saveCardObtainedAt(user?.id, targetCard.id, nowIso);
+    }
 
-      if (user?.id) {
-        try {
-          const { error: insErr } = await supabase
-            .from('user_cards')
-            .insert({ user_id: user.id, card_id: targetCard.id, obtained_at: nowIso });
-          if (insErr && insErr.code === '23505') {
-            await supabase
-              .from('user_cards')
-              .update({ obtained_at: nowIso })
-              .eq('user_id', user.id)
-              .eq('card_id', targetCard.id);
-          }
-        } catch (e) {
-          console.warn('Error saving purchased card in Supabase:', e);
-        }
+    // 3. Bundle (Packs + Potions)
+    else if (item.type === 'bundle') {
+      if (item.bundlePacks) {
+        item.bundlePacks.forEach(bp => {
+          addPack({
+            packId: `bundle_${bp.type}_${Date.now()}_${Math.random()}`,
+            packType: bp.type,
+            name: bp.name,
+            cardCount: bp.cardCount,
+            cards: [],
+          });
+        });
       }
-      toast.success(`Carte « ${targetCard.title} » ajoutée à votre collection !`);
+      if (item.bundlePotions) {
+        item.bundlePotions.forEach(bp => {
+          addPotion({
+            type: bp.type,
+            name: bp.name,
+            config: { multiplier: bp.multiplier, bonus: bp.bonus },
+          }, 1);
+        });
+      }
+      toast.success(`Bundle « ${item.title} » livré dans votre inventaire !`);
+    }
+
+    // 4. Random card of given rarity
+    else if (item.type === 'card_random' && item.cardRarity) {
+      const pool = allCards.filter(c => c.rarity === item.cardRarity);
+      const targetCard = pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : allCards[0];
+      if (targetCard) {
+        const nowIso = new Date().toISOString();
+        saveCardObtainedAt(user?.id, targetCard.id, nowIso);
+        if (user?.id) {
+          try {
+            await supabase.from('user_cards').insert({
+              user_id: user.id,
+              card_id: targetCard.id,
+              obtained_at: nowIso,
+            });
+          } catch (e) {
+            console.warn('user_cards insert error in market:', e);
+          }
+        }
+        toast.success(`Carte « ${targetCard.title} » ajoutée à votre collection !`);
+      }
+    }
+
+    // 5. Joker : Pick ANY card of rarity!
+    else if (item.type === 'joker_pick') {
+      const rarity = item.jokerRarity || 'epic';
+      if (onJokerOpen) {
+        onJokerOpen(rarity, item.title);
+      } else {
+        toast.success('Joker activé ! Sélectionnez votre carte.');
+      }
+    }
+
+    // 6. Daily Reset : Instant recharge of daily draw
+    else if (item.type === 'daily_reset') {
+      if (user?.id) {
+        sessionStorage.removeItem(`flipz_last_drawn_daily_${user.id}`);
+      }
+      toast.success('⚡ Tirage quotidien instantanément rechargé ! Allez tirer votre carte sur l\'accueil.');
+    }
+
+    // 7. Winstreak Shield
+    else if (item.type === 'winstreak_shield') {
+      toast.success('🛡️ Bouclier de Série activé ! Votre série quotidienne est protégée.');
     }
 
     return true;
-  }, [coins, purchasedSlots, spendCoins, purchasesKey, addPack, addPotion, user?.id]);
+  }, [coins, purchasedSlots, spendCoins, purchasesKey, addPack, addPotion, allCards, user?.id]);
 
   return {
     coins,

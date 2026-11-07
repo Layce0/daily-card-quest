@@ -1,26 +1,43 @@
-import { memo } from 'react';
-import { useMinigame, MarketItem } from '@/hooks/useMinigame';
-import { Clock, ShoppingBag, Check, Sparkles, Coins, Zap } from 'lucide-react';
+import { memo, useState } from 'react';
+import { useMinigame } from '@/hooks/useMinigame';
+import { ShopCatalogItem } from '@/lib/minigameShopCatalog';
+import { Clock, ShoppingBag, Check, Sparkles, Coins, Zap, Package, Shield, Crown, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import packClassicImg from '@/assets/pack-classic-reward.png';
 import packLuckyImg from '@/assets/pack-lucky.png';
 import packUltraImg from '@/assets/pack-ultra.png';
+import packHalloweenImg from '@/assets/pack-halloween-10.png';
 import boostLuckImg from '@/assets/boost-luck.png';
 import boostPackImg from '@/assets/boost-pack.png';
+import cardBackImg from '@/assets/card-back.png';
+import { CardSelectorDialog } from '@/components/minigame/CardSelectorDialog';
 
-const getItemImage = (item: MarketItem) => {
-  if (item.imageUrl) return item.imageUrl;
-  if (item.type === 'pack') {
-    if (item.packType === 'pack_ultra') return packUltraImg;
-    if (item.packType === 'pack_lucky') return packLuckyImg;
-    return packClassicImg;
+const getItemVisual = (item: ShopCatalogItem) => {
+  if (item.type === 'pack' || (item.type === 'bundle' && item.bundlePacks)) {
+    const pType = item.packConfig?.type || item.bundlePacks?.[0]?.type;
+    if (pType === 'ultra') return { img: packUltraImg, isIcon: false };
+    if (pType === 'lucky') return { img: packLuckyImg, isIcon: false };
+    if (pType === 'halloween') return { img: packHalloweenImg, isIcon: false };
+    return { img: packClassicImg, isIcon: false };
   }
   if (item.type === 'potion') {
-    if (item.potionConfig?.type === 'boost_pack') return boostPackImg;
-    return boostLuckImg;
+    if (item.potionConfig?.type === 'boost_pack') return { img: boostPackImg, isIcon: false };
+    return { img: boostLuckImg, isIcon: false };
   }
-  return packClassicImg;
+  if (item.type === 'card_random') {
+    return { img: cardBackImg, isIcon: false };
+  }
+  if (item.type === 'joker_pick') {
+    return { isIcon: true, icon: Crown, color: 'text-amber-400' };
+  }
+  if (item.type === 'daily_reset') {
+    return { isIcon: true, icon: RefreshCw, color: 'text-cyan-400' };
+  }
+  if (item.type === 'winstreak_shield') {
+    return { isIcon: true, icon: Shield, color: 'text-orange-400' };
+  }
+  return { img: packClassicImg, isIcon: false };
 };
 
 const RARITY_STYLES = {
@@ -53,19 +70,32 @@ const RARITY_STYLES = {
 export const MarketplaceView = memo(() => {
   const { coins, marketItems, purchasedSlots, buyMarketItem, countdown } = useMinigame();
 
+  // Joker selector state
+  const [jokerOpen, setJokerOpen] = useState(false);
+  const [jokerRarity, setJokerRarity] = useState<'rare' | 'epic' | 'legendary' | 'event'>('epic');
+  const [jokerTitle, setJokerTitle] = useState('');
+
+  const handleBuy = (item: ShopCatalogItem) => {
+    buyMarketItem(item, (rarity, title) => {
+      setJokerRarity(rarity);
+      setJokerTitle(title);
+      setJokerOpen(true);
+    });
+  };
+
   return (
-    <div className="w-full max-w-4xl mx-auto space-y-6 pb-20">
+    <div className="w-full max-w-5xl mx-auto space-y-6 pb-20">
       {/* Header Marché */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-gradient-to-r from-purple-950/60 via-slate-900/80 to-amber-950/60 border border-purple-500/30 backdrop-blur-md">
         <div>
           <div className="flex items-center gap-2">
             <ShoppingBag className="w-6 h-6 text-amber-400" />
             <h2 className="text-xl font-bold bg-gradient-to-r from-amber-300 via-orange-300 to-yellow-400 bg-clip-text text-transparent">
-              Le Marché Éphémère
+              Le Marché Éphémère (100 Articles au Catalogue)
             </h2>
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">
-            12 articles exclusifs renouvelés toutes les 5 minutes
+            12 articles renouvelés toutes les 5 minutes • Prix de 50 à 50 000 Pièces Défi
           </p>
         </div>
 
@@ -80,14 +110,14 @@ export const MarketplaceView = memo(() => {
       {/* Grid of 12 items */}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
         {marketItems.map((item) => {
-          const isSoldOut = purchasedSlots.includes(item.slotId);
+          const isSoldOut = purchasedSlots.includes(item.id);
           const canAfford = coins >= item.price;
           const style = RARITY_STYLES[item.rarity];
-          const imgUrl = getItemImage(item);
+          const visual = getItemVisual(item);
 
           return (
             <div
-              key={item.slotId}
+              key={item.id}
               className={cn(
                 "relative flex flex-col justify-between rounded-xl border p-3 transition-all duration-300 backdrop-blur-sm",
                 style.card,
@@ -100,14 +130,20 @@ export const MarketplaceView = memo(() => {
                 <span className={cn("text-[10px] px-2 py-0.5 rounded-full border uppercase tracking-wider", style.badge)}>
                   {style.label}
                 </span>
-                {item.type === 'card' && (
+
+                {item.type === 'joker_pick' && (
+                  <span className="text-[10px] text-amber-400 font-bold flex items-center gap-0.5 animate-pulse">
+                    <Crown className="w-3 h-3" /> Joker
+                  </span>
+                )}
+                {item.type === 'card_random' && (
                   <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
                     <Sparkles className="w-3 h-3 text-amber-400" /> Carte
                   </span>
                 )}
                 {item.type === 'pack' && (
                   <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
-                    📦 Booster
+                    <Package className="w-3 h-3" /> Pack
                   </span>
                 )}
                 {item.type === 'potion' && (
@@ -115,16 +151,36 @@ export const MarketplaceView = memo(() => {
                     <Zap className="w-3 h-3 text-cyan-400" /> Potion
                   </span>
                 )}
+                {item.type === 'bundle' && (
+                  <span className="text-[10px] text-purple-300 font-bold flex items-center gap-0.5">
+                    🎁 Bundle
+                  </span>
+                )}
+                {item.type === 'daily_reset' && (
+                  <span className="text-[10px] text-cyan-300 font-bold flex items-center gap-0.5">
+                    ⚡ Recharge
+                  </span>
+                )}
+                {item.type === 'winstreak_shield' && (
+                  <span className="text-[10px] text-orange-400 font-bold flex items-center gap-0.5">
+                    🛡️ Série
+                  </span>
+                )}
               </div>
 
               {/* Item Visual */}
               <div className="relative w-full aspect-square flex items-center justify-center my-2 rounded-lg bg-black/30 overflow-hidden border border-white/5">
-                <img
-                  src={imgUrl}
-                  alt={item.title}
-                  className="max-h-full max-w-full object-contain drop-shadow-md transition-transform duration-300 hover:scale-105"
-                  loading="lazy"
-                />
+                {visual.isIcon && visual.icon ? (
+                  <visual.icon className={cn("w-14 h-14 drop-shadow-lg animate-pulse", visual.color)} />
+                ) : (
+                  <img
+                    src={visual.img}
+                    alt={item.title}
+                    className="max-h-full max-w-full object-contain drop-shadow-md transition-transform duration-300 hover:scale-105"
+                    loading="lazy"
+                  />
+                )}
+
                 {isSoldOut && (
                   <div className="absolute inset-0 bg-black/75 flex items-center justify-center">
                     <span className="text-xs font-bold text-red-400 tracking-wider uppercase border border-red-500/40 px-2 py-0.5 rounded bg-red-950/60">
@@ -136,7 +192,7 @@ export const MarketplaceView = memo(() => {
 
               {/* Item Info */}
               <div className="space-y-1 mb-3">
-                <h3 className="text-xs font-semibold text-foreground truncate" title={item.title}>
+                <h3 className="text-xs font-bold text-foreground truncate" title={item.title}>
                   {item.title}
                 </h3>
                 <p className="text-[11px] text-muted-foreground line-clamp-2 leading-tight">
@@ -152,7 +208,7 @@ export const MarketplaceView = memo(() => {
                     "text-xs font-bold tabular-nums",
                     canAfford ? "text-amber-300" : "text-muted-foreground"
                   )}>
-                    {item.price}
+                    {item.price.toLocaleString()}
                   </span>
                 </div>
 
@@ -160,7 +216,7 @@ export const MarketplaceView = memo(() => {
                   size="sm"
                   variant={isSoldOut ? "ghost" : canAfford ? "default" : "secondary"}
                   disabled={isSoldOut || !canAfford}
-                  onClick={() => buyMarketItem(item)}
+                  onClick={() => handleBuy(item)}
                   className={cn(
                     "h-7 text-xs px-2.5 rounded-lg transition-all",
                     !isSoldOut && canAfford && "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-black font-semibold shadow-sm"
@@ -179,6 +235,14 @@ export const MarketplaceView = memo(() => {
           );
         })}
       </div>
+
+      {/* Joker Card Selector Dialog */}
+      <CardSelectorDialog
+        open={jokerOpen}
+        onOpenChange={setJokerOpen}
+        targetRarity={jokerRarity}
+        title={jokerTitle}
+      />
     </div>
   );
 });
