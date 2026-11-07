@@ -13,7 +13,6 @@ interface SnowflakeConfig {
 }
 
 const SNOWFLAKES: SnowflakeConfig[] = [
-  // Grande couche de flocons bien visibles
   { id: 1,  left: '8%',  top: '-5%',  size: '18px', duration: '3.2s', delay: '0s',    char: '❄', opacity: 0.95, sway: false },
   { id: 2,  left: '20%', top: '-8%',  size: '14px', duration: '4.1s', delay: '0.4s',  char: '❅', opacity: 0.9,  sway: true  },
   { id: 3,  left: '33%', top: '-6%',  size: '20px', duration: '3.6s', delay: '0.8s',  char: '❆', opacity: 0.95, sway: false },
@@ -51,20 +50,42 @@ interface Props {
 export const ChristmasCardSnowOverlay = memo(({ isBack = false }: Props) => {
   return (
     <div
-      className="absolute inset-0 pointer-events-none overflow-hidden rounded-2xl"
-      style={{ zIndex: 10 }}
+      className="absolute inset-0 pointer-events-none overflow-hidden rounded-xl"
+      style={{ zIndex: 30 }}
       aria-hidden="true"
     >
-      {/* Lueur dorée interne subtile */}
+      {/* 1ER CONTOUR : ROUGE ÉCLATANT (Bord externe de la carte) */}
       <div
-        className="absolute inset-0 rounded-2xl"
+        className="absolute inset-0 rounded-xl pointer-events-none"
+        style={{
+          border: '3.5px solid #ef4444',
+          boxShadow: isBack
+            ? '0 0 25px rgba(239,68,68,0.9), inset 0 0 15px rgba(239,68,68,0.4)'
+            : '0 0 20px rgba(239,68,68,0.85), inset 0 0 10px rgba(239,68,68,0.35)',
+        }}
+      />
+
+      {/* 2ÈME CONTOUR : DORÉ LUMINEUX (Juste à l'intérieur du contour rouge) */}
+      <div
+        className="absolute pointer-events-none"
+        style={{
+          inset: '3.5px',
+          border: '3px solid #fbbf24',
+          borderRadius: '9px',
+          boxShadow: '0 0 12px rgba(251,191,36,0.95), inset 0 0 8px rgba(245,158,11,0.5)',
+        }}
+      />
+
+      {/* Lueur d'ambiance de fête */}
+      <div
+        className="absolute inset-0 rounded-xl"
         style={{
           background: 'radial-gradient(ellipse at 50% 0%, rgba(245,158,11,0.18) 0%, transparent 60%), radial-gradient(ellipse at 50% 100%, rgba(220,38,38,0.12) 0%, transparent 50%)',
           pointerEvents: 'none',
         }}
       />
 
-      {/* Flocons de neige */}
+      {/* Flocons de neige animés */}
       {SNOWFLAKES.map((f) => (
         <span
           key={f.id}
@@ -110,22 +131,12 @@ export const ChristmasCardSnowOverlay = memo(({ isBack = false }: Props) => {
         </span>
       ))}
 
-      {/* Brouillard neigeux en bas */}
+      {/* Brume de neige en bas */}
       <div
         className="absolute bottom-0 left-0 right-0"
         style={{
           height: '35%',
           background: 'linear-gradient(to top, rgba(240,249,255,0.12) 0%, transparent 100%)',
-          pointerEvents: 'none',
-        }}
-      />
-
-      {/* Lueur rouge en haut */}
-      <div
-        className="absolute top-0 left-0 right-0"
-        style={{
-          height: '25%',
-          background: 'linear-gradient(to bottom, rgba(220,38,38,0.1) 0%, transparent 100%)',
           pointerEvents: 'none',
         }}
       />
