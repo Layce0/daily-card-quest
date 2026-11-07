@@ -244,18 +244,18 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
         <div className="flex items-center justify-between text-xs px-0.5">
           <div className="flex items-center gap-1.5 font-black text-muted-foreground">
             <Flame className="w-4 h-4 text-orange-400 fill-orange-400 animate-pulse" />
-            <span>Série <b className="text-foreground text-sm">{streak}/7</b></span>
+            <span>Série <b className="text-foreground text-sm">{streak}/10</b></span>
           </div>
 
           <div className="flex items-center gap-1 font-black text-amber-400 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded-full text-[11px]">
             <Trophy className="w-3.5 h-3.5" />
-            <span>Objectif : 3 500</span>
+            <span>Objectif : 50 000</span>
             <ChallengeCoin className="h-3.5 w-3.5" />
           </div>
         </div>
 
-        {/* 7-Step Track: Full width grid, structured capsules, zero clipping or overlap */}
-        <div className="grid grid-cols-7 gap-1 w-full">
+        {/* 10-Step Track: Full width grid, structured capsules, zero clipping or overlap */}
+        <div className="grid grid-cols-10 gap-0.5 w-full">
           {TIERS.map((tier) => {
             const isCompleted = streak >= tier.level;
             const isCurrent = streak + 1 === tier.level;
@@ -264,7 +264,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
               <div 
                 key={tier.level}
                 className={cn(
-                  "flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl border transition-all text-center",
+                  "flex flex-col items-center justify-center py-1 px-0 rounded-lg border transition-all text-center",
                   isCompleted && "bg-emerald-500/15 border-emerald-500/40 text-emerald-300",
                   isCurrent && "bg-amber-500/20 border-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.25)] text-amber-300",
                   !isCompleted && !isCurrent && "bg-secondary/40 border-border/40 text-muted-foreground/60"
@@ -287,7 +287,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
 
                 {/* Coin Reward */}
                 <span className={cn(
-                  "text-[10px] font-black tabular-nums leading-none mt-1",
+                  "text-[9px] font-black tabular-nums leading-none mt-1",
                   isCurrent ? "text-amber-300" : isCompleted ? "text-emerald-400" : "text-muted-foreground/70"
                 )}>
                   {tier.coins >= 1000 ? `${(tier.coins / 1000).toFixed(1)}k` : tier.coins}

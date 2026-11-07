@@ -37,7 +37,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+10 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "common",
     "tier": 1,
-    "price": 50,
+    "price": 120,
     "type": "potion",
     "reward": {
       "potions": [
@@ -56,7 +56,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Pack de 1 carte à ouvrir dans ton inventaire",
     "rarity": "common",
     "tier": 1,
-    "price": 60,
+    "price": 150,
     "type": "pack",
     "reward": {
       "packs": [
@@ -74,7 +74,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+15 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "common",
     "tier": 1,
-    "price": 75,
+    "price": 180,
     "type": "potion",
     "reward": {
       "potions": [
@@ -93,7 +93,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "1 carte commune garantie ajoutée directement à votre collection",
     "rarity": "common",
     "tier": 1,
-    "price": 80,
+    "price": 200,
     "type": "card_random",
     "reward": {
       "cards": [
@@ -110,7 +110,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+12 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "common",
     "tier": 1,
-    "price": 90,
+    "price": 220,
     "type": "potion",
     "reward": {
       "potions": [
@@ -129,7 +129,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+20 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "common",
     "tier": 1,
-    "price": 100,
+    "price": 250,
     "type": "potion",
     "reward": {
       "potions": [
@@ -148,7 +148,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Pack de 2 cartes à ouvrir dans votre inventaire",
     "rarity": "common",
     "tier": 1,
-    "price": 110,
+    "price": 280,
     "type": "pack",
     "reward": {
       "packs": [

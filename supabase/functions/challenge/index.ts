@@ -6,7 +6,7 @@ import { tierForStreak, winsRarityGuess, guessOdds, CHALLENGE_RARITIES } from '.
 import { interpolateWeights } from '../_shared/challenge/probabilities.ts';
 import { readChallengeBoosts } from '../_shared/challenge/boosts.ts';
 
-const Body = z.object({ action: z.enum(['state','start','guess','cashout','buy','open','activate']), requestId: z.uuid().optional(), runId: z.uuid().optional(), streak: z.number().int().min(0).max(7).optional(), guess: z.enum(['higher','lower_or_equal']).optional(), itemId: z.string().max(100).optional(), cycleId: z.number().int().optional(), selectedCardIds: z.array(z.uuid()).max(10).default([]), inventoryId: z.uuid().optional() });
+const Body = z.object({ action: z.enum(['state','start','guess','cashout','buy','open','activate']), requestId: z.uuid().optional(), runId: z.uuid().optional(), streak: z.number().int().min(0).max(10).optional(), guess: z.enum(['higher','lower_or_equal']).optional(), itemId: z.string().max(100).optional(), cycleId: z.number().int().optional(), selectedCardIds: z.array(z.uuid()).max(10).default([]), inventoryId: z.uuid().optional() });
 type Card = { id: string; rarity: string; booster_id: string | null; [key: string]: unknown };
 const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
 function pick(pool: Card[]): Card { if (!pool.length) throw new Error('Aucune carte disponible pour cette récompense.'); return pool[Math.floor(random() * pool.length)]; }
@@ -67,7 +67,7 @@ Deno.serve(async req => {
         win=winsRarityGuess(current.rarity,revealedCard.rarity,body.guess);
         input={...input,win,next:pick(base.filter(c=>c.id!==revealedCard?.id)).id};
       }
-      const level=body.action==='cashout' ? run.streak : win && run.streak===6 ? 7 : 0;
+      const level=body.action==='cashout' ? run.streak : win && run.streak===9 ? 10 : 0;
       if(level) { const tier=tierForStreak(level); if(tier) { coins=tier.coins; reward={packs:tier.pack?[tier.pack]:[],potions:tier.potion?[tier.potion]:[],cards:tier.cardRarity?[{rarity:tier.cardRarity,count:1}]:[]}; } }
     } else if (body.action==='buy') {
       if(body.cycleId!==cycleId) return reply({error:'Le marché vient de se renouveler.'},409);
