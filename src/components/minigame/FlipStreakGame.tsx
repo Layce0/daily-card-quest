@@ -77,7 +77,6 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
     if (result.run.status === 'won') { setClaimedReward(tierForStreak(7)); setPrize(result); }
     actionLock.current = false;
   }, [play]);
-  useEffect(() => { if (!isFlipping) return; const t = setTimeout(finishFlip, 950); return () => clearTimeout(t); }, [isFlipping, finishFlip]);
   // After a win, show the result briefly then deal a new hidden card automatically.
   useEffect(() => { if (lastGuessResult !== 'win' || run?.status !== 'active') return; const t = setTimeout(() => nextRound(), 1300); return () => clearTimeout(t); }, [lastGuessResult, run]);
   const nextRound = () => {

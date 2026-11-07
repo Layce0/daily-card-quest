@@ -8,14 +8,14 @@ import { cn } from '@/lib/utils';
 /** Two compositor-backed faces; decode the artwork before beginning the reveal. */
 export function ChallengeFlipCard({ card, revealed, className, onComplete }: { card: GameCard; revealed: boolean; className?: string; onComplete?: () => void }) {
   const { play } = useSfx();
-  const [ready, setReady] = useState(false);
+  const [readyUrl, setReadyUrl] = useState('');
   const complete = useRef(onComplete);
   complete.current = onComplete;
   useEffect(() => {
     let cancelled = false;
     const image = new Image();
     image.src = card.image_url;
-    void image.decode().catch(() => undefined).then(() => { if (!cancelled) setReady(true); });
+    void image.decode().catch(() => undefined).then(() => { if (!cancelled) setReadyUrl(card.image_url); });
     return () => { cancelled = true; };
   }, [card.image_url]);
   const was = useRef(revealed);
@@ -24,7 +24,7 @@ export function ChallengeFlipCard({ card, revealed, className, onComplete }: { c
     was.current = revealed;
   }, [revealed, card.rarity, play]);
   const rarity = card.custom_rarity ? 'special' : card.rarity;
-  const showFace = revealed && ready;
+  const showFace = revealed && readyUrl === card.image_url;
   useEffect(() => {
     if (!showFace) return;
     const fallback = setTimeout(() => complete.current?.(), 850);
