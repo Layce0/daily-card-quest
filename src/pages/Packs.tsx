@@ -271,21 +271,20 @@ const Packs = () => {
       />
 
       {!isRevealing && (
-        <div className={cn('flex justify-center pt-3 pb-2 px-4 relative z-20', view === 'minigame' && 'cg-page-header')}>
-          {view === 'minigame' && <div className="cg-boost-clearance" aria-hidden="true">{activeBoosts.filter(boost => new Date(boost.boost_expires_at).getTime() > Date.now()).map(boost => <div key={boost.id} />)}</div>}
-          <div className="flex items-center p-1 rounded-full bg-slate-950/80 border border-purple-500/25 shadow-[0_4px_25px_rgba(147,51,234,0.15)] backdrop-blur-xl" role="group" aria-label="Packs ou mini-jeu">
+        <div className="flex justify-center pt-2 pb-1 px-3 relative z-20">
+          <div className="flex items-center p-1 rounded-full bg-card/90 border border-border shadow-sm backdrop-blur-md" role="group" aria-label="Packs ou mini-jeu">
             <button
               type="button"
               aria-pressed={view === 'packs'}
               onClick={() => { play('navClick'); setSearchParams({}); }}
               className={cn(
-                "px-5 py-2 rounded-full text-xs font-black transition-all duration-300 flex items-center gap-2",
+                "px-4 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5",
                 view === 'packs'
-                  ? "bg-gradient-to-r from-amber-500 to-yellow-400 text-black shadow-[0_0_18px_rgba(245,158,11,0.45)] scale-[1.02]"
-                  : "text-muted-foreground hover:text-white"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <Package className="w-3.5 h-3.5 stroke-[2.5]" />
+              <Package className="w-3.5 h-3.5" />
               <span>Packs</span>
             </button>
 
@@ -294,13 +293,13 @@ const Packs = () => {
               aria-pressed={view === 'minigame'}
               onClick={() => { play('navClick'); setSearchParams({ tab: 'jeu' }); }}
               className={cn(
-                "px-5 py-2 rounded-full text-xs font-black transition-all duration-300 flex items-center gap-2",
+                "px-4 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5",
                 view === 'minigame'
-                  ? "bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 text-white shadow-[0_0_20px_rgba(168,85,247,0.5)] scale-[1.02]"
-                  : "text-muted-foreground hover:text-white"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <Flame className={cn("w-3.5 h-3.5 stroke-[2.5]", view === 'minigame' ? "text-amber-300 animate-pulse" : "")} />
+              <Flame className={cn("w-3.5 h-3.5", view === 'minigame' ? "text-amber-300" : "")} />
               <span>Mini-Jeu & Marché</span>
             </button>
           </div>
@@ -308,7 +307,7 @@ const Packs = () => {
       )}
 
       {view === 'minigame' && !isRevealing ? (
-        <div className="flex-1 px-4 pt-3 pb-28">
+        <div className="flex-1 px-2 pt-1 pb-20">
           <MinigameSection />
         </div>
       ) : !isRevealing ? (

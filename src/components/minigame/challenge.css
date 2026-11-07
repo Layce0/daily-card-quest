@@ -1,79 +1,11 @@
-/* FLIPZ Challenge & Minigame Styles - High-End Arcade & Card Aesthetics */
-
-.challenge-shell {
-  letter-spacing: 0;
-  width: 100%;
-}
-
-.cg-page-header {
-  flex-direction: column;
-  align-items: center;
-}
-
-.cg-boost-clearance {
-  width: 100%;
-}
-
-.cg-boost-clearance > div {
-  height: 52px;
-}
-
-/* Rarity Color Variables */
-[data-rarity="common"] {
-  --challenge-rarity: var(--rarity-common, 220 10% 50%);
-  --challenge-glow: 0 0 15px rgba(148, 163, 184, 0.25);
-  --challenge-border: rgba(148, 163, 184, 0.4);
-}
-[data-rarity="rare"] {
-  --challenge-rarity: var(--rarity-rare, 210 80% 55%);
-  --challenge-glow: 0 0 25px rgba(59, 130, 246, 0.4);
-  --challenge-border: rgba(59, 130, 246, 0.65);
-}
-[data-rarity="epic"] {
-  --challenge-rarity: var(--rarity-epic, 280 70% 55%);
-  --challenge-glow: 0 0 30px rgba(168, 85, 247, 0.45);
-  --challenge-border: rgba(168, 85, 247, 0.7);
-}
-[data-rarity="legendary"] {
-  --challenge-rarity: var(--rarity-legendary, 45 95% 55%);
-  --challenge-glow: 0 0 35px rgba(245, 158, 11, 0.55);
-  --challenge-border: rgba(245, 158, 11, 0.8);
-}
-[data-rarity="special"] {
-  --challenge-rarity: var(--rarity-special, 170 80% 38%);
-  --challenge-glow: 0 0 30px rgba(20, 184, 166, 0.45);
-  --challenge-border: rgba(20, 184, 166, 0.7);
-}
-
-/* Wallet Pill */
-.cg-wallet, .challenge-wallet {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 14px;
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(234, 179, 8, 0.08));
-  border: 1px solid rgba(245, 158, 11, 0.4);
-  border-radius: 9999px;
-  box-shadow: 0 0 18px rgba(245, 158, 11, 0.2);
-  color: #fde047;
-  font-weight: 800;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  backdrop-filter: blur(12px);
-  transition: all 0.25s ease;
-}
-
-.cg-wallet:hover, .challenge-wallet:hover {
-  border-color: rgba(245, 158, 11, 0.7);
-  box-shadow: 0 0 24px rgba(245, 158, 11, 0.35);
-}
+/* FLIPZ Défi & Marché Styles - Clean Mobile Game Aesthetics */
 
 /* 3D Flip Card Container */
 .cflip {
   width: 100%;
-  aspect-ratio: 2.8 / 4.1;
-  perspective: 1200px;
-  -webkit-perspective: 1200px;
+  aspect-ratio: 2.5 / 3.5;
+  perspective: 1000px;
+  -webkit-perspective: 1000px;
 }
 
 .cflip-inner {
@@ -84,7 +16,7 @@
   -webkit-transform-style: preserve-3d;
   transform: rotateY(0deg);
   will-change: transform;
-  transition: transform 620ms cubic-bezier(0.2, 0.85, 0.3, 1);
+  transition: transform 550ms cubic-bezier(0.2, 0.85, 0.3, 1);
 }
 
 .cflip-inner.is-flipped {
@@ -94,141 +26,19 @@
 .cflip-face {
   position: absolute;
   inset: 0;
-  border-radius: 16px;
+  border-radius: 12px;
   overflow: hidden;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   transform: rotateY(0deg) translateZ(0.1px);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
 }
 
 .cflip-back {
-  border: 1.5px solid rgba(168, 85, 247, 0.4);
-  box-shadow: 0 0 25px rgba(147, 51, 234, 0.25), 0 8px 32px rgba(0, 0, 0, 0.7);
-  background: radial-gradient(circle at 50% 50%, #1e1136, #090314);
+  border: 1.5px solid hsl(var(--border));
+  background: #140d24;
 }
 
 .cflip-front {
   transform: rotateY(180deg) translateZ(0.1px);
-  border: 2px solid var(--challenge-border, rgba(168, 85, 247, 0.6));
-  box-shadow: var(--challenge-glow, 0 0 25px rgba(168, 85, 247, 0.35)), 0 8px 32px rgba(0, 0, 0, 0.8);
-}
-
-/* Card Artwork Presentation */
-.cg-artwork {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #06020d;
-}
-
-.cg-artwork img {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.cg-artwork .cg-artwork-fill {
-  object-fit: cover;
-  filter: blur(18px) brightness(0.45);
-  transform: scale(1.25);
-  opacity: 0.7;
-}
-
-.cg-artwork .cg-artwork-original {
-  object-fit: contain;
-  z-index: 1;
-  padding: 8px;
-  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.8));
-}
-
-/* Card Face Layout */
-.cg-card-frame {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  position: relative;
-  border-radius: 16px;
-  overflow: hidden;
-  background: linear-gradient(180deg, rgba(15, 7, 28, 0.9) 0%, rgba(5, 2, 10, 0.95) 100%);
-}
-
-.cg-card-header {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 10;
-  padding: 8px 10px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.8) 0%, transparent 100%);
-  pointer-events: none;
-}
-
-.cg-card-footer {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 10;
-  padding: 10px 10px 8px;
-  background: linear-gradient(0deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.6) 65%, transparent 100%);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  pointer-events: none;
-}
-
-/* Marketplace item styling */
-.challenge-market-item {
-  position: relative;
-  background: linear-gradient(180deg, rgba(30, 20, 50, 0.6) 0%, rgba(15, 10, 28, 0.85) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-top: 2px solid var(--challenge-border, rgba(168, 85, 247, 0.5));
-  padding: 14px;
-  border-radius: 14px;
-  transition: all 0.25s cubic-bezier(0.2, 0.85, 0.3, 1);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), 0 0 15px -8px var(--challenge-border, rgba(168, 85, 247, 0.4));
-  backdrop-filter: blur(8px);
-}
-
-.challenge-market-item:hover {
-  transform: translateY(-2px);
-  border-color: var(--challenge-border, rgba(168, 85, 247, 0.7));
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6), 0 0 25px -5px var(--challenge-border, rgba(168, 85, 247, 0.6));
-}
-
-.challenge-market-item.is-sold {
-  opacity: 0.55;
-  filter: grayscale(0.5);
-}
-
-.challenge-market-item.is-poor {
-  opacity: 0.75;
-}
-
-/* Animations */
-@keyframes pulse-subtle {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.04); opacity: 0.88; }
-}
-
-.animate-pulse-subtle {
-  animation: pulse-subtle 2.4s ease-in-out infinite;
-}
-
-@keyframes cg-glow-spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-.animate-glow-spin {
-  animation: cg-glow-spin 12s linear infinite;
 }

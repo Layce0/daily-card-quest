@@ -10,30 +10,22 @@ import type { ChallengeState } from '@/hooks/useMinigame';
 import { toast } from 'sonner';
 import { ChallengeCoin } from './ChallengeCoin';
 
-const RARITY_LABELS: Record<string, { label: string; badge: string; border: string; glow: string }> = {
+const RARITY_LABELS: Record<string, { label: string; badge: string }> = {
   common: {
     label: 'Commun',
-    badge: 'bg-slate-800/80 text-slate-300 border-slate-600/50',
-    border: 'border-slate-700/60 hover:border-slate-500',
-    glow: '',
+    badge: 'bg-muted text-muted-foreground border-border',
   },
   rare: {
     label: 'Rare',
-    badge: 'bg-blue-950/80 text-blue-300 border-blue-500/50',
-    border: 'border-blue-700/50 hover:border-blue-400',
-    glow: 'shadow-[0_0_20px_rgba(59,130,246,0.18)]',
+    badge: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
   },
   epic: {
     label: 'Épique',
-    badge: 'bg-purple-950/80 text-purple-300 border-purple-500/50',
-    border: 'border-purple-700/50 hover:border-purple-400',
-    glow: 'shadow-[0_0_25px_rgba(168,85,247,0.22)]',
+    badge: 'bg-purple-500/15 text-purple-400 border-purple-500/30',
   },
   legendary: {
     label: 'Légendaire',
-    badge: 'bg-amber-950/90 text-amber-300 border-amber-500/60 font-black',
-    border: 'border-amber-600/60 hover:border-amber-400',
-    glow: 'shadow-[0_0_30px_rgba(245,158,11,0.28)]',
+    badge: 'bg-amber-500/20 text-amber-300 border-amber-500/40 font-bold',
   },
 };
 
@@ -105,26 +97,26 @@ export const MarketplaceView = memo(() => {
   }, [marketItems, filterType]);
 
   return (
-    <section className="w-full space-y-6" aria-label="Marché Éphémère">
+    <section className="w-full space-y-4" aria-label="Le Marché Éphémère">
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-2xl bg-gradient-to-r from-purple-950/70 via-slate-900/80 to-slate-950/90 border border-purple-500/30 shadow-[0_4px_25px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-card border border-border shadow-sm">
         <div>
           <div className="flex items-center gap-2">
-            <ShoppingBag className="w-5 h-5 text-amber-400 drop-shadow-[0_0_8px_#fbbf24]" />
-            <h2 className="text-xl sm:text-2xl font-display font-black bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 bg-clip-text text-transparent">
+            <ShoppingBag className="w-4 h-4 text-amber-400" />
+            <h2 className="text-base sm:text-lg font-bold text-foreground">
               Le Marché Éphémère
             </h2>
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">
-            12 articles renouvelés toutes les 5 minutes • Arrivage en direct
+            12 articles renouvelés toutes les 5 minutes
           </p>
         </div>
 
         {/* Live Countdown Timer */}
-        <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-black/50 border border-purple-500/30 font-mono shadow-inner">
-          <Clock className="w-4 h-4 text-purple-400 animate-pulse" />
-          <span className="text-xs text-muted-foreground">Prochain arrivage :</span>
-          <span className="text-sm font-black text-purple-200 tabular-nums">{countdown}</span>
+        <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-muted text-xs font-medium">
+          <Clock className="w-3.5 h-3.5 text-primary" />
+          <span className="text-muted-foreground">Arrivage dans :</span>
+          <span className="font-bold text-foreground tabular-nums">{countdown}</span>
         </div>
       </div>
 
@@ -142,10 +134,10 @@ export const MarketplaceView = memo(() => {
             type="button"
             onClick={() => setFilterType(f.id)}
             className={cn(
-              "px-3.5 py-1.5 rounded-full font-bold transition-all duration-200 whitespace-nowrap",
+              "px-3 py-1 rounded-full font-bold transition-all whitespace-nowrap text-xs",
               filterType === f.id
-                ? "bg-purple-600 text-white shadow-[0_0_12px_rgba(168,85,247,0.4)] scale-[1.02]"
-                : "bg-slate-900/60 text-muted-foreground border border-white/5 hover:text-white hover:bg-slate-800"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "bg-card text-muted-foreground border border-border hover:text-foreground"
             )}
           >
             {f.label}
@@ -154,7 +146,7 @@ export const MarketplaceView = memo(() => {
       </div>
 
       {/* Grid of 12 Items */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
         {filteredItems.map(item => {
           const sold = purchasedSlots.includes(item.id);
           const affordable = coins >= item.price;
@@ -166,19 +158,16 @@ export const MarketplaceView = memo(() => {
             <article 
               key={item.id} 
               className={cn(
-                "relative flex flex-col justify-between rounded-2xl border p-3.5 transition-all duration-300 backdrop-blur-md group",
-                "bg-gradient-to-b from-slate-900/80 via-slate-950/90 to-black/95",
-                rarityCfg.border,
-                rarityCfg.glow,
-                sold && "opacity-50 grayscale hover:grayscale border-white/5",
-                !sold && !affordable && "opacity-80"
+                "relative flex flex-col justify-between rounded-xl border p-3 transition-all bg-card shadow-sm group",
+                sold && "opacity-50 grayscale hover:grayscale",
+                !sold && !affordable && "opacity-75"
               )}
             >
               <div>
                 {/* Top Header: Rarity & Type */}
-                <div className="flex items-center justify-between gap-1 mb-2.5">
+                <div className="flex items-center justify-between gap-1 mb-2">
                   <span className={cn(
-                    "text-[10px] font-black px-2 py-0.5 rounded-full border uppercase tracking-wider",
+                    "text-[9px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wider",
                     rarityCfg.badge
                   )}>
                     {rarityCfg.label}
@@ -194,70 +183,64 @@ export const MarketplaceView = memo(() => {
                 </div>
 
                 {/* Visual Square (Carré Noir Propre ou Image) */}
-                <div className="relative w-full aspect-square rounded-xl bg-black/95 border border-white/10 overflow-hidden flex items-center justify-center p-2 mb-3 shadow-inner group-hover:border-white/20 transition-colors">
+                <div className="relative w-full aspect-square rounded-lg bg-black/95 border border-border overflow-hidden flex items-center justify-center p-2 mb-2.5 shadow-inner">
                   {item.imageUrl ? (
                     <img 
                       src={item.imageUrl} 
                       alt={item.title} 
-                      className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105" 
+                      className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-105" 
                       loading="lazy" 
                     />
                   ) : (
-                    <div className="flex flex-col items-center justify-center text-center p-2 space-y-1.5">
-                      <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shadow-md">
-                        <TypeIcon className={cn("w-5 h-5", typeCfg.color)} />
+                    <div className="flex flex-col items-center justify-center text-center p-2 space-y-1">
+                      <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center">
+                        <TypeIcon className={cn("w-4 h-4", typeCfg.color)} />
                       </div>
                       <span className="text-[11px] font-bold text-slate-200 line-clamp-2 leading-tight">
                         {item.title}
-                      </span>
-                      <span className="text-[9px] uppercase tracking-wider text-muted-foreground/80 px-1.5 py-0.2 rounded bg-white/5">
-                        {typeCfg.label}
                       </span>
                     </div>
                   )}
 
                   {sold && (
-                    <div className="absolute inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center">
-                      <span className="text-xs font-black text-red-400 tracking-wider uppercase border border-red-500/40 px-2.5 py-1 rounded-md bg-red-950/80 shadow-lg flex items-center gap-1">
-                        <Check className="w-3.5 h-3.5 stroke-[3]" /> Épuisé
+                    <div className="absolute inset-0 bg-background/80 backdrop-blur-xs flex items-center justify-center">
+                      <span className="text-xs font-bold text-destructive tracking-wider uppercase border border-destructive/40 px-2 py-0.5 rounded bg-destructive/10 flex items-center gap-1">
+                        <Check className="w-3 h-3 stroke-[3]" /> Épuisé
                       </span>
                     </div>
                   )}
                 </div>
 
                 {/* Title & Description */}
-                <div className="space-y-1 mb-3">
-                  <h3 className="text-xs sm:text-sm font-black text-white truncate tracking-tight" title={item.title}>
+                <div className="space-y-0.5 mb-2.5">
+                  <h3 className="text-xs font-bold text-foreground truncate" title={item.title}>
                     {item.title}
                   </h3>
-                  <p className="text-[11px] text-muted-foreground line-clamp-2 leading-tight">
+                  <p className="text-[10px] text-muted-foreground line-clamp-2 leading-tight">
                     {item.description}
                   </p>
                 </div>
               </div>
 
-              {/* Price & Action Button */}
-              <div className="pt-2 border-t border-white/10">
+              {/* Price & Buy Button */}
+              <div className="pt-2 border-t border-border">
                 <Button 
                   size="sm"
-                  variant={sold ? "secondary" : affordable ? "default" : "secondary"}
                   disabled={!!busy || sold || !affordable} 
                   onClick={() => handleBuy(item)} 
                   className={cn(
-                    "w-full h-9 rounded-xl font-black text-xs transition-all duration-200 active:scale-95 flex items-center justify-center gap-1.5",
-                    sold && "bg-white/5 text-muted-foreground cursor-not-allowed border-transparent",
-                    !sold && affordable && "bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-black shadow-[0_0_15px_rgba(245,158,11,0.35)]",
-                    !sold && !affordable && "bg-slate-900 border border-white/10 text-muted-foreground hover:bg-slate-800"
+                    "w-full h-8 rounded-lg font-bold text-xs transition-all flex items-center justify-center gap-1.5",
+                    sold && "bg-muted text-muted-foreground cursor-not-allowed",
+                    !sold && affordable && "bg-amber-500 hover:bg-amber-400 text-black font-extrabold shadow-sm active:scale-95",
+                    !sold && !affordable && "bg-muted text-muted-foreground border border-border"
                   )}
                   aria-label={`Acheter ${item.title}, ${item.price} pièces`}
                 >
                   {sold ? (
-                    <span className="flex items-center gap-1 text-muted-foreground">
-                      <Check className="w-3.5 h-3.5" /> Acheté
-                    </span>
+                    <span>Épuisé</span>
                   ) : (
-                    <span className="flex items-center gap-1.5 font-extrabold">
-                      <ChallengeCoin className="h-4 w-4" />
+                    <span className="flex items-center gap-1 font-bold">
+                      <ChallengeCoin className="h-3.5 w-3.5" />
                       <span className="tabular-nums">{item.price.toLocaleString('fr-FR')}</span>
                     </span>
                   )}
