@@ -1,10 +1,7 @@
 import { useState, useCallback, useMemo, memo } from 'react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import {
-  Gift, Lock, Check, Sparkles, Play, Calendar,
-  X, ChevronRight, LayoutGrid
-} from 'lucide-react';
+import { Gift, Lock, Check, Sparkles, Play, Calendar, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useSfx } from '@/hooks/useSfx';
@@ -16,142 +13,92 @@ import { ADVENT_REWARDS, AdventReward } from './adventData';
 const STORAGE_KEY = 'flipz_advent_claimed_days';
 
 /* ═══════════════════════════════════════════════════════════════
-   CONSTANTES DE MISE EN PAGE — PYRAMIDE DES 25 CADEAUX
+   LAYOUT DE LA PYRAMIDE — 25 CADEAUX EN 4 RANGÉES
    ═══════════════════════════════════════════════════════════════ */
-const PYRAMID_ROWS: number[][] = [
-  [20, 10, 16, 24],                   // Rangée haute (4)
-  [4, 11, 3, 18, 12, 13],            // Rangée 2 (6)
-  [17, 6, 23, /* SPOTLIGHT */, 8, 15, 9], // Rangée 3 (6 + 1 spot)
-  [22, 7, 2, 5, 14, 19, 21, 25],     // Rangée base (8)
-];
-const SPOTLIGHT_PLACEHOLDER = -1; // marqueur pour le cadeau mis en lumière
-// Rangée 3 avec placeholder
-const ROW3_LEFT = [17, 6, 23];
-const ROW3_RIGHT = [8, 15, 9];
+const ROW1 = [20, 10, 16, 24];
+const ROW2 = [4, 11, 3, 18, 12, 13];
+const ROW3_L = [17, 6, 23];
+const ROW3_R = [8, 15, 9];
+const ROW4 = [22, 7, 2, 5, 14, 19, 21, 25];
 
 /* ═══════════════════════════════════════════════════════════════
-   PARTICULES DE NEIGE (positions et animations)
+   FLOCONS DE NEIGE — Positions et physique aléatoires
    ═══════════════════════════════════════════════════════════════ */
-const SNOWFLAKES = Array.from({ length: 35 }, (_, i) => ({
-  id: i,
-  left: `${Math.random() * 100}%`,
-  size: 2 + Math.random() * 4,
-  opacity: 0.3 + Math.random() * 0.7,
-  delay: `${Math.random() * 12}s`,
-  duration: `${6 + Math.random() * 8}s`,
-  drift: -20 + Math.random() * 40,
+const SNOW = Array.from({ length: 40 }, (_, i) => ({
+  id: i, left: `${Math.random() * 100}%`,
+  sz: 1.5 + Math.random() * 4.5,
+  op: 0.25 + Math.random() * 0.75,
+  del: `${Math.random() * 14}s`,
+  dur: `${5 + Math.random() * 9}s`,
+  drift: -25 + Math.random() * 50,
+  char: i % 8 === 0 ? '❄' : i % 12 === 0 ? '❆' : '',
 }));
 
 /* ═══════════════════════════════════════════════════════════════
-   GUIRLANDE LUMINEUSE (positions des ampoules)
+   PARTICULES AMBIANTES — Poussières dorées flottantes
    ═══════════════════════════════════════════════════════════════ */
-const LIGHT_COLORS = ['bg-red-500', 'bg-emerald-400', 'bg-amber-300', 'bg-blue-400', 'bg-rose-400'];
-const LIGHT_SHADOWS = [
-  'shadow-[0_0_8px_#ef4444,0_0_16px_#ef4444]',
-  'shadow-[0_0_8px_#34d399,0_0_16px_#34d399]',
-  'shadow-[0_0_8px_#fcd34d,0_0_16px_#fcd34d]',
-  'shadow-[0_0_8px_#60a5fa,0_0_16px_#60a5fa]',
-  'shadow-[0_0_8px_#fb7185,0_0_16px_#fb7185]',
-];
-const GARLAND_BULBS = Array.from({ length: 18 }, (_, i) => ({
+const SPARKLE_MOTES = Array.from({ length: 14 }, (_, i) => ({
   id: i,
-  colorClass: LIGHT_COLORS[i % LIGHT_COLORS.length],
-  shadowClass: LIGHT_SHADOWS[i % LIGHT_SHADOWS.length],
-  delay: `${i * 0.22}s`,
+  left: `${10 + Math.random() * 80}%`,
+  top: `${15 + Math.random() * 65}%`,
+  del: `${i * 0.7}s`,
+  dur: `${3.5 + Math.random() * 4}s`,
+  sz: 1.5 + Math.random() * 2.5,
 }));
 
 /* ═══════════════════════════════════════════════════════════════
-   ORNEMENTS DU SAPIN DE NOËL
+   GUIRLANDE LUMINEUSE — Ampoules colorées
    ═══════════════════════════════════════════════════════════════ */
-const TREE_ORNAMENTS = [
-  // Couche 1 (haut)
-  { x: 48, y: 42, r: 4, color: '#ef4444' },
-  { x: 35, y: 72, r: 4.5, color: '#ef4444' },
-  { x: 62, y: 68, r: 4, color: '#3b82f6' },
-  // Couche 2
-  { x: 28, y: 48, r: 5, color: '#ef4444' },
-  { x: 55, y: 38, r: 4.5, color: '#eab308' },
-  { x: 72, y: 52, r: 5, color: '#ef4444' },
-  { x: 40, y: 62, r: 4, color: '#3b82f6' },
-  // Couche 3
-  { x: 20, y: 50, r: 5.5, color: '#ef4444' },
-  { x: 45, y: 45, r: 5, color: '#eab308' },
-  { x: 68, y: 42, r: 5, color: '#ef4444' },
-  { x: 80, y: 58, r: 4.5, color: '#3b82f6' },
-  { x: 32, y: 72, r: 5, color: '#ef4444' },
-  { x: 58, y: 70, r: 4, color: '#eab308' },
-  // Couche 4 (base)
-  { x: 15, y: 45, r: 5, color: '#ef4444' },
-  { x: 38, y: 55, r: 5.5, color: '#3b82f6' },
-  { x: 60, y: 50, r: 5, color: '#ef4444' },
-  { x: 78, y: 60, r: 5, color: '#eab308' },
-  { x: 88, y: 48, r: 4.5, color: '#ef4444' },
+const BULB_COLORS = [
+  { bg: 'bg-red-500',     sh: '0 0 6px #ef4444, 0 0 14px #ef4444' },
+  { bg: 'bg-emerald-400', sh: '0 0 6px #34d399, 0 0 14px #34d399' },
+  { bg: 'bg-amber-300',   sh: '0 0 6px #fcd34d, 0 0 14px #fcd34d' },
+  { bg: 'bg-sky-400',     sh: '0 0 6px #38bdf8, 0 0 14px #38bdf8' },
+  { bg: 'bg-pink-400',    sh: '0 0 6px #f472b6, 0 0 14px #f472b6' },
 ];
+const CEILING_BULBS = Array.from({ length: 20 }, (_, i) => ({
+  id: i, ...BULB_COLORS[i % BULB_COLORS.length], del: `${i * 0.18}s`,
+}));
 
 /* ═══════════════════════════════════════════════════════════════
-   BOUTON 3D CARTOON STYLE BRAWL STARS
+   BOUTON 3D BRAWL STARS — PROFESSIONNEL
    ═══════════════════════════════════════════════════════════════ */
-interface GameButton3DProps {
-  onClick?: () => void;
-  label: string;
-  sublabel?: string;
-  variant?: 'gold' | 'green' | 'red';
-}
-
-const GameButton3D = memo(({ onClick, label, sublabel, variant = 'gold' }: GameButton3DProps) => {
-  const gradients = {
-    gold: 'from-[#fff776] via-[#ffdb00] to-[#f59e0b]',
-    green: 'from-emerald-300 via-emerald-500 to-emerald-700',
-    red: 'from-rose-400 via-red-500 to-red-700',
-  };
-  const innerShadows = {
-    gold: 'shadow-[inset_0_3px_0_rgba(255,255,255,0.85),inset_0_-4px_0_rgba(180,83,9,0.7)]',
-    green: 'shadow-[inset_0_3px_0_rgba(255,255,255,0.7),inset_0_-4px_0_rgba(6,78,59,0.7)]',
-    red: 'shadow-[inset_0_3px_0_rgba(255,255,255,0.7),inset_0_-4px_0_rgba(127,29,29,0.7)]',
-  };
-
+interface GameBtn3DProps { onClick?: () => void; label: string; sub?: string; variant?: 'gold' | 'green'; }
+const GameBtn3D = memo(({ onClick, label, sub, variant = 'gold' }: GameBtn3DProps) => {
+  const isGreen = variant === 'green';
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="relative group cursor-pointer select-none outline-none transition-all duration-150 w-full max-w-[340px] sm:max-w-[420px] hover:scale-[1.03] active:scale-[0.97] active:translate-y-1"
-    >
-      {/* Socle noir 3D */}
-      <div className="absolute inset-0 translate-y-[7px] rounded-2xl bg-[#1a1a1a] border-[3px] border-black shadow-[0_12px_30px_rgba(0,0,0,0.9)]" />
-
-      {/* Face principale */}
-      <div
-        className={cn(
-          "relative px-6 py-3 sm:px-10 sm:py-4 rounded-2xl border-[3px] border-black flex flex-col items-center justify-center",
-          `bg-gradient-to-b ${gradients[variant]}`,
-          innerShadows[variant],
-        )}
-      >
-        {/* Reflet spéculaire supérieur */}
-        <div className="absolute top-[3px] left-4 right-4 h-[3px] rounded-full bg-white/70 pointer-events-none" />
-
-        {/* Texte principal */}
-        <span className="font-display text-xl sm:text-2xl md:text-3xl font-black uppercase tracking-tight text-black drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]">
-          {label}
-        </span>
-        {sublabel && (
-          <span className="text-[10px] sm:text-xs font-black uppercase text-black/70 tracking-wider -mt-0.5">
-            {sublabel}
+    <button type="button" onClick={onClick}
+      className="relative group cursor-pointer select-none outline-none transition-all duration-150 w-full max-w-[340px] sm:max-w-[420px] hover:scale-[1.04] active:scale-[0.97] active:translate-y-[6px]">
+      {/* Biseau noir 3D */}
+      <div className="absolute inset-0 translate-y-[6px] rounded-2xl bg-black border-[3.5px] border-black shadow-[0_14px_32px_rgba(0,0,0,0.9)]" />
+      {/* Face dorée ou verte */}
+      <div className={cn(
+        "relative px-5 py-3 sm:px-8 sm:py-3.5 rounded-2xl border-[3.5px] border-black flex flex-col items-center justify-center",
+        isGreen
+          ? "bg-gradient-to-b from-emerald-300 via-emerald-500 to-emerald-700 shadow-[inset_0_3px_0_rgba(255,255,255,0.65),inset_0_-4px_0_rgba(5,46,22,0.7)]"
+          : "bg-gradient-to-b from-[#fff776] via-[#ffdb00] to-[#e8a308] shadow-[inset_0_3px_0_rgba(255,255,255,0.85),inset_0_-4px_0_rgba(146,64,14,0.7)]",
+      )}>
+        {/* Reflet spéculaire top */}
+        <div className="absolute top-[3px] left-4 right-4 h-[3px] rounded-full bg-white/65 pointer-events-none" />
+        {/* Texte */}
+        <div className="flex items-center gap-2">
+          <span className="text-lg sm:text-xl drop-shadow-[0_1px_0_rgba(255,255,255,0.6)]">❄</span>
+          <span className="font-display text-lg sm:text-2xl md:text-[26px] font-black uppercase tracking-tight text-black drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]">
+            {label}
           </span>
-        )}
+          <span className="text-lg sm:text-xl drop-shadow-[0_1px_0_rgba(255,255,255,0.6)]">❄</span>
+        </div>
+        {sub && <span className="text-[9px] sm:text-[11px] font-black uppercase text-black/65 tracking-wide -mt-0.5">{sub}</span>}
       </div>
     </button>
   );
 });
-GameButton3D.displayName = 'GameButton3D';
+GameBtn3D.displayName = 'GameBtn3D';
 
 /* ═══════════════════════════════════════════════════════════════
-   COMPOSANT PRINCIPAL : ADVENT CALENDAR DIALOG
+   COMPOSANT PRINCIPAL — CALENDRIER DE L'AVENT FULL 3D
    ═══════════════════════════════════════════════════════════════ */
-interface AdventCalendarDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}
+interface AdventCalendarDialogProps { open: boolean; onOpenChange: (o: boolean) => void; }
 
 export const AdventCalendarDialog = memo(({ open, onOpenChange }: AdventCalendarDialogProps) => {
   const { play } = useSfx();
@@ -159,452 +106,404 @@ export const AdventCalendarDialog = memo(({ open, onOpenChange }: AdventCalendar
   const { addPack, addPotion } = useInventory();
 
   const [claimedDays, setClaimedDays] = useState<Set<number>>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return new Set(JSON.parse(raw));
-    } catch {}
-    return new Set<number>();
+    try { const r = localStorage.getItem(STORAGE_KEY); if (r) return new Set(JSON.parse(r)); } catch {} return new Set<number>();
   });
-
-  const [demoMode, setDemoMode] = useState<boolean>(() => new Date().getMonth() !== 11);
-  const [selectedDay, setSelectedDay] = useState<number>(() => {
-    const now = new Date();
-    return now.getMonth() === 11 ? Math.min(25, Math.max(1, now.getDate())) : 1;
+  const [demoMode, setDemoMode] = useState(() => new Date().getMonth() !== 11);
+  const [selectedDay, setSelectedDay] = useState(() => {
+    const n = new Date(); return n.getMonth() === 11 ? Math.min(25, Math.max(1, n.getDate())) : 1;
   });
   const [showCatalog, setShowCatalog] = useState(false);
-  const [unboxingReward, setUnboxingReward] = useState<AdventReward | null>(null);
+  const [unboxReward, setUnboxReward] = useState<AdventReward | null>(null);
   const [isUnboxed, setIsUnboxed] = useState(false);
 
   const now = new Date();
-  const currentDayOfMonth = now.getMonth() === 11 ? Math.min(25, Math.max(1, now.getDate())) : 1;
-  const claimedCount = claimedDays.size;
+  const curDay = now.getMonth() === 11 ? Math.min(25, Math.max(1, now.getDate())) : 1;
+  const claimed = claimedDays.size;
+  const active = useMemo(() => ADVENT_REWARDS.find(r => r.day === selectedDay) || ADVENT_REWARDS[0], [selectedDay]);
+  const activeClaimed = claimedDays.has(active.day);
 
-  const activeReward = useMemo(() => ADVENT_REWARDS.find(r => r.day === selectedDay) || ADVENT_REWARDS[0], [selectedDay]);
-  const isCurrentClaimed = claimedDays.has(activeReward.day);
-
-  // Détermine le statut d'un jour donné
-  const getStatus = useCallback((day: number) => {
+  const st = useCallback((day: number) => {
     if (claimedDays.has(day)) return 'claimed' as const;
-    if (demoMode || day === currentDayOfMonth) return 'available' as const;
-    if (day < currentDayOfMonth) return 'catchup' as const;
+    if (demoMode || day === curDay) return 'available' as const;
+    if (day < curDay) return 'catchup' as const;
     return 'locked' as const;
-  }, [claimedDays, demoMode, currentDayOfMonth]);
+  }, [claimedDays, demoMode, curDay]);
 
-  // Ouvre l'unboxing pour un cadeau
-  const handleStartUnboxing = useCallback((reward: AdventReward) => {
-    play('navClick');
-    setUnboxingReward(reward);
-    setIsUnboxed(claimedDays.has(reward.day));
-  }, [claimedDays, play]);
+  const onSelect = useCallback((day: number) => { setSelectedDay(day); play('navClick'); }, [play]);
 
-  // Confirme l'ouverture et crédite la récompense
-  const handleConfirmOpen = useCallback(async (reward: AdventReward) => {
-    if (!demoMode && reward.day > currentDayOfMonth) {
-      toast.info(`Ce cadeau sera déverrouillé le ${reward.day} Décembre !`);
-      play('error');
-      return;
-    }
-    if (!demoMode && reward.day < currentDayOfMonth) {
-      const success = await showRewardedAd();
-      if (!success) { toast.error("Vidéo publicitaire indisponible."); return; }
-    }
+  const startUnbox = useCallback((r: AdventReward) => { play('navClick'); setUnboxReward(r); setIsUnboxed(claimedDays.has(r.day)); }, [claimedDays, play]);
 
+  const confirmOpen = useCallback(async (r: AdventReward) => {
+    if (!demoMode && r.day > curDay) { toast.info(`Déverrouillé le ${r.day} Décembre !`); play('error'); return; }
+    if (!demoMode && r.day < curDay) { const ok = await showRewardedAd(); if (!ok) { toast.error("Pub indisponible."); return; } }
     play('packTear');
     setTimeout(() => {
-      setClaimedDays(prev => {
-        const next = new Set(prev).add(reward.day);
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(next))); } catch {}
-        return next;
-      });
-      if (reward.packConfig) {
-        addPack({ packType: reward.packConfig.packType, cardCount: reward.packConfig.cardCount, boosterId: reward.packConfig.boosterId, boosterName: reward.packConfig.boosterName, source: 'winstreak' });
-      }
-      if (reward.potionConfig) {
-        addPotion({ type: reward.potionConfig.type, name: reward.potionConfig.name, description: reward.potionConfig.description, config: reward.potionConfig.config }, reward.potionConfig.quantity || 1);
-      }
-      setIsUnboxed(true);
-      play('legendaryReveal');
-      toast.success(`🎁 Cadeau du ${reward.day} Décembre déballé !`);
+      setClaimedDays(prev => { const n = new Set(prev).add(r.day); try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...n])); } catch {} return n; });
+      if (r.packConfig) addPack({ packType: r.packConfig.packType, cardCount: r.packConfig.cardCount, boosterId: r.packConfig.boosterId, boosterName: r.packConfig.boosterName, source: 'winstreak' });
+      if (r.potionConfig) addPotion({ type: r.potionConfig.type, name: r.potionConfig.name, description: r.potionConfig.description, config: r.potionConfig.config }, r.potionConfig.quantity || 1);
+      setIsUnboxed(true); play('legendaryReveal'); toast.success(`🎁 Jour ${r.day} déballé !`);
     }, 500);
-  }, [demoMode, currentDayOfMonth, play, showRewardedAd, addPack, addPotion]);
+  }, [demoMode, curDay, play, showRewardedAd, addPack, addPotion]);
 
-  const handleResetDays = () => { localStorage.removeItem(STORAGE_KEY); setClaimedDays(new Set()); toast.info("Calendrier réinitialisé !"); };
+  const resetDays = () => { localStorage.removeItem(STORAGE_KEY); setClaimedDays(new Set()); toast.info("Réinitialisé !"); };
+
+  /* Fonction utilitaire pour rendre une rangée de cadeaux */
+  const renderRow = (days: number[], sz: 'sm' | 'md' = 'sm') => days.map(day => {
+    const r = ADVENT_REWARDS.find(x => x.day === day)!;
+    return (
+      <AdventGiftBox3D key={day} day={day} color={r.color} status={st(day)}
+        isSelected={selectedDay === day} rewardIcon={r.icon} rewardTitle={r.title}
+        size={sz} onClick={() => onSelect(day)} />
+    );
+  });
 
   return (
     <>
+      {/* ═══════════════════════════════════════════════════════════
+          LA SCÈNE 3D COMPLÈTE — 100% CSS, ZÉRO IMAGE DE FOND
+          ═══════════════════════════════════════════════════════════ */}
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-5xl w-[97vw] p-0 overflow-hidden bg-transparent border-0 text-foreground select-none shadow-none rounded-none focus:outline-none [&>button]:hidden">
+          <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] max-h-[88vh] overflow-hidden rounded-3xl border-[3px] border-amber-500/50 shadow-[0_0_90px_rgba(245,158,11,0.35)]">
 
-          {/* ═══════════════════════════════════════════════
-              LA SCÈNE 3D COMPLÈTE — CONSTRUITE EN PURE CSS
-              ═══════════════════════════════════════════════ */}
-          <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] max-h-[88vh] overflow-hidden rounded-3xl border-[3px] border-amber-500/60 shadow-[0_0_80px_rgba(245,158,11,0.4)]">
-
-            {/* ──────── LAYER 1 : PIÈCE / CHALET (MUR ARRIÈRE, PLAFOND, SOL) ──────── */}
-            {/* Mur arrière en bois chaud */}
-            <div className="absolute inset-0 bg-gradient-to-b from-[#2a1808] via-[#3d2511] to-[#1a0e06]" />
-            {/* Planches verticales (texture bois subtile) */}
-            <div className="absolute inset-0 opacity-[0.06]" style={{
-              backgroundImage: 'repeating-linear-gradient(90deg, transparent 0px, transparent 80px, rgba(255,255,255,0.15) 80px, rgba(255,255,255,0.15) 82px)',
+            {/* ════════════════════ ROOM : MURS, SOL, PLAFOND ════════════════════ */}
+            {/* Mur arrière en bois chaud avec veines */}
+            <div className="absolute inset-0 bg-gradient-to-b from-[#261506] via-[#3a200f] to-[#1a0e06]" />
+            <div className="absolute inset-0 opacity-[0.04]" style={{
+              backgroundImage: 'repeating-linear-gradient(90deg, transparent, transparent 72px, rgba(255,200,120,0.08) 72px, rgba(255,200,120,0.08) 74px)',
             }} />
-            {/* Lambris sous le plafond */}
-            <div className="absolute top-0 left-0 right-0 h-10 sm:h-14 bg-gradient-to-b from-[#1a0e06] to-[#2a1808] shadow-[0_4px_20px_rgba(0,0,0,0.6)]" />
-            {/* Sol en bois avec perspective */}
-            <div className="absolute bottom-0 left-0 right-0 h-[30%] bg-gradient-to-b from-[#3d2511] via-[#2d1a0c] to-[#1a0e06]"
-              style={{ transformOrigin: 'bottom', transform: 'perspective(600px) rotateX(2deg)' }}
-            />
-            {/* Tapis de neige ondulé au sol */}
-            <div className="absolute bottom-[28%] left-0 right-0 h-8 pointer-events-none z-[5]">
-              <svg viewBox="0 0 1200 35" preserveAspectRatio="none" className="w-full h-full drop-shadow-[0_-2px_4px_rgba(0,0,0,0.4)]">
-                <path d="M0 18 Q60 8 120 20 Q180 30 240 14 Q300 4 360 18 Q420 28 480 12 Q540 4 600 16 Q660 26 720 12 Q780 2 840 16 Q900 28 960 14 Q1020 4 1080 18 Q1140 28 1200 15 L1200 35 L0 35 Z" fill="#d4d4d8" />
-                <path d="M0 20 Q60 10 120 22 Q180 32 240 16 Q300 6 360 20 Q420 30 480 14 Q540 6 600 18 Q660 28 720 14 Q780 4 840 18 Q900 30 960 16 Q1020 6 1080 20 Q1140 30 1200 17 L1200 35 L0 35 Z" fill="#f4f4f5" />
-                <path d="M0 22 Q60 12 120 24 Q180 34 240 18 Q300 8 360 22 Q420 32 480 16 Q540 8 600 20 Q660 30 720 16 Q780 6 840 20 Q900 32 960 18 Q1020 8 1080 22 Q1140 32 1200 19 L1200 35 L0 35 Z" fill="#ffffff" />
+            {/* Lambris inférieur (wainscoting) — panneau boisé plus foncé */}
+            <div className="absolute bottom-0 left-0 right-0 h-[38%] bg-gradient-to-b from-[#2d1a0c] via-[#221308] to-[#0f0a04]"
+              style={{ transformOrigin: 'bottom', transform: 'perspective(800px) rotateX(1.5deg)' }} />
+            <div className="absolute bottom-[37%] left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-amber-900/40 to-transparent" />
+            {/* Plafond avec poutres */}
+            <div className="absolute top-0 left-0 right-0 h-9 sm:h-12 bg-gradient-to-b from-[#120a04] to-[#1e1108] shadow-[0_3px_15px_rgba(0,0,0,0.6)]" />
+            <div className="absolute top-8 sm:top-11 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-amber-800/30 to-transparent" />
+
+            {/* ════════════════════ NEIGE AU SOL ════════════════════ */}
+            <div className="absolute bottom-[25%] sm:bottom-[27%] left-0 right-0 h-10 pointer-events-none z-[5]">
+              <svg viewBox="0 0 1400 45" preserveAspectRatio="none" className="w-full h-full drop-shadow-[0_-3px_6px_rgba(0,0,0,0.35)]">
+                <path d="M0 22 Q35 10 70 24 Q105 36 140 18 Q175 6 210 22 Q245 34 280 16 Q315 6 350 20 Q385 32 420 14 Q455 4 490 18 Q525 30 560 14 Q595 4 630 18 Q665 30 700 14 Q735 4 770 20 Q805 32 840 16 Q875 6 910 22 Q945 34 980 18 Q1015 6 1050 20 Q1085 32 1120 16 Q1155 6 1190 22 Q1225 34 1260 18 Q1295 6 1330 20 Q1365 32 1400 18 L1400 45 L0 45 Z" fill="#d4d4d8" />
+                <path d="M0 25 Q35 13 70 27 Q105 39 140 21 Q175 9 210 25 Q245 37 280 19 Q315 9 350 23 Q385 35 420 17 Q455 7 490 21 Q525 33 560 17 Q595 7 630 21 Q665 33 700 17 Q735 7 770 23 Q805 35 840 19 Q875 9 910 25 Q945 37 980 21 Q1015 9 1050 23 Q1085 35 1120 19 Q1155 9 1190 25 Q1225 37 1260 21 Q1295 9 1330 23 Q1365 35 1400 21 L1400 45 L0 45 Z" fill="#eeeeee" />
+                <path d="M0 28 Q35 16 70 30 Q105 42 140 24 Q175 12 210 28 Q245 40 280 22 Q315 12 350 26 Q385 38 420 20 Q455 10 490 24 Q525 36 560 20 Q595 10 630 24 Q665 36 700 20 Q735 10 770 26 Q805 38 840 22 Q875 12 910 28 Q945 40 980 24 Q1015 12 1050 26 Q1085 38 1120 22 Q1155 12 1190 28 Q1225 40 1260 24 Q1295 12 1330 26 Q1365 38 1400 24 L1400 45 L0 45 Z" fill="#ffffff" />
               </svg>
             </div>
 
-            {/* ──────── LAYER 2 : CHEMINÉE (GAUCHE) ──────── */}
-            <div className="absolute left-0 top-[15%] w-[18%] sm:w-[15%] h-[60%] pointer-events-none z-[2]">
-              {/* Cadre en pierre de la cheminée */}
-              <div className="absolute bottom-0 left-2 sm:left-4 w-[80%] h-[75%] bg-gradient-to-b from-[#4b4b4b] via-[#3a3a3a] to-[#2a2a2a] rounded-t-xl shadow-[inset_0_2px_6px_rgba(255,255,255,0.1)]" />
-              {/* Intérieur noir de la cheminée */}
-              <div className="absolute bottom-0 left-4 sm:left-6 w-[65%] h-[60%] bg-black rounded-t-lg" />
-              {/* Flammes animées (dégradé CSS) */}
-              <div className="absolute bottom-[2%] left-[15%] w-[55%] h-[45%] animate-fire-flicker">
-                <div className="absolute bottom-0 left-[10%] w-[80%] h-full bg-gradient-to-t from-orange-600 via-amber-400 to-transparent rounded-t-[50%] opacity-95" />
-                <div className="absolute bottom-0 left-[25%] w-[50%] h-[75%] bg-gradient-to-t from-yellow-400 via-orange-300 to-transparent rounded-t-[50%] opacity-90 animate-pulse" />
-                <div className="absolute bottom-0 left-[35%] w-[30%] h-[55%] bg-gradient-to-t from-white via-yellow-200 to-transparent rounded-t-[50%] opacity-80" />
+            {/* ════════════════════ CHEMINÉE (GAUCHE) ════════════════════ */}
+            <div className="absolute left-0 top-[12%] w-[16%] sm:w-[13%] h-[62%] pointer-events-none z-[2]">
+              {/* Manteau / Tablette */}
+              <div className="absolute bottom-[72%] left-1 right-1 h-3 bg-gradient-to-b from-[#5c3a1e] to-[#3d2511] rounded-t-sm shadow-md" />
+              {/* Cadre en pierre */}
+              <div className="absolute bottom-0 left-2 sm:left-3 w-[82%] h-[70%] rounded-t-lg overflow-hidden"
+                style={{ background: 'linear-gradient(135deg, #5a5a5a 0%, #3a3a3a 50%, #2a2a2a 100%)', boxShadow: 'inset 0 2px 8px rgba(255,255,255,0.06), inset 0 -2px 6px rgba(0,0,0,0.5)' }}>
+                {/* Briques */}
+                <div className="absolute inset-0 opacity-[0.08]" style={{
+                  backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 10px, rgba(255,255,255,0.1) 10px, rgba(255,255,255,0.1) 11px), repeating-linear-gradient(90deg, transparent, transparent 18px, rgba(255,255,255,0.08) 18px, rgba(255,255,255,0.08) 19px)',
+                }} />
               </div>
-              {/* Lueur chaude diffusée par le feu */}
-              <div className="absolute bottom-0 left-0 w-[250%] h-[120%] bg-[radial-gradient(ellipse_at_20%_80%,rgba(255,140,40,0.25)_0%,transparent_65%)] pointer-events-none" />
+              {/* Intérieur noir */}
+              <div className="absolute bottom-0 left-4 sm:left-5 w-[62%] h-[55%] bg-black rounded-t-md" />
+              {/* Feu animé — 3 couches de flammes */}
+              <div className="absolute bottom-[1%] left-[14%] w-[54%] h-[40%] animate-fire-flicker origin-bottom">
+                <div className="absolute bottom-0 left-[5%] w-[90%] h-full bg-gradient-to-t from-[#ea580c] via-[#f59e0b] to-transparent rounded-t-[45%] opacity-90" />
+                <div className="absolute bottom-0 left-[18%] w-[64%] h-[78%] bg-gradient-to-t from-[#fbbf24] via-[#fde047] to-transparent rounded-t-[50%] opacity-85 animate-pulse" />
+                <div className="absolute bottom-0 left-[30%] w-[40%] h-[50%] bg-gradient-to-t from-white via-[#fef9c3] to-transparent rounded-t-[50%] opacity-75" />
+              </div>
+              {/* Bûches */}
+              <div className="absolute bottom-[2%] left-[15%] w-[50%] flex gap-0.5">
+                <div className="w-full h-2 bg-gradient-to-b from-amber-800 to-amber-950 rounded-full shadow-inner" />
+                <div className="w-[70%] h-2 bg-gradient-to-b from-amber-900 to-amber-950 rounded-full shadow-inner -ml-1" />
+              </div>
+              {/* Halo de chaleur diffusé */}
+              <div className="absolute bottom-0 -left-[10%] w-[300%] h-[130%] pointer-events-none"
+                style={{ background: 'radial-gradient(ellipse at 25% 75%, rgba(255,130,40,0.22) 0%, rgba(255,100,20,0.08) 40%, transparent 65%)' }} />
             </div>
 
-            {/* ──────── LAYER 2b : CHAUSSETTES DE NOËL SUR LA CHEMINÉE ──────── */}
-            <div className="absolute left-[3%] top-[22%] flex gap-1.5 pointer-events-none z-[3]">
-              {['bg-red-600', 'bg-green-600', 'bg-red-700'].map((col, i) => (
-                <div key={i} className={cn("w-3 sm:w-4 h-6 sm:h-8 rounded-b-lg border border-black/30", col)}
-                  style={{ boxShadow: 'inset 0 -2px 3px rgba(0,0,0,0.3), 0 2px 4px rgba(0,0,0,0.4)' }}>
-                  <div className="w-full h-2 bg-white/80 rounded-t-sm" />
+            {/* Chaussettes de Noël */}
+            <div className="absolute left-[2%] top-[18%] sm:top-[15%] flex gap-1 sm:gap-1.5 pointer-events-none z-[3]">
+              {['bg-red-700', 'bg-emerald-700', 'bg-red-800'].map((c, i) => (
+                <div key={i} className={cn("w-2.5 sm:w-3.5 h-5 sm:h-7 rounded-b-lg border border-black/30 shadow-sm", c)}>
+                  <div className="w-full h-[30%] bg-white/80 rounded-t-sm" />
                 </div>
               ))}
             </div>
 
-            {/* ──────── LAYER 3 : FENÊTRE ENNEIGÉE (DROITE) ──────── */}
-            <div className="absolute right-[3%] sm:right-[5%] top-[12%] w-[18%] sm:w-[14%] aspect-[3/4] z-[2]">
-              {/* Cadre en bois */}
-              <div className="absolute inset-0 bg-gradient-to-b from-[#5c3a1e] to-[#3d2511] rounded-xl p-[4px] sm:p-[5px] shadow-[0_4px_12px_rgba(0,0,0,0.6)]">
-                {/* Vitre avec vue enneigée */}
-                <div className="w-full h-full bg-gradient-to-b from-[#1e3a5c] via-[#1a2a4a] to-[#0f172a] rounded-lg overflow-hidden relative">
-                  {/* Lune / Ciel nocturne */}
-                  <div className="absolute top-2 right-2 w-4 h-4 rounded-full bg-amber-100/80 shadow-[0_0_12px_rgba(255,255,200,0.6)]" />
-                  {/* Neige au sol visible par la fenêtre */}
-                  <div className="absolute bottom-0 left-0 right-0 h-[35%] bg-gradient-to-t from-white/80 to-white/20 rounded-b-lg" />
-                  {/* Croisillon de fenêtre */}
-                  <div className="absolute top-0 bottom-0 left-1/2 w-[2px] bg-[#5c3a1e]/80 -translate-x-1/2" />
-                  <div className="absolute left-0 right-0 top-1/2 h-[2px] bg-[#5c3a1e]/80 -translate-y-1/2" />
+            {/* ════════════════════ FENÊTRE ENNEIGÉE (DROITE) ════════════════════ */}
+            <div className="absolute right-[3%] sm:right-[4%] top-[10%] sm:top-[8%] w-[16%] sm:w-[12%] aspect-[3/4] z-[2]">
+              <div className="absolute inset-0 bg-gradient-to-b from-[#5c3a1e] to-[#3d2511] rounded-lg p-[3px] sm:p-[4px] shadow-[0_4px_14px_rgba(0,0,0,0.6),inset_0_1px_2px_rgba(255,200,120,0.1)]">
+                <div className="w-full h-full rounded-md overflow-hidden relative bg-gradient-to-b from-[#0c1e3a] via-[#162d52] to-[#0a1628]">
+                  {/* Étoiles dans le ciel */}
+                  <div className="absolute top-1 right-1.5 w-1 h-1 rounded-full bg-white/60" />
+                  <div className="absolute top-3 right-3 w-0.5 h-0.5 rounded-full bg-white/40" />
+                  <div className="absolute top-2 left-2 w-0.5 h-0.5 rounded-full bg-white/50" />
+                  {/* Lune */}
+                  <div className="absolute top-1.5 right-2 w-3 h-3 rounded-full bg-amber-100/70 shadow-[0_0_10px_rgba(255,255,200,0.5)]" />
+                  {/* Neige visible par la fenêtre */}
+                  <div className="absolute bottom-0 left-0 right-0 h-[30%] bg-gradient-to-t from-white/70 to-white/10 rounded-b-md" />
+                  {/* Croisillons */}
+                  <div className="absolute top-0 bottom-0 left-1/2 w-[1.5px] bg-[#5c3a1e]/70 -translate-x-1/2" />
+                  <div className="absolute left-0 right-0 top-[42%] h-[1.5px] bg-[#5c3a1e]/70" />
+                  {/* Givre sur les coins */}
+                  <div className="absolute top-0 left-0 w-[40%] h-[30%] bg-gradient-to-br from-white/30 to-transparent rounded-tl-md" />
+                  <div className="absolute top-0 right-0 w-[35%] h-[25%] bg-gradient-to-bl from-white/25 to-transparent rounded-tr-md" />
                 </div>
               </div>
-              {/* Neige sur le rebord de la fenêtre */}
-              <div className="absolute -bottom-1 left-0 right-0 h-2.5 bg-white rounded-full shadow-[0_2px_4px_rgba(0,0,0,0.3)]" />
+              {/* Neige sur le rebord */}
+              <div className="absolute -bottom-1.5 -left-1 -right-1 h-3 bg-white rounded-full shadow-[0_2px_5px_rgba(0,0,0,0.3)]" />
             </div>
 
-            {/* ──────── LAYER 3b : RIDEAUX ROUGES ──────── */}
-            <div className="absolute right-0 top-0 bottom-0 w-[8%] sm:w-[6%] bg-gradient-to-l from-[#7f1d1d]/90 via-[#991b1b]/70 to-transparent pointer-events-none z-[1]" />
-            <div className="absolute left-[15%] sm:left-[13%] top-0 h-[65%] w-[5%] sm:w-[4%] bg-gradient-to-r from-transparent via-[#991b1b]/50 to-[#7f1d1d]/40 pointer-events-none z-[1]" />
+            {/* Rideaux rouges */}
+            <div className="absolute right-0 top-0 bottom-0 w-[6%] sm:w-[5%] z-[1]"
+              style={{ background: 'linear-gradient(to left, rgba(127,29,29,0.85), rgba(153,27,27,0.5) 50%, transparent)' }} />
+            <div className="absolute left-[13%] sm:left-[11%] top-0 h-[55%] w-[4%] sm:w-[3%] z-[1]"
+              style={{ background: 'linear-gradient(to right, transparent, rgba(153,27,27,0.35) 60%, rgba(127,29,29,0.3))' }} />
 
-            {/* ──────── LAYER 4 : GUIRLANDE LUMINEUSE (PLAFOND) ──────── */}
-            <div className="absolute top-9 sm:top-12 left-[5%] right-[5%] flex justify-between items-end pointer-events-none z-[4]">
-              {/* Fil de la guirlande (courbe SVG) */}
-              <svg className="absolute top-0 left-0 w-full h-6" viewBox="0 0 900 25" preserveAspectRatio="none">
-                <path d="M0 2 Q50 18 100 4 Q150 18 200 4 Q250 18 300 4 Q350 18 400 4 Q450 18 500 4 Q550 18 600 4 Q650 18 700 4 Q750 18 800 4 Q850 18 900 2"
-                  fill="none" stroke="#15803d" strokeWidth="1.5" opacity="0.7" />
+            {/* Couronne de Noël */}
+            <div className="absolute left-[3%] sm:left-[4%] top-[10%] w-7 h-7 sm:w-9 sm:h-9 pointer-events-none z-[3]">
+              <div className="w-full h-full rounded-full border-[3px] sm:border-[4px] border-green-800 shadow-[inset_0_0_3px_rgba(0,0,0,0.4),0_2px_5px_rgba(0,0,0,0.4)]" />
+              <div className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-2.5 h-2 rounded-full bg-red-600 border border-red-800" />
+            </div>
+
+            {/* ════════════════════ GUIRLANDE LUMINEUSE DU PLAFOND ════════════════════ */}
+            <div className="absolute top-7 sm:top-10 left-[3%] right-[3%] pointer-events-none z-[4]">
+              {/* Fil de guirlande (SVG courbe) */}
+              <svg className="absolute top-0 left-0 w-full h-5" viewBox="0 0 1000 22" preserveAspectRatio="none">
+                <path d="M0 3 Q28 16 56 4 Q84 16 112 4 Q140 16 168 4 Q196 16 224 4 Q252 16 280 4 Q308 16 336 4 Q364 16 392 4 Q420 16 448 4 Q476 16 504 4 Q532 16 560 4 Q588 16 616 4 Q644 16 672 4 Q700 16 728 4 Q756 16 784 4 Q812 16 840 4 Q868 16 896 4 Q924 16 952 4 Q980 16 1000 3"
+                  fill="none" stroke="#166534" strokeWidth="1.2" opacity="0.6" />
               </svg>
-              {GARLAND_BULBS.map(b => (
-                <div
-                  key={b.id}
-                  className={cn("w-2 h-2.5 sm:w-2.5 sm:h-3 rounded-full animate-bulb-twinkle", b.colorClass, b.shadowClass)}
-                  style={{ animationDelay: b.delay }}
-                />
-              ))}
-            </div>
-
-            {/* ──────── LAYER 4b : COURONNE DE NOËL (au-dessus de la cheminée) ──────── */}
-            <div className="absolute left-[4%] sm:left-[5%] top-[14%] w-8 h-8 sm:w-10 sm:h-10 pointer-events-none z-[3]">
-              <div className="w-full h-full rounded-full border-[4px] border-green-700 shadow-[inset_0_0_4px_rgba(0,0,0,0.5),0_2px_6px_rgba(0,0,0,0.4)]" />
-              {/* Nœud rouge */}
-              <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-3 h-2.5 rounded-full bg-red-600 border border-red-800 shadow-sm" />
-            </div>
-
-            {/* ──────── LAYER 5 : SAPIN DE NOËL EN CSS 3D ──────── */}
-            <div className="absolute left-1/2 -translate-x-1/2 top-[4%] sm:top-[2%] w-[50%] sm:w-[42%] flex flex-col items-center pointer-events-none z-[6]">
-              
-              {/* ÉTOILE DU SOMMET — Étoile Flipz "F" dorée */}
-              <div className="relative w-9 h-9 sm:w-12 sm:h-12 mb-[-6px] sm:mb-[-8px] z-20">
-                {/* Halo lumineux derrière l'étoile */}
-                <div className="absolute inset-0 -m-3 rounded-full bg-amber-400/30 blur-xl animate-pulse" />
-                <div className="relative w-full h-full rounded-xl bg-gradient-to-br from-yellow-200 via-amber-400 to-amber-600 border-2 border-amber-300 flex items-center justify-center text-black font-display font-black text-base sm:text-xl shadow-[0_0_20px_rgba(251,191,36,0.8),inset_0_2px_3px_rgba(255,255,255,0.6)]">
-                  F
-                </div>
+              <div className="flex justify-between items-end pt-1">
+                {CEILING_BULBS.map(b => (
+                  <div key={b.id} className={cn("w-[5px] h-[7px] sm:w-[7px] sm:h-[9px] rounded-full animate-bulb-twinkle", b.bg)}
+                    style={{ boxShadow: b.sh, animationDelay: b.del }} />
+                ))}
               </div>
+            </div>
 
-              {/* COUCHES DU SAPIN (4 triangles superposés, du plus petit au plus large) */}
-              {[
-                { w: '38%', h: 36, mt: 0, color: 'from-emerald-400 via-green-600 to-green-800' },
-                { w: '54%', h: 40, mt: -12, color: 'from-emerald-500 via-green-700 to-green-900' },
-                { w: '70%', h: 44, mt: -14, color: 'from-green-500 via-green-700 to-green-900' },
-                { w: '86%', h: 48, mt: -16, color: 'from-green-600 via-green-800 to-green-950' },
-              ].map((layer, i) => (
-                <div
-                  key={i}
-                  className={cn("relative bg-gradient-to-b", layer.color)}
+            {/* ════════════════════ SAPIN DE NOËL 3D (SVG FESTONNÉ) ════════════════════ */}
+            <div className="absolute left-1/2 -translate-x-1/2 top-[2%] sm:top-[0%] w-[48%] sm:w-[40%] pointer-events-none z-[6] flex flex-col items-center">
+
+              {/* ÉTOILE 5 BRANCHES DORÉE AVEC HALO */}
+              <div className="relative w-10 h-10 sm:w-14 sm:h-14 mb-[-4px] sm:mb-[-6px] z-20">
+                <div className="absolute inset-0 -m-4 rounded-full bg-amber-400/25 blur-2xl animate-pulse" />
+                <div className="absolute inset-0 -m-1 rounded-full bg-amber-300/15 blur-md" />
+                <div className="w-full h-full flex items-center justify-center"
                   style={{
-                    width: layer.w,
-                    height: layer.h,
-                    marginTop: layer.mt,
-                    clipPath: 'polygon(50% 0%, 5% 100%, 95% 100%)',
-                    filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.5))',
-                  }}
-                >
-                  {/* Reflet lumineux sur chaque couche */}
+                    clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)',
+                    background: 'linear-gradient(135deg, #fef9c3 0%, #fbbf24 30%, #f59e0b 60%, #d97706 100%)',
+                    filter: 'drop-shadow(0 0 10px rgba(251,191,36,0.8))',
+                  }}>
+                  <span className="text-black font-display font-black text-xs sm:text-base drop-shadow-sm" style={{ marginTop: '-1px' }}>F</span>
+                </div>
+              </div>
+
+              {/* COUCHES DU SAPIN — Bords festonnés (scalloped) pour un style cartoon 3D */}
+              {[
+                { w: '34%', h: 28, mt: 0,   g: 'from-[#4ade80] via-[#22c55e] to-[#166534]' },
+                { w: '50%', h: 34, mt: -10,  g: 'from-[#34d399] via-[#16a34a] to-[#14532d]' },
+                { w: '66%', h: 38, mt: -12,  g: 'from-[#22c55e] via-[#15803d] to-[#052e16]' },
+                { w: '82%', h: 42, mt: -14,  g: 'from-[#16a34a] via-[#166534] to-[#052e16]' },
+                { w: '96%', h: 46, mt: -16,  g: 'from-[#15803d] via-[#14532d] to-[#022c22]' },
+              ].map((ly, i) => (
+                <div key={i} className={cn("relative bg-gradient-to-b", ly.g)}
+                  style={{
+                    width: ly.w, height: ly.h, marginTop: ly.mt,
+                    clipPath: 'polygon(50% 0%, 6% 100%, 14% 84%, 22% 100%, 30% 86%, 38% 100%, 46% 88%, 54% 100%, 62% 86%, 70% 100%, 78% 84%, 86% 100%, 94% 100%)',
+                    filter: 'drop-shadow(0 3px 6px rgba(0,0,0,0.45))',
+                  }}>
+                  {/* Reflet lumineux côté gauche */}
                   <div className="absolute inset-0" style={{
-                    clipPath: 'polygon(50% 0%, 5% 100%, 95% 100%)',
-                    background: 'linear-gradient(160deg, rgba(255,255,255,0.2) 0%, transparent 40%)',
+                    clipPath: 'polygon(50% 0%, 6% 100%, 14% 84%, 22% 100%, 30% 86%, 38% 100%, 46% 88%, 54% 100%, 62% 86%, 70% 100%, 78% 84%, 86% 100%, 94% 100%)',
+                    background: `linear-gradient(155deg, rgba(255,255,255,${0.22 - i * 0.03}) 0%, transparent 35%)`,
                   }} />
-                  {/* Bord inférieur neigeux */}
-                  <div className="absolute bottom-0 left-[3%] right-[3%] h-[6px] bg-gradient-to-b from-white/60 to-white/20 rounded-t-sm" />
+                  {/* Neige sur les bords */}
+                  <div className="absolute bottom-0 left-[4%] right-[4%] h-[5px] bg-gradient-to-b from-white/50 to-white/15 rounded-t-sm" />
                 </div>
               ))}
 
-              {/* ORNEMENTS ROUGES (boules de Noël) */}
-              <div className="absolute top-[22%] left-[5%] right-[5%] bottom-[5%]">
-                {TREE_ORNAMENTS.map((o, i) => (
-                  <div
-                    key={i}
-                    className="absolute rounded-full"
-                    style={{
-                      left: `${o.x}%`,
-                      top: `${o.y}%`,
-                      width: o.r * 2,
-                      height: o.r * 2,
-                      background: `radial-gradient(circle at 35% 35%, rgba(255,255,255,0.5), ${o.color} 55%, ${o.color}aa)`,
-                      boxShadow: `0 0 ${o.r}px ${o.color}88, inset 0 -1px 2px rgba(0,0,0,0.3)`,
-                      transform: 'translate(-50%, -50%)',
-                    }}
-                  />
+              {/* ORNEMENTS (boules colorées) positionnés dans la zone du sapin */}
+              <div className="absolute top-[18%] left-[8%] right-[8%] bottom-[6%]">
+                {[
+                  { x: 46, y: 22, r: 4.5, c: '#ef4444' }, { x: 54, y: 35, r: 4, c: '#eab308' },
+                  { x: 35, y: 38, r: 5, c: '#ef4444' },   { x: 65, y: 40, r: 4.5, c: '#3b82f6' },
+                  { x: 28, y: 52, r: 5, c: '#ef4444' },   { x: 50, y: 50, r: 4, c: '#eab308' },
+                  { x: 72, y: 50, r: 5, c: '#ef4444' },   { x: 40, y: 62, r: 4.5, c: '#3b82f6' },
+                  { x: 60, y: 58, r: 4, c: '#eab308' },   { x: 80, y: 58, r: 5, c: '#ef4444' },
+                  { x: 20, y: 65, r: 5.5, c: '#ef4444' }, { x: 48, y: 72, r: 4.5, c: '#3b82f6' },
+                  { x: 68, y: 70, r: 5, c: '#eab308' },   { x: 85, y: 68, r: 4, c: '#ef4444' },
+                  { x: 15, y: 78, r: 5, c: '#ef4444' },   { x: 35, y: 80, r: 4.5, c: '#eab308' },
+                  { x: 55, y: 82, r: 5, c: '#3b82f6' },   { x: 75, y: 80, r: 5, c: '#ef4444' },
+                  { x: 90, y: 78, r: 4.5, c: '#eab308' },
+                ].map((o, j) => (
+                  <div key={j} className="absolute rounded-full" style={{
+                    left: `${o.x}%`, top: `${o.y}%`, width: o.r * 2, height: o.r * 2,
+                    transform: 'translate(-50%,-50%)',
+                    background: `radial-gradient(circle at 32% 28%, rgba(255,255,255,0.55), ${o.c} 50%, ${o.c}cc)`,
+                    boxShadow: `0 0 ${o.r + 1}px ${o.c}66, inset 0 -1px 2px rgba(0,0,0,0.35)`,
+                  }} />
                 ))}
               </div>
 
-              {/* GUIRLANDE LUMINEUSE SUR LE SAPIN */}
-              <div className="absolute top-[30%] left-[10%] right-[10%] bottom-[10%]">
-                {Array.from({ length: 14 }, (_, i) => {
-                  const col = LIGHT_COLORS[i % LIGHT_COLORS.length];
+              {/* GUIRLANDE LUMINEUSE SUR LE SAPIN — points lumineux scintillants */}
+              <div className="absolute top-[22%] left-[6%] right-[6%] bottom-[4%]">
+                {Array.from({ length: 18 }, (_, i) => {
+                  const bc = BULB_COLORS[i % BULB_COLORS.length];
                   return (
-                    <div
-                      key={i}
-                      className={cn("absolute w-1.5 h-1.5 rounded-full animate-bulb-twinkle", col)}
+                    <div key={i} className={cn("absolute w-[5px] h-[5px] rounded-full animate-bulb-twinkle", bc.bg)}
                       style={{
-                        left: `${12 + (i % 7) * 12 + Math.sin(i * 1.2) * 8}%`,
-                        top: `${10 + Math.floor(i / 7) * 45 + Math.cos(i * 0.8) * 12}%`,
-                        animationDelay: `${i * 0.3}s`,
-                        boxShadow: `0 0 4px currentColor, 0 0 8px currentColor`,
-                      }}
-                    />
+                        left: `${10 + (i % 6) * 15 + Math.sin(i * 1.4) * 8}%`,
+                        top: `${8 + Math.floor(i / 6) * 30 + Math.cos(i * 0.9) * 10}%`,
+                        boxShadow: bc.sh, animationDelay: `${i * 0.25}s`,
+                      }} />
                   );
                 })}
               </div>
 
               {/* TRONC DU SAPIN */}
-              <div
-                className="w-[10%] bg-gradient-to-b from-amber-700 via-amber-800 to-amber-950 rounded-b-lg shadow-[inset_-3px_0_5px_rgba(0,0,0,0.4),0_4px_8px_rgba(0,0,0,0.5)]"
-                style={{ height: 18, marginTop: -4 }}
-              />
+              <div className="w-[9%] rounded-b-md shadow-[inset_-3px_0_6px_rgba(0,0,0,0.4),0_4px_8px_rgba(0,0,0,0.5)]"
+                style={{ height: 16, marginTop: -5, background: 'linear-gradient(135deg, #92400e, #78350f, #451a03)' }} />
             </div>
 
-            {/* ──────── LAYER 6 : PYRAMIDE DES 25 CADEAUX 3D ──────── */}
-            <div className="absolute inset-0 z-[8] flex flex-col items-center justify-end pb-[18%] sm:pb-[16%] pointer-events-none">
-              
-              {/* RANGÉE 1 (haute, 4 petits cadeaux) */}
-              <div className="flex items-end justify-center gap-0.5 sm:gap-1.5 mb-0 pointer-events-auto">
-                {PYRAMID_ROWS[0].map(day => {
-                  const r = ADVENT_REWARDS.find(x => x.day === day)!;
-                  return (
-                    <AdventGiftBox3D key={day} day={day} color={r.color} status={getStatus(day)}
-                      isSelected={selectedDay === day} rewardIcon={r.icon} rewardTitle={r.title}
-                      size="sm" onClick={() => { setSelectedDay(day); play('navClick'); }} />
-                  );
-                })}
-              </div>
+            {/* ════════════════════ CÔNE DE LUMIÈRE DEPUIS L'ÉTOILE ════════════════════ */}
+            <div className="absolute left-1/2 -translate-x-1/2 top-[6%] w-[55%] h-[65%] pointer-events-none z-[5] opacity-[0.12]"
+              style={{ background: 'conic-gradient(from 0deg at 50% 0%, transparent 25%, rgba(255,200,50,0.2) 42%, transparent 50%, transparent 75%, rgba(255,200,50,0.15) 92%, transparent)' }} />
 
-              {/* RANGÉE 2 (6 cadeaux) */}
-              <div className="flex items-end justify-center gap-0.5 sm:gap-1 -mt-1 pointer-events-auto">
-                {PYRAMID_ROWS[1].map(day => {
-                  const r = ADVENT_REWARDS.find(x => x.day === day)!;
-                  return (
-                    <AdventGiftBox3D key={day} day={day} color={r.color} status={getStatus(day)}
-                      isSelected={selectedDay === day} rewardIcon={r.icon} rewardTitle={r.title}
-                      size="sm" onClick={() => { setSelectedDay(day); play('navClick'); }} />
-                  );
-                })}
-              </div>
+            {/* ════════════════════ PYRAMIDE DES 25 CADEAUX 3D ════════════════════ */}
+            <div className="absolute inset-0 z-[8] flex flex-col items-center justify-end pb-[16%] sm:pb-[14%] pointer-events-none"
+              style={{ perspective: '900px' }}>
+              <div style={{ transformStyle: 'preserve-3d', transform: 'rotateX(-2deg)' }}
+                className="flex flex-col items-center">
 
-              {/* RANGÉE 3 — LE CADEAU CENTRAL EN GRAND (SPOTLIGHT) */}
-              <div className="flex items-center justify-center gap-0 sm:gap-1 -mt-1 pointer-events-auto">
-                {/* Cadeaux à gauche */}
-                {ROW3_LEFT.map(day => {
-                  const r = ADVENT_REWARDS.find(x => x.day === day)!;
-                  return (
-                    <AdventGiftBox3D key={day} day={day} color={r.color} status={getStatus(day)}
-                      isSelected={selectedDay === day} rewardIcon={r.icon} rewardTitle={r.title}
-                      size="sm" onClick={() => { setSelectedDay(day); play('navClick'); }} />
-                  );
-                })}
-
-                {/* ★ LE CADEAU DU JOUR MIS EN LUMIÈRE ★ */}
-                <div className="mx-0.5 sm:mx-2">
-                  <AdventGiftBox3D
-                    day={activeReward.day}
-                    color={activeReward.color || 'red'}
-                    status={getStatus(activeReward.day)}
-                    isSelected
-                    isMainSpotlight
-                    rewardIcon={activeReward.icon}
-                    rewardTitle={activeReward.title}
-                    size="lg"
-                    onClick={() => handleStartUnboxing(activeReward)}
-                  />
+                {/* Rangée 1 — haute */}
+                <div className="flex items-end justify-center gap-px sm:gap-1 pointer-events-auto">
+                  {renderRow(ROW1)}
                 </div>
-
-                {/* Cadeaux à droite */}
-                {ROW3_RIGHT.map(day => {
-                  const r = ADVENT_REWARDS.find(x => x.day === day)!;
-                  return (
-                    <AdventGiftBox3D key={day} day={day} color={r.color} status={getStatus(day)}
-                      isSelected={selectedDay === day} rewardIcon={r.icon} rewardTitle={r.title}
-                      size="sm" onClick={() => { setSelectedDay(day); play('navClick'); }} />
-                  );
-                })}
-              </div>
-
-              {/* RANGÉE 4 — BASE (8 cadeaux) */}
-              <div className="flex items-end justify-center gap-0.5 sm:gap-1 -mt-1 pointer-events-auto">
-                {PYRAMID_ROWS[3].map(day => {
-                  const r = ADVENT_REWARDS.find(x => x.day === day)!;
-                  return (
-                    <AdventGiftBox3D key={day} day={day} color={r.color} status={getStatus(day)}
-                      isSelected={selectedDay === day} rewardIcon={r.icon} rewardTitle={r.title}
-                      size="sm" onClick={() => { setSelectedDay(day); play('navClick'); }} />
-                  );
-                })}
+                {/* Rangée 2 */}
+                <div className="flex items-end justify-center gap-px sm:gap-0.5 -mt-0.5 pointer-events-auto">
+                  {renderRow(ROW2)}
+                </div>
+                {/* Rangée 3 — avec SPOTLIGHT central */}
+                <div className="flex items-center justify-center gap-0 -mt-0.5 pointer-events-auto">
+                  {renderRow(ROW3_L)}
+                  <div className="mx-px sm:mx-1">
+                    <AdventGiftBox3D day={active.day} color={active.color || 'red'} status={st(active.day)}
+                      isSelected isMainSpotlight rewardIcon={active.icon} rewardTitle={active.title}
+                      size="lg" onClick={() => startUnbox(active)} />
+                  </div>
+                  {renderRow(ROW3_R)}
+                </div>
+                {/* Rangée 4 — base */}
+                <div className="flex items-end justify-center gap-px sm:gap-0.5 -mt-0.5 pointer-events-auto">
+                  {renderRow(ROW4)}
+                </div>
               </div>
             </div>
 
-            {/* ──────── LAYER 7 : NEIGE QUI TOMBE (PARTICULES CSS) ──────── */}
+            {/* ════════════════════ PARTICULES DE NEIGE TOMBANTE ════════════════════ */}
             <div className="absolute inset-0 overflow-hidden pointer-events-none z-[9]">
-              {SNOWFLAKES.map(s => (
-                <div
-                  key={s.id}
-                  className="absolute rounded-full bg-white animate-snowfall"
+              {SNOW.map(s => s.char ? (
+                <span key={s.id} className="absolute text-white animate-snowfall"
                   style={{
-                    left: s.left,
-                    width: s.size,
-                    height: s.size,
-                    opacity: s.opacity,
-                    animationDelay: s.delay,
-                    animationDuration: s.duration,
+                    left: s.left, fontSize: s.sz * 2.5, opacity: s.op * 0.7,
+                    animationDelay: s.del, animationDuration: s.dur,
                     ['--drift' as any]: `${s.drift}px`,
-                  }}
-                />
+                  }}>{s.char}</span>
+              ) : (
+                <div key={s.id} className="absolute rounded-full bg-white animate-snowfall"
+                  style={{
+                    left: s.left, width: s.sz, height: s.sz, opacity: s.op,
+                    animationDelay: s.del, animationDuration: s.dur,
+                    ['--drift' as any]: `${s.drift}px`,
+                  }} />
               ))}
             </div>
 
-            {/* ──────── LAYER 8 : VIGNETTE CINÉMATIQUE ──────── */}
-            <div className="absolute inset-0 pointer-events-none z-[10]"
-              style={{ boxShadow: 'inset 0 0 80px rgba(0,0,0,0.7), inset 0 -40px 60px rgba(0,0,0,0.5)' }} />
+            {/* ════════════════════ PARTICULES AMBIANTES DORÉES ════════════════════ */}
+            <div className="absolute inset-0 overflow-hidden pointer-events-none z-[9]">
+              {SPARKLE_MOTES.map(m => (
+                <div key={m.id} className="absolute rounded-full bg-amber-300/50 animate-float-gentle"
+                  style={{ left: m.left, top: m.top, width: m.sz, height: m.sz, animationDelay: m.del, animationDuration: m.dur }} />
+              ))}
+            </div>
 
-            {/* ──────── LAYER 9 : HUD SUPÉRIEUR ──────── */}
-            <div className="absolute top-0 left-0 right-0 z-[12] px-2.5 sm:px-5 py-2 flex items-center justify-between pointer-events-auto">
-              {/* Bouton fermer (Brawl Stars style) */}
+            {/* ════════════════════ VIGNETTE CINÉMATIQUE ════════════════════ */}
+            <div className="absolute inset-0 pointer-events-none z-[10]"
+              style={{ boxShadow: 'inset 0 0 100px rgba(0,0,0,0.75), inset 0 -50px 70px rgba(0,0,0,0.5), inset 50px 0 60px rgba(0,0,0,0.2), inset -50px 0 60px rgba(0,0,0,0.2)' }} />
+
+            {/* ════════════════════ HUD SUPÉRIEUR ════════════════════ */}
+            <div className="absolute top-0 left-0 right-0 z-[12] px-2 sm:px-4 py-1.5 sm:py-2 flex items-center justify-between pointer-events-auto">
+              {/* Fermer */}
               <button type="button" onClick={() => onOpenChange(false)}
-                className="w-9 h-9 rounded-full bg-gradient-to-b from-red-500 to-red-700 border-[2.5px] border-black text-white font-black flex items-center justify-center shadow-[0_3px_0_#000] hover:scale-105 active:translate-y-0.5 active:shadow-none transition-transform cursor-pointer">
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-b from-red-500 to-red-700 border-[2.5px] border-black text-white font-black flex items-center justify-center shadow-[0_3px_0_#000] hover:scale-105 active:translate-y-0.5 transition-transform cursor-pointer">
                 <X className="w-4 h-4 stroke-[3]" />
               </button>
 
-              {/* Badge central avec titre + progression */}
-              <div className="px-3 py-1 rounded-full bg-black/80 border-2 border-amber-400/70 backdrop-blur-md flex items-center gap-2 shadow-lg">
-                <span className="text-amber-400 text-sm">🎄</span>
-                <span className="font-display font-black text-[10px] sm:text-xs uppercase tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-200">
-                  CALENDRIER DE L'AVENT
-                </span>
-                <span className="px-1.5 py-px rounded-full bg-amber-400 text-black text-[9px] sm:text-[10px] font-black">{claimedCount}/25</span>
+              {/* Badge titre + barre de progression */}
+              <div className="flex flex-col items-center gap-0.5">
+                <div className="px-3 py-0.5 rounded-full bg-black/80 border-2 border-amber-400/60 backdrop-blur-md flex items-center gap-1.5 shadow-lg">
+                  <span className="text-sm">🎄</span>
+                  <span className="font-display font-black text-[9px] sm:text-xs uppercase tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-200">
+                    CALENDRIER DE L'AVENT
+                  </span>
+                  <span className="px-1.5 py-px rounded-full bg-amber-400 text-black text-[8px] sm:text-[10px] font-black">{claimed}/25</span>
+                </div>
+                {/* Mini barre de progression */}
+                <div className="w-28 sm:w-36 h-1.5 rounded-full bg-black/60 overflow-hidden border border-white/10">
+                  <div className="h-full rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 transition-all duration-500"
+                    style={{ width: `${Math.min(100, (claimed / 25) * 100)}%` }} />
+                </div>
               </div>
 
-              {/* Accès au catalogue 25 jours */}
+              {/* Catalogue */}
               <button type="button" onClick={() => setShowCatalog(true)}
-                className="px-2 sm:px-3 py-1 rounded-xl bg-gradient-to-b from-blue-500 to-blue-700 border-2 border-black text-white font-black text-[10px] sm:text-xs shadow-[0_3px_0_#000] hover:scale-105 active:translate-y-0.5 transition-transform cursor-pointer flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5" />
+                className="px-2 sm:px-2.5 py-1 rounded-xl bg-gradient-to-b from-blue-500 to-blue-700 border-2 border-black text-white font-black text-[9px] sm:text-xs shadow-[0_3px_0_#000] hover:scale-105 active:translate-y-0.5 transition-transform cursor-pointer flex items-center gap-1">
+                <Calendar className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                 <span className="hidden sm:inline">25 Jours</span>
               </button>
             </div>
 
-            {/* ──────── LAYER 10 : BOUTON 3D EN BAS ──────── */}
-            <div className="absolute bottom-2 sm:bottom-4 left-0 right-0 z-[12] flex justify-center px-4 pointer-events-auto">
-              <GameButton3D
-                onClick={() => handleStartUnboxing(activeReward)}
-                variant={isCurrentClaimed ? 'green' : 'gold'}
-                label={isCurrentClaimed ? "DÉJÀ OUVERT !" : "OUVRIR LE CADEAU !"}
-                sublabel={isCurrentClaimed ? `Jour ${activeReward.day} ✓` : `❄ Jour ${activeReward.day} — ${activeReward.title} ❄`}
-              />
+            {/* ════════════════════ BOUTON 3D EN BAS ════════════════════ */}
+            <div className="absolute bottom-1.5 sm:bottom-3 left-0 right-0 z-[12] flex justify-center px-4 pointer-events-auto">
+              <GameBtn3D onClick={() => startUnbox(active)}
+                variant={activeClaimed ? 'green' : 'gold'}
+                label={activeClaimed ? "DÉJÀ OUVERT !" : "OUVRIR LE CADEAU !"}
+                sub={activeClaimed ? `Jour ${active.day} ✓` : `Jour ${active.day} — ${active.title}`} />
             </div>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* ═══════════════════════════════════════════════════════════════
-          MODAL D'UNBOXING 3D
-          ═══════════════════════════════════════════════════════════════ */}
-      {unboxingReward && (
-        <Dialog open={!!unboxingReward} onOpenChange={() => setUnboxingReward(null)}>
-          <DialogContent className="max-w-md p-6 bg-gradient-to-b from-[#1f0606] via-[#140404] to-[#080202] border-[3px] border-amber-400 text-center text-foreground select-none shadow-[0_0_80px_rgba(245,158,11,0.8)] rounded-3xl animate-unwrap-burst focus:outline-none">
-            {/* Rayons dorés */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none rounded-3xl opacity-30">
+      {/* ═══════════════════════════════════════════════════════════
+          MODAL D'UNBOXING 3D — SÉQUENCE CINÉMATIQUE
+          ═══════════════════════════════════════════════════════════ */}
+      {unboxReward && (
+        <Dialog open={!!unboxReward} onOpenChange={() => setUnboxReward(null)}>
+          <DialogContent className="max-w-md p-6 bg-gradient-to-b from-[#1f0606] via-[#140404] to-[#080202] border-[3px] border-amber-400 text-center text-foreground select-none shadow-[0_0_90px_rgba(245,158,11,0.8)] rounded-3xl animate-unwrap-burst focus:outline-none">
+            <div className="absolute inset-0 overflow-hidden pointer-events-none rounded-3xl opacity-25">
               <div className="absolute -inset-32 bg-[radial-gradient(circle,_rgba(251,191,36,0.6)_0%,_transparent_70%)] animate-sunburst-spin" />
             </div>
-
             <div className="relative z-10 space-y-4">
               <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-400/20 border border-amber-400/60 text-amber-300 text-xs font-black uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5" /> CADEAU DU {unboxingReward.day} DÉCEMBRE <Sparkles className="w-3.5 h-3.5" />
+                <Sparkles className="w-3.5 h-3.5" /> JOUR {unboxReward.day} <Sparkles className="w-3.5 h-3.5" />
               </div>
-
               {!isUnboxed ? (
                 <div className="space-y-4 py-2">
-                  <div onClick={() => handleConfirmOpen(unboxingReward)}
-                    className="w-28 h-28 mx-auto flex items-center justify-center text-7xl drop-shadow-[0_0_35px_rgba(251,191,36,0.9)] animate-gift-shake cursor-pointer hover:scale-110 transition-transform">
-                    🎁
-                  </div>
-                  <div>
-                    <h3 className="font-display text-2xl font-black text-white drop-shadow-md">{unboxingReward.title}</h3>
-                    <p className="mt-1 text-sm font-extrabold text-amber-300">Touche le cadeau pour le déballer !</p>
-                  </div>
-                  <GameButton3D onClick={() => handleConfirmOpen(unboxingReward)} label="DÉBALLER !" sublabel={unboxingReward.subtitle} />
+                  <div onClick={() => confirmOpen(unboxReward)}
+                    className="w-28 h-28 mx-auto flex items-center justify-center text-7xl drop-shadow-[0_0_35px_rgba(251,191,36,0.9)] animate-gift-shake cursor-pointer hover:scale-110 transition-transform">🎁</div>
+                  <div><h3 className="font-display text-xl sm:text-2xl font-black text-white drop-shadow-md">{unboxReward.title}</h3>
+                    <p className="mt-1 text-sm font-extrabold text-amber-300">Touche le cadeau !</p></div>
+                  <GameBtn3D onClick={() => confirmOpen(unboxReward)} label="DÉBALLER !" sub={unboxReward.subtitle} />
                 </div>
               ) : (
                 <div className="space-y-4 py-2">
-                  <div className="w-28 h-28 mx-auto flex items-center justify-center text-7xl drop-shadow-[0_0_35px_rgba(251,191,36,0.9)] animate-bounce">
-                    {unboxingReward.icon}
-                  </div>
-                  <div>
-                    <h3 className="font-display text-2xl font-black text-white drop-shadow-md">{unboxingReward.title}</h3>
-                    <p className="mt-1 text-sm font-extrabold text-amber-300">{unboxingReward.subtitle}</p>
-                  </div>
+                  <div className="w-28 h-28 mx-auto flex items-center justify-center text-7xl drop-shadow-[0_0_35px_rgba(251,191,36,0.9)] animate-bounce">{unboxReward.icon}</div>
+                  <div><h3 className="font-display text-xl sm:text-2xl font-black text-white drop-shadow-md">{unboxReward.title}</h3>
+                    <p className="mt-1 text-sm font-extrabold text-amber-300">{unboxReward.subtitle}</p></div>
                   <div className="p-3 rounded-2xl bg-black/70 border border-amber-500/40 text-xs text-amber-100/90 leading-relaxed shadow-inner">
-                    {unboxingReward.packConfig
-                      ? "🎉 Booster ajouté à votre Inventaire !"
-                      : unboxingReward.potionConfig
-                      ? "🧪 Potion ajoutée à votre réserve !"
-                      : "✨ Récompense active sur votre compte !"}
+                    {unboxReward.packConfig ? "🎉 Booster ajouté à l'Inventaire !" : unboxReward.potionConfig ? "🧪 Potion ajoutée !" : "✨ Récompense active !"}
                   </div>
-                  <Button type="button" onClick={() => setUnboxingReward(null)}
+                  <Button type="button" onClick={() => setUnboxReward(null)}
                     className="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 hover:from-amber-500 hover:to-amber-400 text-black font-black text-sm uppercase tracking-wider shadow-xl cursor-pointer">
-                    GÉNIAL, MERCI ! 🎁
+                    GÉNIAL ! 🎁
                   </Button>
                 </div>
               )}
@@ -613,65 +512,41 @@ export const AdventCalendarDialog = memo(({ open, onOpenChange }: AdventCalendar
         </Dialog>
       )}
 
-      {/* ═══════════════════════════════════════════════════════════════
-          CATALOGUE DES 25 JOURS (Grille)
-          ═══════════════════════════════════════════════════════════════ */}
+      {/* ═══════════════════════════════════════════════════════════
+          CATALOGUE DES 25 JOURS
+          ═══════════════════════════════════════════════════════════ */}
       {showCatalog && (
         <Dialog open={showCatalog} onOpenChange={setShowCatalog}>
           <DialogContent className="max-w-2xl p-5 bg-gradient-to-b from-[#180808] to-[#0a0202] border-2 border-amber-500/60 text-foreground select-none shadow-2xl rounded-3xl max-h-[85vh] overflow-y-auto focus:outline-none">
             <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
-              <div>
-                <h3 className="font-display text-lg font-black text-amber-300 flex items-center gap-2">
-                  <Calendar className="w-5 h-5 text-amber-400" /> Les 25 Jours de Noël
-                </h3>
-                <p className="text-xs text-muted-foreground">Un nouveau cadeau chaque jour !</p>
-              </div>
-              <button type="button" onClick={() => setShowCatalog(false)}
-                className="w-8 h-8 rounded-full bg-black/60 border border-white/20 text-white flex items-center justify-center cursor-pointer hover:bg-black/90">
-                <X className="w-4 h-4" />
-              </button>
+              <div><h3 className="font-display text-lg font-black text-amber-300 flex items-center gap-2"><Calendar className="w-5 h-5 text-amber-400" /> 25 Jours de Noël</h3>
+                <p className="text-xs text-muted-foreground">Un cadeau par jour !</p></div>
+              <button type="button" onClick={() => setShowCatalog(false)} className="w-8 h-8 rounded-full bg-black/60 border border-white/20 text-white flex items-center justify-center cursor-pointer hover:bg-black/90"><X className="w-4 h-4" /></button>
             </div>
-
-            <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5">
+            <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
               {ADVENT_REWARDS.map(r => {
-                const st = getStatus(r.day);
-                const isClaimed = st === 'claimed';
-                const isToday = demoMode ? !isClaimed : r.day === currentDayOfMonth;
-                const isPast = demoMode ? false : r.day < currentDayOfMonth;
-
+                const s = st(r.day); const ic = s === 'claimed'; const it = demoMode ? !ic : r.day === curDay; const ip = !demoMode && r.day < curDay;
                 return (
                   <button key={r.day} type="button"
-                    onClick={() => { setSelectedDay(r.day); setShowCatalog(false); handleStartUnboxing(r); }}
-                    className={cn(
-                      "relative p-2.5 rounded-2xl border text-center flex flex-col items-center gap-1 transition-all cursor-pointer group",
-                      isClaimed ? "bg-emerald-950/40 border-emerald-600/50 hover:border-emerald-400"
-                        : isToday ? "bg-gradient-to-b from-amber-950/80 to-amber-900/60 border-amber-400 shadow-[0_0_15px_rgba(251,191,36,0.4)] scale-105"
-                        : isPast ? "bg-red-950/40 border-red-700/50 hover:border-red-500"
-                        : "bg-black/40 border-white/10 opacity-60"
-                    )}>
-                    <div className="flex items-center justify-between w-full px-1">
-                      <span className="font-display font-black text-xs text-amber-200">#{r.day}</span>
-                      {isClaimed ? <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[3]" />
-                        : isToday ? <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
-                        : isPast ? <Play className="w-3 h-3 text-amber-300 fill-current" />
-                        : <Lock className="w-3 h-3 text-muted-foreground" />}
+                    onClick={() => { setSelectedDay(r.day); setShowCatalog(false); startUnbox(r); }}
+                    className={cn("relative p-2 rounded-2xl border text-center flex flex-col items-center gap-0.5 transition-all cursor-pointer group",
+                      ic ? "bg-emerald-950/40 border-emerald-600/50 hover:border-emerald-400"
+                        : it ? "bg-gradient-to-b from-amber-950/80 to-amber-900/60 border-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.4)] scale-105"
+                        : ip ? "bg-red-950/40 border-red-700/50 hover:border-red-500"
+                        : "bg-black/40 border-white/10 opacity-60")}>
+                    <div className="flex items-center justify-between w-full px-0.5">
+                      <span className="font-display font-black text-[10px] text-amber-200">#{r.day}</span>
+                      {ic ? <Check className="w-3 h-3 text-emerald-400 stroke-[3]" /> : it ? <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping" /> : ip ? <Play className="w-2.5 h-2.5 text-amber-300 fill-current" /> : <Lock className="w-2.5 h-2.5 text-muted-foreground" />}
                     </div>
-                    <span className="text-2xl drop-shadow-sm group-hover:scale-110 transition-transform">{r.icon}</span>
-                    <span className="text-[10px] font-bold text-amber-100/90 truncate w-full">{r.title}</span>
+                    <span className="text-xl sm:text-2xl drop-shadow-sm group-hover:scale-110 transition-transform">{r.icon}</span>
+                    <span className="text-[9px] font-bold text-amber-100/90 truncate w-full">{r.title}</span>
                   </button>
                 );
               })}
             </div>
-
-            <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs">
-              <button type="button" onClick={() => setDemoMode(p => !p)} className="text-[11px] font-bold text-amber-300 underline cursor-pointer">
-                {demoMode ? 'Mode Test (Tous débloqués)' : 'Mode Date Réelle'}
-              </button>
-              {claimedCount > 0 && (
-                <button type="button" onClick={handleResetDays} className="text-[11px] text-red-400 hover:text-red-300 underline cursor-pointer">
-                  Réinitialiser
-                </button>
-              )}
+            <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between text-xs">
+              <button type="button" onClick={() => setDemoMode(p => !p)} className="text-[10px] font-bold text-amber-300 underline cursor-pointer">{demoMode ? 'Mode Test' : 'Mode Réel'}</button>
+              {claimed > 0 && <button type="button" onClick={resetDays} className="text-[10px] text-red-400 hover:text-red-300 underline cursor-pointer">Reset</button>}
             </div>
           </DialogContent>
         </Dialog>
