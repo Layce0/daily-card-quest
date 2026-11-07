@@ -97,10 +97,10 @@ export const CardSelectorDialog = memo(({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col p-4 sm:p-6 bg-slate-950/95 border-purple-500/40 text-foreground backdrop-blur-xl">
-        <DialogHeader className="pb-2 border-b border-white/10">
-          <DialogTitle className="flex items-center gap-2 text-lg sm:text-xl font-bold bg-gradient-to-r from-amber-300 via-orange-300 to-yellow-300 bg-clip-text text-transparent">
-            <Crown className="w-5 h-5 text-amber-400" />
+      <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col p-4 sm:p-6 bg-popover border-border text-foreground backdrop-blur-xl">
+        <DialogHeader className="pb-2 border-b border-border">
+          <DialogTitle className="flex items-center gap-2 text-lg sm:text-xl font-bold text-primary">
+            <Crown className="w-5 h-5 text-primary" />
             {title || `Joker : Choisissez votre Carte ${rarityName}`}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
@@ -114,7 +114,7 @@ export const CardSelectorDialog = memo(({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Rechercher une carte par nom..."
-              className="pl-9 h-9 text-xs bg-slate-900/80 border-purple-500/30 rounded-xl"
+              className="pl-9 h-9 text-xs bg-background border-border rounded-md"
             />
           </div>
         </DialogHeader>
@@ -132,21 +132,22 @@ export const CardSelectorDialog = memo(({
                 const borderColor = cardDisplayColor(card);
 
                 return (
-                  <button
+                  <Button
                     key={card.id}
                     type="button"
                     onClick={() => {
                       play('navClick');
                       setSelectedCardId(card.id);
                     }}
-                    className="relative flex flex-col items-center p-2 rounded-xl border-2 transition-all duration-200 text-left bg-slate-900/60 hover:scale-[1.02] active:scale-95 group focus:outline-none"
+                    variant="ghost"
+                    className="relative h-auto whitespace-normal flex flex-col items-center p-2 rounded-lg border-2 transition-all duration-200 text-left bg-card active:scale-95 group"
                     style={{
-                      borderColor: isSelected ? '#f59e0b' : `${borderColor}60`,
-                      boxShadow: isSelected ? '0 0 15px rgba(245, 158, 11, 0.4)' : undefined,
+                      borderColor: isSelected ? 'hsl(var(--primary))' : borderColor,
+                      boxShadow: isSelected ? 'var(--shadow-glow-gold)' : undefined,
                     }}
                   >
                     {/* Visual Card Image */}
-                    <div className="relative w-full aspect-[3/4] rounded-lg overflow-hidden bg-black/40 mb-2">
+                    <div className="relative w-full aspect-[3/4] rounded-lg overflow-hidden bg-background mb-2">
                       <img
                         src={card.image_url}
                         alt={card.title}
@@ -154,7 +155,7 @@ export const CardSelectorDialog = memo(({
                         loading="lazy"
                       />
                       {isSelected && (
-                        <div className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-amber-500 text-black flex items-center justify-center shadow-lg font-bold">
+                        <div className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg font-bold">
                           <Check className="w-3.5 h-3.5 stroke-[3]" />
                         </div>
                       )}
@@ -162,7 +163,7 @@ export const CardSelectorDialog = memo(({
 
                     {/* Card Title & Rarity */}
                     <div className="w-full space-y-0.5">
-                      <p className="text-xs font-bold text-white truncate" title={card.title}>
+                      <p className="text-xs font-bold text-foreground truncate" title={card.title}>
                         {card.title}
                       </p>
                       <span
@@ -175,7 +176,7 @@ export const CardSelectorDialog = memo(({
                         {card.rarity}
                       </span>
                     </div>
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -183,7 +184,7 @@ export const CardSelectorDialog = memo(({
         </div>
 
         {/* Footer actions */}
-        <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-3">
+        <div className="pt-3 border-t border-border flex items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">
             {selectedCardId ? "1 carte sélectionnée" : "Sélectionnez une carte"}
           </span>
@@ -201,7 +202,7 @@ export const CardSelectorDialog = memo(({
               size="sm"
               disabled={!selectedCardId || isSubmitting}
               onClick={handleClaim}
-              className="text-xs font-bold rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-black shadow-md"
+              className="text-xs font-bold rounded-lg"
             >
               <Sparkles className="w-3.5 h-3.5 mr-1.5" />
               Réclamer cette carte
