@@ -109,14 +109,14 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
       </ol>
       <div className="challenge-board">
         <div className="challenge-stage">
+          <p className="challenge-status" aria-live="polite">
+            {isFlipping ? '' : lastGuessResult === 'win' ? <span className="text-success">✓ {getRarityLabel(nextCard || currentCard)}</span> : lastGuessResult === 'lose' ? <span className="text-destructive">{getRarityLabel(nextCard || currentCard)}</span> : <span className="text-foreground/80">Plus rare ou moins rare que la carte précédente ?</span>}
+          </p>
           <div className="challenge-card-slot"><MysteryCard key={round} card={nextCard || currentCard} isRevealed={isRevealed} size={isMobile ? 'md' : 'lg'} flipOnClick={false} /></div>
           <div className="challenge-prev" data-rarity={currentCard.custom_rarity ? 'special' : currentCard.rarity} >
             <span className="challenge-prev-label">Carte précédente</span>
             <img src={currentCard.image_url} alt={`Carte précédente : ${currentCard.title}`} />
           </div>
-          <p className="challenge-status" aria-live="polite">
-            {isFlipping ? '' : lastGuessResult === 'win' ? <span className="text-success">✓ {getRarityLabel(nextCard || currentCard)}</span> : lastGuessResult === 'lose' ? <span className="text-destructive">{getRarityLabel(nextCard || currentCard)}</span> : <span className="text-foreground/80">Plus rare ou moins rare que la carte précédente ?</span>}
-          </p>
         </div>
         {!finished && <aside className="challenge-side">
           {streak >= 1 && <button className="challenge-keep" disabled={busy || isFlipping} onClick={handleCashOut}><ShieldCheck className="h-4 w-4" />Conserver</button>}
