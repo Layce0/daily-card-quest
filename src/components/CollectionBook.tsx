@@ -1,6 +1,5 @@
 import { cardDisplayColor, rarityBadgeStyle, isChristmasRarity } from '@/lib/boosterAppearance';
 import { ChristmasCardSnowOverlay } from '@/components/christmas/ChristmasCardSnowOverlay';
-import { ChristmasCardBorder } from '@/components/christmas/ChristmasCardBorder';
 import { useState, useMemo, memo, useCallback } from 'react';
 import { compareObtainedAtDesc } from '@/hooks/useCards';
 import { GameCard, Rarity, RARITY_CONFIG } from '@/types/card';
@@ -181,92 +180,60 @@ const CardSlot = memo(({ card, isCollected, count, isNew, onClick }: { card: Gam
     <div className="relative group cursor-pointer" onClick={onClick}>
       <div 
         className={cn(
-          "absolute -inset-2 rounded-xl opacity-50 group-hover:opacity-100 transition-opacity blur-sm",
+          "absolute -inset-1 rounded-xl opacity-50 group-hover:opacity-100 transition-opacity blur-sm",
           card.rarity === 'legendary' && "animate-glow-pulse"
         )}
         style={{ background: isChristmasCard ? 'linear-gradient(135deg, #dc2626, #f59e0b)' : cardDisplayColor(card) }}
       />
       
-      {isChristmasCard ? (
-        <ChristmasCardBorder className="relative card-shadow aspect-[3/4]">
-          <div className="relative rounded-[10px] overflow-hidden bg-card w-full h-full">
-            <ChristmasCardSnowOverlay />
-            <div className="absolute inset-0 overflow-hidden">
-              <img
-                src={card.image_url}
-                alt={getTitle(card)}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                loading="lazy"
-                decoding="async"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-card via-card/20 to-transparent" />
-            </div>
-            <div className="absolute bottom-0 left-0 right-0 p-3">
-              <span
-                className={cn(
-                  "inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider mb-1",
-                  card.custom_rarity ? 'rarity-special' : rarityConfig.bgClass
-                )}
-                style={{ color: card.rarity === 'legendary' ? 'hsl(240, 20%, 6%)' : 'white', ...rarityBadgeStyle(card) }}
-              >
-                {card.custom_rarity || rarityConfig.label}
-              </span>
-              <h4 className="font-display text-sm text-foreground truncate">{getTitle(card)}</h4>
-            </div>
-            <div className="absolute top-2 right-2 bg-primary text-primary-foreground px-2 py-1 rounded-full text-xs font-bold shadow-lg">
-              ×{count}
-            </div>
-            {isNew && (
-              <div className="absolute top-2 left-2 z-10">
-                <span className="px-3 py-1 rounded-full bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wider shadow-lg">
-                  Nouveau
-                </span>
-              </div>
-            )}
-          </div>
-        </ChristmasCardBorder>
-      ) : (
-        <div
-          className="relative rounded-xl overflow-hidden bg-card card-shadow aspect-[3/4] border-2"
-          style={{ borderColor: cardDisplayColor(card) }}
-        >
-          <div className="absolute inset-0 overflow-hidden">
-            <img
-              src={card.image_url}
-              alt={getTitle(card)}
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-              loading="lazy"
-              decoding="async"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-card via-card/20 to-transparent" />
-          </div>
-          <div className="absolute bottom-0 left-0 right-0 p-3">
-            <span
-              className={cn(
-                "inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider mb-1",
-                card.custom_rarity ? 'rarity-special' : rarityConfig.bgClass
-              )}
-              style={{ color: card.rarity === 'legendary' ? 'hsl(240, 20%, 6%)' : 'white', ...rarityBadgeStyle(card) }}
-            >
-              {card.custom_rarity || rarityConfig.label}
-            </span>
-            <h4 className="font-display text-sm text-foreground truncate">{getTitle(card)}</h4>
-          </div>
-          <div className="absolute top-2 right-2 bg-primary text-primary-foreground px-2 py-1 rounded-full text-xs font-bold shadow-lg">
-            ×{count}
-          </div>
-          {card.rarity === 'legendary' && (
-            <div className="shimmer absolute inset-0 pointer-events-none" />
-          )}
-          {isNew && (
-            <div className="absolute top-2 left-2 z-10">
-              <span className="px-3 py-1 rounded-full bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wider shadow-lg">
-                Nouveau
-              </span>
-            </div>
-          )}
+      <div
+        className={cn(
+          "relative rounded-xl overflow-hidden bg-card card-shadow aspect-[3/4]",
+          isChristmasCard ? "christmas-card-double-border" : "border-2"
+        )}
+        style={isChristmasCard ? undefined : { borderColor: cardDisplayColor(card) }}
+      >
+        {isChristmasCard && <ChristmasCardSnowOverlay />}
+        <div className="absolute inset-0 overflow-hidden">
+          <img 
+            src={card.image_url} 
+            alt={getTitle(card)}
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+            loading="lazy"
+            decoding="async"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-card via-card/20 to-transparent" />
         </div>
-      )}
+
+        <div className="absolute bottom-0 left-0 right-0 p-3">
+          <span 
+            className={cn(
+              "inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider mb-1",
+              card.custom_rarity ? 'rarity-special' : rarityConfig.bgClass
+            )}
+            style={{ color: card.rarity === 'legendary' ? 'hsl(240, 20%, 6%)' : 'white', ...rarityBadgeStyle(card) }}
+          >
+            {card.custom_rarity || rarityConfig.label}
+          </span>
+          <h4 className="font-display text-sm text-foreground truncate">{getTitle(card)}</h4>
+        </div>
+        
+        <div className="absolute top-2 right-2 bg-primary text-primary-foreground px-2 py-1 rounded-full text-xs font-bold shadow-lg">
+          ×{count}
+        </div>
+
+        {card.rarity === 'legendary' && (
+          <div className="shimmer absolute inset-0 pointer-events-none" />
+        )}
+
+        {isNew && (
+          <div className="absolute top-2 left-2 z-10">
+            <span className="px-3 py-1 rounded-full bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wider shadow-lg">
+              Nouveau
+            </span>
+          </div>
+        )}
+      </div>
     </div>
   );
 });

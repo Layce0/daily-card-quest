@@ -1,6 +1,5 @@
 import { cardDisplayColor, rarityBadgeStyle, isChristmasRarity } from '@/lib/boosterAppearance';
 import { ChristmasCardSnowOverlay } from '@/components/christmas/ChristmasCardSnowOverlay';
-import { ChristmasCardBorder } from '@/components/christmas/ChristmasCardBorder';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -186,166 +185,111 @@ export const CardDetailDialog = ({
           )}
 
           {/* ENTIRETÉ DE LA CARTE EN 3D (IMAGE + HEADER + INFOS) */}
-          {isChristmas ? (
-            /* Wrapper 3D pour Noël */
-            <div
-              ref={cardBodyRef}
-              onMouseMove={handleMouseMove}
-              onMouseLeave={handleMouseLeave}
-              onTouchMove={handleTouchMove}
-              onTouchEnd={handleTouchEnd}
-              style={{
-                transform: `rotateX(${rotation.x}deg) rotateY(${rotation.y}deg) scale(${isInteracting ? 1.03 : 1})`,
-                transition: isInteracting
-                  ? 'box-shadow 0.15s ease-out'
-                  : 'transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.45s ease-out',
-                transformStyle: 'preserve-3d',
-                touchAction: 'none',
-                cursor: 'grab',
-              }}
-            >
-              <ChristmasCardBorder className="w-full">
-                <div className="relative w-full rounded-[10px] overflow-hidden bg-card cursor-grab active:cursor-grabbing">
-                  <ChristmasCardSnowOverlay />
-                  {/* Image */}
-                  <div className="relative aspect-[3/4] w-full overflow-hidden bg-black/40">
-                    <img
-                      src={card.image_url}
-                      alt={getTitle(card)}
-                      className="w-full h-full object-cover pointer-events-none select-none"
-                      draggable={false}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-card via-transparent to-transparent pointer-events-none" />
-                    {/* Badge exemplaires */}
-                    <div className="absolute top-3 left-3 z-10 px-3 py-1 rounded-full text-xs font-black shadow-lg pointer-events-none bg-primary text-primary-foreground">
-                      ×{count}
-                    </div>
-                    {/* Badge rareté */}
-                    <div
-                      className={cn(
-                        "absolute top-3 right-3 z-10 px-3 py-1 rounded-full text-xs font-bold uppercase shadow-md pointer-events-none",
-                        card.custom_rarity ? 'rarity-special' : config.bgClass
-                      )}
-                      style={rarityBadgeStyle(card)}
-                    >
-                      {card.custom_rarity || t(`rarity.${card.rarity}`)}
-                    </div>
-                  </div>
-                  {/* Infos */}
-                  <div className="p-4 space-y-2 border-t bg-gradient-to-b from-card/90 to-card border-border/50">
-                    <h2 className="font-display text-xl font-black truncate text-foreground">
-                      {getTitle(card)}
-                    </h2>
-                    <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3">
-                      {getDescription(card) || 'Carte de collection FLIPZ.'}
-                    </p>
-                  </div>
-                  {/* Reflet */}
-                  <div
-                    className="absolute inset-0 pointer-events-none transition-opacity duration-200"
-                    style={{
-                      background: `radial-gradient(circle at ${glarePos.x}% ${glarePos.y}%, rgba(255,255,255,${glarePos.opacity}) 0%, rgba(255,255,255,${glarePos.opacity * 0.35}) 35%, transparent 70%)`,
-                      mixBlendMode: 'overlay',
-                    }}
-                  />
-                </div>
-              </ChristmasCardBorder>
-            </div>
-          ) : (
-            <div
-              ref={cardBodyRef}
-              onMouseMove={handleMouseMove}
-              onMouseLeave={handleMouseLeave}
-              onTouchMove={handleTouchMove}
-              onTouchEnd={handleTouchEnd}
-              className={cn(
-                "relative w-full rounded-2xl overflow-hidden cursor-grab active:cursor-grabbing bg-card transition-all border-2",
-                isLegendary && "border-amber-400"
+          <div
+            ref={cardBodyRef}
+            onMouseMove={handleMouseMove}
+            onMouseLeave={handleMouseLeave}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            className={cn(
+              "relative w-full rounded-2xl overflow-hidden cursor-grab active:cursor-grabbing bg-card transition-all",
+              isLegendary && "border-amber-400",
+              isChristmas ? "christmas-card-double-border" : "border-2"
+            )}
+            style={{
+              ...(isChristmas ? {} : { borderColor: cardBorderColor }),
+              boxShadow: isLegendary
+                ? isInteracting
+                  ? '0 0 45px rgba(251, 191, 36, 0.95), 0 0 90px rgba(245, 158, 11, 0.6), 0 25px 50px -10px rgba(0,0,0,0.9)'
+                  : '0 0 35px rgba(251, 191, 36, 0.85), 0 0 70px rgba(245, 158, 11, 0.45), 0 20px 40px -10px rgba(0,0,0,0.8)'
+                : isChristmas
+                ? isInteracting
+                  ? '0 0 40px #dc262680, 0 0 20px #f59e0b80, inset 0 0 0 3px #fbbf24, 0 25px 50px -10px rgba(0,0,0,0.8)'
+                  : '0 0 28px #dc262660, 0 0 14px #f59e0b60, inset 0 0 0 3px #f59e0b, 0 15px 35px -10px rgba(0,0,0,0.6)'
+                : isInteracting
+                  ? `0 25px 50px -10px rgba(0,0,0,0.8), 0 0 30px ${cardBorderColor}70`
+                  : `0 15px 35px -10px rgba(0,0,0,0.6), 0 0 20px ${cardBorderColor}40`,
+              transform: `rotateX(${rotation.x}deg) rotateY(${rotation.y}deg) scale(${isInteracting ? 1.03 : 1})`,
+              transition: isInteracting 
+                ? 'box-shadow 0.15s ease-out' 
+                : 'transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.45s ease-out',
+              transformStyle: 'preserve-3d',
+              touchAction: 'none',
+            }}
+          >
+            {isChristmas && <ChristmasCardSnowOverlay />}
+            {/* Image de la carte */}
+            <div className="relative aspect-[3/4] w-full overflow-hidden bg-black/40">
+              <img 
+                src={card.image_url} 
+                alt={getTitle(card)}
+                className="w-full h-full object-cover pointer-events-none select-none"
+                draggable={false}
+              />
+
+              <div className="absolute inset-0 bg-gradient-to-t from-card via-transparent to-transparent pointer-events-none" />
+
+              {/* Badge Nombre d'exemplaires */}
+              <div className={cn(
+                "absolute top-3 left-3 z-10 px-3 py-1 rounded-full text-xs font-black shadow-lg pointer-events-none",
+                isLegendary ? "bg-amber-400 text-black shadow-amber-500/50" : "bg-primary text-primary-foreground"
+              )}>
+                ×{count}
+              </div>
+
+              {/* Badge Rareté */}
+              <div 
+                className={cn(
+                  "absolute top-3 right-3 z-10 px-3 py-1 rounded-full text-xs font-bold uppercase shadow-md pointer-events-none",
+                  isLegendary 
+                    ? "bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-black font-extrabold shadow-amber-400/50" 
+                    : (card.custom_rarity ? 'rarity-special' : config.bgClass)
+                )}
+                style={!isLegendary ? { ...rarityBadgeStyle(card) } : undefined}
+              >
+                {card.custom_rarity || t(`rarity.${card.rarity}`)}
+              </div>
+
+              {/* Effet Holographique / Shimmer pour les Légendaires */}
+              {isLegendary && (
+                <div className="shimmer absolute inset-0 pointer-events-none" />
               )}
-              style={{
-                borderColor: cardBorderColor,
-                boxShadow: isLegendary
-                  ? isInteracting
-                    ? '0 0 45px rgba(251, 191, 36, 0.95), 0 0 90px rgba(245, 158, 11, 0.6), 0 25px 50px -10px rgba(0,0,0,0.9)'
-                    : '0 0 35px rgba(251, 191, 36, 0.85), 0 0 70px rgba(245, 158, 11, 0.45), 0 20px 40px -10px rgba(0,0,0,0.8)'
-                  : isInteracting
-                    ? `0 25px 50px -10px rgba(0,0,0,0.8), 0 0 30px ${cardBorderColor}70`
-                    : `0 15px 35px -10px rgba(0,0,0,0.6), 0 0 20px ${cardBorderColor}40`,
-                transform: `rotateX(${rotation.x}deg) rotateY(${rotation.y}deg) scale(${isInteracting ? 1.03 : 1})`,
-                transition: isInteracting
-                  ? 'box-shadow 0.15s ease-out'
-                  : 'transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.45s ease-out',
-                transformStyle: 'preserve-3d',
-                touchAction: 'none',
-              }}
-            >
-              {/* Image de la carte */}
-              <div className="relative aspect-[3/4] w-full overflow-hidden bg-black/40">
-                <img
-                  src={card.image_url}
-                  alt={getTitle(card)}
-                  className="w-full h-full object-cover pointer-events-none select-none"
-                  draggable={false}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-card via-transparent to-transparent pointer-events-none" />
-                {/* Badge Nombre d'exemplaires */}
-                <div className={cn(
-                  "absolute top-3 left-3 z-10 px-3 py-1 rounded-full text-xs font-black shadow-lg pointer-events-none",
-                  isLegendary ? "bg-amber-400 text-black shadow-amber-500/50" : "bg-primary text-primary-foreground"
+            </div>
+
+            {/* Partie Infos de la carte (fait partie intégrante du bloc 3D) */}
+            <div className={cn(
+              "p-4 space-y-2 border-t transition-colors",
+              isLegendary 
+                ? "bg-gradient-to-b from-amber-950/40 via-card to-card border-amber-500/30" 
+                : "bg-gradient-to-b from-card/90 to-card border-border/50"
+            )}>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className={cn(
+                  "font-display text-xl font-black truncate",
+                  isLegendary ? "text-amber-200 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]" : "text-foreground"
                 )}>
-                  ×{count}
-                </div>
-                {/* Badge Rareté */}
-                <div
-                  className={cn(
-                    "absolute top-3 right-3 z-10 px-3 py-1 rounded-full text-xs font-bold uppercase shadow-md pointer-events-none",
-                    isLegendary
-                      ? "bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-black font-extrabold shadow-amber-400/50"
-                      : (card.custom_rarity ? 'rarity-special' : config.bgClass)
-                  )}
-                  style={!isLegendary ? { ...rarityBadgeStyle(card) } : undefined}
-                >
-                  {card.custom_rarity || t(`rarity.${card.rarity}`)}
-                </div>
-                {/* Shimmer légendaire */}
+                  {getTitle(card)}
+                </h2>
                 {isLegendary && (
-                  <div className="shimmer absolute inset-0 pointer-events-none" />
+                  <Sparkles className="w-5 h-5 text-amber-300 shrink-0 animate-pulse drop-shadow-[0_0_10px_rgba(251,191,36,0.8)]" />
                 )}
               </div>
-              {/* Partie Infos */}
-              <div className={cn(
-                "p-4 space-y-2 border-t transition-colors",
-                isLegendary
-                  ? "bg-gradient-to-b from-amber-950/40 via-card to-card border-amber-500/30"
-                  : "bg-gradient-to-b from-card/90 to-card border-border/50"
-              )}>
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className={cn(
-                    "font-display text-xl font-black truncate",
-                    isLegendary ? "text-amber-200 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]" : "text-foreground"
-                  )}>
-                    {getTitle(card)}
-                  </h2>
-                  {isLegendary && (
-                    <Sparkles className="w-5 h-5 text-amber-300 shrink-0 animate-pulse drop-shadow-[0_0_10px_rgba(251,191,36,0.8)]" />
-                  )}
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3">
-                  {getDescription(card) || 'Carte de collection FLIPZ.'}
-                </p>
-              </div>
-              {/* Reflet de lumière */}
-              <div
-                className="absolute inset-0 pointer-events-none transition-opacity duration-200"
-                style={{
-                  background: isLegendary
-                    ? `radial-gradient(circle at ${glarePos.x}% ${glarePos.y}%, rgba(255, 230, 150, ${glarePos.opacity * 0.9}) 0%, rgba(255, 200, 50, ${glarePos.opacity * 0.4}) 35%, transparent 75%)`
-                    : `radial-gradient(circle at ${glarePos.x}% ${glarePos.y}%, rgba(255, 255, 255, ${glarePos.opacity}) 0%, rgba(255, 255, 255, ${glarePos.opacity * 0.35}) 35%, transparent 70%)`,
-                  mixBlendMode: isLegendary ? 'screen' : 'overlay',
-                }}
-              />
+              <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3">
+                {getDescription(card) || 'Carte de collection FLIPZ.'}
+              </p>
             </div>
-          )}
+
+            {/* Reflet de lumière sur TOUTE la carte */}
+            <div
+              className="absolute inset-0 pointer-events-none transition-opacity duration-200"
+              style={{
+                background: isLegendary
+                  ? `radial-gradient(circle at ${glarePos.x}% ${glarePos.y}%, rgba(255, 230, 150, ${glarePos.opacity * 0.9}) 0%, rgba(255, 200, 50, ${glarePos.opacity * 0.4}) 35%, transparent 75%)`
+                  : `radial-gradient(circle at ${glarePos.x}% ${glarePos.y}%, rgba(255, 255, 255, ${glarePos.opacity}) 0%, rgba(255, 255, 255, ${glarePos.opacity * 0.35}) 35%, transparent 70%)`,
+                mixBlendMode: isLegendary ? 'screen' : 'overlay',
+              }}
+            />
+          </div>
         </div>
       </DialogContent>
     </Dialog>
