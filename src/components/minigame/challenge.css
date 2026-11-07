@@ -1,92 +1,234 @@
-.challenge-shell { letter-spacing: 0; }
-.cg-page-header { flex-direction: column; align-items: center; }
-.cg-boost-clearance { width: 100%; }
-.cg-boost-clearance > div { height: 58px; }
-.challenge-segment { display: flex; gap: 4px; padding: 4px; border: 1px solid hsl(var(--border)); background: hsl(var(--card) / .7); border-radius: 999px; }
-.challenge-segment-button { border-radius: 999px; height: 36px; font-size: 12px; padding-inline: 20px; color: hsl(var(--muted-foreground)); }
-.challenge-segment-button.is-active { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
-.challenge-tab { color: hsl(var(--muted-foreground)); border-radius: 6px; font-size: 12px; height: 36px; }
-.challenge-tab.is-active { color: hsl(var(--primary)); background: hsl(var(--primary) / .08); }
-.challenge-eyebrow { font-size: 10px; font-weight: 800; color: hsl(var(--muted-foreground)); margin-bottom: 4px; }
-[data-rarity="common"] { --challenge-rarity: var(--rarity-common); }
-[data-rarity="rare"] { --challenge-rarity: var(--rarity-rare); }
-[data-rarity="epic"] { --challenge-rarity: var(--rarity-epic); }
-[data-rarity="legendary"] { --challenge-rarity: var(--rarity-legendary); }
-[data-rarity="special"] { --challenge-rarity: var(--rarity-special); }
-.challenge-wallet, .cg-wallet { display: flex; align-items: center; gap: 5px; padding: 4px 8px; color: hsl(var(--primary)); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.challenge-market-item { background: hsl(var(--card) / .7); border: 1px solid hsl(var(--border)); border-top: 2px solid hsl(var(--challenge-rarity) / .65); padding: 12px; border-radius: 8px; transition: border-color .2s; box-shadow: 0 0 18px -8px hsl(var(--challenge-rarity) / .7); }
-.challenge-market-item:hover { border-color: hsl(var(--challenge-rarity) / .55); }
-.challenge-market-item.is-sold { opacity: .6; }
-.challenge-market-item.is-poor { opacity: .7; }
+/* FLIPZ Challenge & Minigame Styles - High-End Arcade & Card Aesthetics */
 
-/* Paired steps and rewards above collection-style cards, then decisions and keep. */
-.challenge-game { max-width: 580px; margin-inline: auto; display: flex; flex-direction: column; gap: 12px; text-align: center; letter-spacing: 0; }
-.cg-hud { display: flex; flex-direction: column; gap: 8px; padding-block: 4px; }
-.cg-hud-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: hsl(var(--muted-foreground)); }
-.cg-hud-top b { color: hsl(var(--foreground)); font-size: 13px; }
-.cg-goal { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
-.cg-goal b { color: hsl(var(--foreground)); }
-.cg-goal svg { width: 13px; height: 13px; color: hsl(var(--primary)); }
-.cg-track { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 5px; list-style: none; padding: 0; margin: 0; }
-.cg-track li { height: 22px; border-radius: 3px; background: hsl(var(--muted) / .7); color: hsl(var(--muted-foreground)); font-size: 11px; font-weight: 800; display: grid; place-items: center; transition: background-color .25s; }
-.cg-track li svg { display: none; }
-.cg-track li.is-done { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
-.cg-track li.is-next { background: hsl(var(--accent) / .3); color: hsl(var(--foreground)); box-shadow: inset 0 0 0 1px hsl(var(--accent)); }
-.cg-arena { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); align-items: start; column-gap: 16px; padding-block: 0; }
-.cg-prev, .cg-next { min-width: 0; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.cg-card-summary { width: 100%; display: flex; flex-direction: column; gap: 9px; padding-bottom: 10px; border-bottom: 1px solid hsl(var(--border)); }
-.cg-step { font-size: 11px; font-weight: 800; color: hsl(var(--foreground)); }
-.cg-prev figcaption, .cg-next figcaption { font-size: 11px; font-weight: 800; color: hsl(var(--foreground)); line-height: 16px; }
-.cg-next figcaption { color: hsl(var(--foreground)); }
-.cg-prev-card { width: 100%; aspect-ratio: 3 / 4.5; border-radius: 8px; overflow: hidden; background: hsl(var(--challenge-ink)); box-shadow: var(--challenge-card-shadow); }
-.cg-collection-face { width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid hsl(var(--challenge-rarity) / .75); border-radius: 8px; background: hsl(var(--card)); }
-.cg-collection-image { flex: 1; min-height: 0; position: relative; }
-.cg-collection-info { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 10px; height: 116px; flex-shrink: 0; text-align: left; background: var(--challenge-info-gradient); border-top: 1px solid hsl(var(--challenge-rarity) / .3); }
-.cg-collection-info h3 { width: 100%; margin: 0; font-family: 'Quicksand', sans-serif; font-size: 14px; font-weight: 800; line-height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.cg-collection-info p { width: 100%; margin: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; font-size: 11px; line-height: 16px; color: hsl(var(--muted-foreground)); }
-.cg-collection-info p:focus-visible { outline: 1px solid hsl(var(--ring)); outline-offset: 2px; }
-.cg-collection-info .cg-chip { min-height: 20px; padding: 2px 7px; font-size: 9px; line-height: 14px; border-radius: 4px; color: hsl(var(--foreground)); background: hsl(var(--challenge-rarity) / .2); border-color: hsl(var(--challenge-rarity) / .5); }
-.cg-collection-info .cg-chip::before { background: hsl(var(--challenge-rarity)); width: 5px; height: 5px; }
-.cg-artwork { position: relative; width: 100%; height: 100%; overflow: hidden; isolation: isolate; }
-.cg-artwork img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.cg-artwork .cg-artwork-fill { object-fit: cover; filter: blur(14px) brightness(.6); transform: scale(1.15); }
-.cg-artwork .cg-artwork-original { object-fit: contain; z-index: 1; }
-.cg-rarity-slot { min-height: 30px; display: grid; place-items: center; }
-.cg-chip { max-width: 100%; min-height: 30px; padding: 4px 14px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: hsl(var(--foreground)); background: hsl(var(--challenge-rarity) / .16); border: 1px solid hsl(var(--challenge-rarity) / .5); border-radius: 6px; gap: 7px; }
-.cg-chip::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: hsl(var(--challenge-rarity)); flex-shrink: 0; }
-.cg-vs { position: absolute; left: 50%; top: 56%; transform: translate(-50%,-50%); z-index: 2; font-size: 9px; font-weight: 900; color: hsl(var(--muted-foreground)); background: hsl(var(--background)); width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; border: 1px solid hsl(var(--border)); }
-.cg-status { display: flex; align-items: center; justify-content: center; min-height: 36px; margin: 0; font-size: 14px; font-weight: 700; line-height: 20px; }
-.cg-win { display: inline-flex; align-items: center; gap: 5px; color: hsl(var(--success)); animation: cg-reward-in .22s ease-out; }
-.cg-dock { display: flex; flex-direction: column; gap: 12px; }
-.cg-picks { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
-.cg-pick { width: 100%; min-width: 0; height: 68px; padding: 8px 10px; gap: 9px; border-radius: 8px; font-size: 14px; font-weight: 800; white-space: normal; line-height: 18px; }
-.cg-pick span { display: flex; flex-direction: column; align-items: center; }
-.cg-pick small { font-size: 11px; font-weight: 700; }
-.cg-pick svg { width: 28px; height: 28px; flex-shrink: 0; padding: 4px; border-radius: 5px; background: hsl(var(--accent) / .24); color: hsl(var(--foreground)); }
-.cg-pick { background: var(--challenge-choice-gradient); color: hsl(var(--foreground)); border: 2px solid hsl(var(--challenge-choice-selected) / .75); box-shadow: var(--challenge-choice-shadow); transition: transform .12s, border-color .12s; }
-.cg-pick:hover { background: var(--challenge-choice-gradient); border-color: hsl(var(--foreground) / .65); }
-.cg-pick:active { transform: scale(.98); }
-.cg-pick.is-selected { border-color: hsl(var(--primary)); background: var(--challenge-choice-gradient); opacity: 1; }
-.cg-gains { display: flex; align-items: center; padding: 12px 4px; gap: 8px; border-block: 1px solid hsl(var(--border) / .65); }
-.cg-gain { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.cg-gain > span { font-size: 11px; font-weight: 600; color: hsl(var(--muted-foreground)); }
-.cg-gain b { display: flex; align-items: center; gap: 5px; color: hsl(var(--primary)); font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 28px; }
-.cg-gain.is-next b { color: hsl(var(--foreground)); }
-.cg-gain:not(.is-next) b { animation: cg-reward-in .22s ease-out; }
-.cg-keep-slot:empty { display: none; }
-.cg-keep-slot { min-height: 44px; }
-.cg-keep { width: 100%; height: 46px; border-radius: 8px; font-size: 13px; font-weight: 700; border-color: hsl(var(--primary) / .4); background: hsl(var(--primary) / .06); }
-.cg-result { text-align: center; border-top: 1px solid hsl(var(--border)); padding-top: 16px; }
+.challenge-shell {
+  letter-spacing: 0;
+  width: 100%;
+}
 
-/* A single transform transition, not competing animation overrides. */
-.cflip { width: 100%; aspect-ratio: 3 / 4.5; perspective: 1100px; -webkit-perspective: 1100px; }
-.cflip-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; transform: rotateY(0deg); will-change: transform; transition: transform 560ms cubic-bezier(.25,.1,.25,1); }
-.cflip-inner.is-flipped { transform: rotateY(180deg); }
-.cflip-face { position: absolute; inset: 0; border-radius: 8px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: hsl(var(--challenge-ink)); box-shadow: var(--challenge-card-shadow); transform: rotateY(0deg) translateZ(.1px); }
-.cflip-face img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.cflip-back { box-shadow: 0 0 18px -8px hsl(var(--accent) / .5), var(--challenge-card-shadow); }
-.cflip-front { transform: rotateY(180deg) translateZ(.1px); }
-@keyframes cg-reward-in { from { opacity: .4; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
-@media (min-width: 768px) { .challenge-game { gap: 18px; } .cg-arena { column-gap: 28px; } .cg-pick { height: 76px; font-size: 16px; } .cg-prev figcaption, .cg-next figcaption { font-size: 12px; } .cg-collection-info { height: 132px; padding: 12px; } .cg-collection-info h3 { font-size: 16px; line-height: 22px; } .cg-collection-info p { font-size: 13px; line-height: 18px; } .cg-collection-info .cg-chip { font-size: 11px; } }
-@media (max-width: 360px) { .cg-arena { column-gap: 12px; } .cg-pick { padding-inline: 6px; gap: 4px; font-size: 12px; } .cg-pick small { font-size: 10px; } .cg-status { font-size: 13px; } .cg-hud-top { font-size: 11px; } .cg-collection-info { padding: 8px; height: 108px; } .cg-collection-info h3 { font-size: 12px; line-height: 16px; } .cg-collection-info p { font-size: 10px; line-height: 14px; } .cg-step, .cg-gain > span { font-size: 10px; } }
-@media (prefers-reduced-motion: reduce) { .cg-win, .cg-gain b { animation: none; } .cg-track li, .cg-pick { transition: none; } .cflip-inner { transition-duration: 220ms; } }
+.cg-page-header {
+  flex-direction: column;
+  align-items: center;
+}
+
+.cg-boost-clearance {
+  width: 100%;
+}
+
+.cg-boost-clearance > div {
+  height: 52px;
+}
+
+/* Rarity Color Variables */
+[data-rarity="common"] {
+  --challenge-rarity: var(--rarity-common, 220 10% 50%);
+  --challenge-glow: 0 0 15px rgba(148, 163, 184, 0.25);
+  --challenge-border: rgba(148, 163, 184, 0.4);
+}
+[data-rarity="rare"] {
+  --challenge-rarity: var(--rarity-rare, 210 80% 55%);
+  --challenge-glow: 0 0 25px rgba(59, 130, 246, 0.4);
+  --challenge-border: rgba(59, 130, 246, 0.65);
+}
+[data-rarity="epic"] {
+  --challenge-rarity: var(--rarity-epic, 280 70% 55%);
+  --challenge-glow: 0 0 30px rgba(168, 85, 247, 0.45);
+  --challenge-border: rgba(168, 85, 247, 0.7);
+}
+[data-rarity="legendary"] {
+  --challenge-rarity: var(--rarity-legendary, 45 95% 55%);
+  --challenge-glow: 0 0 35px rgba(245, 158, 11, 0.55);
+  --challenge-border: rgba(245, 158, 11, 0.8);
+}
+[data-rarity="special"] {
+  --challenge-rarity: var(--rarity-special, 170 80% 38%);
+  --challenge-glow: 0 0 30px rgba(20, 184, 166, 0.45);
+  --challenge-border: rgba(20, 184, 166, 0.7);
+}
+
+/* Wallet Pill */
+.cg-wallet, .challenge-wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(234, 179, 8, 0.08));
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  border-radius: 9999px;
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.2);
+  color: #fde047;
+  font-weight: 800;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(12px);
+  transition: all 0.25s ease;
+}
+
+.cg-wallet:hover, .challenge-wallet:hover {
+  border-color: rgba(245, 158, 11, 0.7);
+  box-shadow: 0 0 24px rgba(245, 158, 11, 0.35);
+}
+
+/* 3D Flip Card Container */
+.cflip {
+  width: 100%;
+  aspect-ratio: 2.8 / 4.1;
+  perspective: 1200px;
+  -webkit-perspective: 1200px;
+}
+
+.cflip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  will-change: transform;
+  transition: transform 620ms cubic-bezier(0.2, 0.85, 0.3, 1);
+}
+
+.cflip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.cflip-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateY(0deg) translateZ(0.1px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65);
+}
+
+.cflip-back {
+  border: 1.5px solid rgba(168, 85, 247, 0.4);
+  box-shadow: 0 0 25px rgba(147, 51, 234, 0.25), 0 8px 32px rgba(0, 0, 0, 0.7);
+  background: radial-gradient(circle at 50% 50%, #1e1136, #090314);
+}
+
+.cflip-front {
+  transform: rotateY(180deg) translateZ(0.1px);
+  border: 2px solid var(--challenge-border, rgba(168, 85, 247, 0.6));
+  box-shadow: var(--challenge-glow, 0 0 25px rgba(168, 85, 247, 0.35)), 0 8px 32px rgba(0, 0, 0, 0.8);
+}
+
+/* Card Artwork Presentation */
+.cg-artwork {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #06020d;
+}
+
+.cg-artwork img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cg-artwork .cg-artwork-fill {
+  object-fit: cover;
+  filter: blur(18px) brightness(0.45);
+  transform: scale(1.25);
+  opacity: 0.7;
+}
+
+.cg-artwork .cg-artwork-original {
+  object-fit: contain;
+  z-index: 1;
+  padding: 8px;
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.8));
+}
+
+/* Card Face Layout */
+.cg-card-frame {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(15, 7, 28, 0.9) 0%, rgba(5, 2, 10, 0.95) 100%);
+}
+
+.cg-card-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.8) 0%, transparent 100%);
+  pointer-events: none;
+}
+
+.cg-card-footer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  padding: 10px 10px 8px;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.6) 65%, transparent 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  pointer-events: none;
+}
+
+/* Marketplace item styling */
+.challenge-market-item {
+  position: relative;
+  background: linear-gradient(180deg, rgba(30, 20, 50, 0.6) 0%, rgba(15, 10, 28, 0.85) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 2px solid var(--challenge-border, rgba(168, 85, 247, 0.5));
+  padding: 14px;
+  border-radius: 14px;
+  transition: all 0.25s cubic-bezier(0.2, 0.85, 0.3, 1);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), 0 0 15px -8px var(--challenge-border, rgba(168, 85, 247, 0.4));
+  backdrop-filter: blur(8px);
+}
+
+.challenge-market-item:hover {
+  transform: translateY(-2px);
+  border-color: var(--challenge-border, rgba(168, 85, 247, 0.7));
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6), 0 0 25px -5px var(--challenge-border, rgba(168, 85, 247, 0.6));
+}
+
+.challenge-market-item.is-sold {
+  opacity: 0.55;
+  filter: grayscale(0.5);
+}
+
+.challenge-market-item.is-poor {
+  opacity: 0.75;
+}
+
+/* Animations */
+@keyframes pulse-subtle {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.04); opacity: 0.88; }
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 2.4s ease-in-out infinite;
+}
+
+@keyframes glow-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.animate-glow-spin {
+  animation: glow-spin 12s linear infinite;
+}

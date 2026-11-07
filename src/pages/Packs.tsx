@@ -271,11 +271,38 @@ const Packs = () => {
       />
 
       {!isRevealing && (
-        <div className={cn('flex justify-center pt-4 px-4 relative z-10', view === 'minigame' && 'cg-page-header')}>
+        <div className={cn('flex justify-center pt-3 pb-2 px-4 relative z-20', view === 'minigame' && 'cg-page-header')}>
           {view === 'minigame' && <div className="cg-boost-clearance" aria-hidden="true">{activeBoosts.filter(boost => new Date(boost.boost_expires_at).getTime() > Date.now()).map(boost => <div key={boost.id} />)}</div>}
-          <div className="challenge-segment" role="group" aria-label="Packs ou mini-jeu">
-            <Button variant="ghost" aria-pressed={view === 'packs'} onClick={() => { play('navClick'); setSearchParams({}); }} className={cn('challenge-segment-button', view === 'packs' && 'is-active')}><Package />Packs</Button>
-            <Button variant="ghost" aria-pressed={view === 'minigame'} onClick={() => { play('navClick'); setSearchParams({ tab: 'jeu' }); }} className={cn('challenge-segment-button', view === 'minigame' && 'is-active')}><Flame />Mini-Jeu</Button>
+          <div className="flex items-center p-1 rounded-full bg-slate-950/80 border border-purple-500/25 shadow-[0_4px_25px_rgba(147,51,234,0.15)] backdrop-blur-xl" role="group" aria-label="Packs ou mini-jeu">
+            <button
+              type="button"
+              aria-pressed={view === 'packs'}
+              onClick={() => { play('navClick'); setSearchParams({}); }}
+              className={cn(
+                "px-5 py-2 rounded-full text-xs font-black transition-all duration-300 flex items-center gap-2",
+                view === 'packs'
+                  ? "bg-gradient-to-r from-amber-500 to-yellow-400 text-black shadow-[0_0_18px_rgba(245,158,11,0.45)] scale-[1.02]"
+                  : "text-muted-foreground hover:text-white"
+              )}
+            >
+              <Package className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>Packs</span>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={view === 'minigame'}
+              onClick={() => { play('navClick'); setSearchParams({ tab: 'jeu' }); }}
+              className={cn(
+                "px-5 py-2 rounded-full text-xs font-black transition-all duration-300 flex items-center gap-2",
+                view === 'minigame'
+                  ? "bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 text-white shadow-[0_0_20px_rgba(168,85,247,0.5)] scale-[1.02]"
+                  : "text-muted-foreground hover:text-white"
+              )}
+            >
+              <Flame className={cn("w-3.5 h-3.5 stroke-[2.5]", view === 'minigame' ? "text-amber-300 animate-pulse" : "")} />
+              <span>Mini-Jeu & Marché</span>
+            </button>
           </div>
         </div>
       )}
