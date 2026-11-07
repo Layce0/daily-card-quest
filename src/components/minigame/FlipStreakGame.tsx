@@ -4,7 +4,7 @@ import { CHALLENGE_TIERS, tierForStreak, type ChallengeTier } from '../../../sup
 import { useMinigame, type ChallengeRun, type ChallengeState } from '@/hooks/useMinigame';
 import { useSfx } from '@/hooks/useSfx';
 import { GameCard } from '@/types/card';
-import { rarityLabel as getRarityLabel, RarityGuess } from '@/lib/minigameRules';
+import { rarityLabel as getRarityLabel, rarityValue, RarityGuess } from '@/lib/minigameRules';
 import { ChallengeFlipCard } from './ChallengeFlipCard';
 import { ChallengeRewardDialog } from './ChallengeRewardDialog';
 import { ChallengeCoin } from './ChallengeCoin';
@@ -21,6 +21,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
   const [currentCard, setCurrentCard] = useState<GameCard | null>(null);
   const [nextCard, setNextCard] = useState<GameCard | null>(null);
   const [busy, setBusy] = useState(false);
+  const [selectedGuess, setSelectedGuess] = useState<RarityGuess | null>(null);
   const [isFlipping, setIsFlipping] = useState(false);
   const [isRevealed, setIsRevealed] = useState(false);
   const [lastGuessResult, setLastGuessResult] = useState<'win' | 'lose' | null>(null);
@@ -40,7 +41,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
       const result = await game.action({ action: 'start' });
       if (!result.run) throw new Error('Partie indisponible.');
       setRun(result.run); setCurrentCard(result.run.currentCard); setNextCard(null);
-      setIsFlipping(false); setIsRevealed(false); setLastGuessResult(null); setClaimedReward(null); setRound(r => r + 1);
+      setIsFlipping(false); setIsRevealed(false); setLastGuessResult(null); setSelectedGuess(null); setClaimedReward(null); setRound(r => r + 1);
     } catch (e) { toast.error(e instanceof Error ? e.message : 'Partie indisponible.'); }
     finally { actionLock.current = false; setBusy(false); }
   }, [game.action]);
@@ -51,7 +52,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
       const fresh = await game.action({ action: 'state' });
       if (fresh.run && fresh.run.status === 'active') {
         setRun(fresh.run); setCurrentCard(fresh.run.currentCard); setNextCard(null);
-        setIsFlipping(false); setIsRevealed(false); setLastGuessResult(null); setRound(r => r + 1);
+        setIsFlipping(false); setIsRevealed(false); setLastGuessResult(null); setSelectedGuess(null); setRound(r => r + 1);
         return;
       }
     } catch { /* fall through to a new game */ }
@@ -60,13 +61,13 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
   const isStale = (e: unknown) => e instanceof Error && /actualisée/i.test(e.message);
   const handleGuess = useCallback(async (guess: RarityGuess) => {
     if (actionLock.current || !run || finished || isRevealed) return;
-    actionLock.current = true; setBusy(true);
+    actionLock.current = true; setBusy(true); setSelectedGuess(guess);
     try {
       const result = await game.action({ action: 'guess', runId: run.id, streak: run.streak, guess });
       if (result.stale) { actionLock.current = false; await resync(); return; }
       if (!result.revealedCard) throw new Error('Révélation indisponible.');
       pending.current = result; setNextCard(result.revealedCard); setIsFlipping(true); setIsRevealed(true);
-    } catch (e) { actionLock.current = false; if (isStale(e)) { pending.current = null; await resync(); } else toast.error(e instanceof Error ? e.message : 'Pari indisponible.'); }
+    } catch (e) { actionLock.current = false; setSelectedGuess(null); if (isStale(e)) { pending.current = null; await resync(); } else toast.error(e instanceof Error ? e.message : 'Pari indisponible.'); }
     finally { setBusy(false); }
   }, [run, finished, isRevealed, game.action, play, resync]);
   const finishFlip = useCallback(() => {
@@ -78,10 +79,10 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
     actionLock.current = false;
   }, [play]);
   // After a win, show the result briefly then deal a new hidden card automatically.
-  useEffect(() => { if (lastGuessResult !== 'win' || run?.status !== 'active') return; const t = setTimeout(() => nextRound(), 1300); return () => clearTimeout(t); }, [lastGuessResult, run]);
+  useEffect(() => { if (lastGuessResult !== 'win' || run?.status !== 'active') return; const t = setTimeout(() => nextRound(), 900); return () => clearTimeout(t); }, [lastGuessResult, run]);
   const nextRound = () => {
     if (actionLock.current || !run) return;
-    setCurrentCard(run.currentCard); setNextCard(null); setIsRevealed(false); setLastGuessResult(null); setRound(r => r + 1);
+    setCurrentCard(run.currentCard); setNextCard(null); setIsRevealed(false); setLastGuessResult(null); setSelectedGuess(null); setRound(r => r + 1);
   };
   const handleCashOut = useCallback(async () => {
     if (actionLock.current || !run || streak < 1 || finished) return;
@@ -104,12 +105,6 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
 
   return (
     <section className="challenge-game" aria-label="Le Défi Plus ou Moins">
-      <div className="cg-hud">
-        <div className="cg-hud-top"><span>ÉTAPE <b>{streak}</b>/7</span><span className="cg-goal"><Trophy />3 500<ChallengeCoin /></span></div>
-        <ol className="cg-track" aria-label={`Série ${streak} sur 7`}>
-          {TIERS.map(tier => <li key={tier.level} className={cn(streak >= tier.level && 'is-done', streak + 1 === tier.level && !finished && 'is-next')}>{tier.level === 7 ? <Trophy className="h-3 w-3" /> : tier.level}</li>)}
-        </ol>
-      </div>
       <div className={cn('cg-arena', lastGuessResult === 'win' && 'is-win', lastGuessResult === 'lose' && 'is-lose')}>
         <figure className="cg-prev" data-rarity={currentCard.custom_rarity ? 'special' : currentCard.rarity}>
           <figcaption>CARTE ACTUELLE</figcaption>
@@ -117,24 +112,30 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
           <span className="cg-chip">{getRarityLabel(currentCard)}</span>
         </figure>
         <span className="cg-vs" aria-hidden="true">VS</span>
-        <figure className="cg-next" data-rarity={isRevealed && nextCard ? nextCard.rarity : 'epic'}>
+        <figure className="cg-next" data-rarity={lastGuessResult && nextCard ? nextCard.custom_rarity ? 'special' : nextCard.rarity : 'epic'}>
           <figcaption>PROCHAINE CARTE</figcaption>
           <ChallengeFlipCard key={round} card={nextCard || currentCard} revealed={isRevealed} onComplete={finishFlip} className="cg-main" />
           <span className="cg-chip">{lastGuessResult && nextCard ? getRarityLabel(nextCard) : 'Mystère'}</span>
         </figure>
       </div>
-      <p className="cg-status" aria-live="polite">
-        {isFlipping ? <span className="text-muted-foreground">Révélation…</span> : lastGuessResult === 'win' ? <span className="cg-win"><Check className="h-5 w-5" />Bien vu ! {loot.toLocaleString('fr-FR')} <ChallengeCoin className="h-5 w-5" /></span> : lastGuessResult === 'lose' ? <span className="text-destructive">{getRarityLabel(nextCard || currentCard)} · Perdu</span> : <>La prochaine carte sera-t-elle plus rare ?</>}
+      <p className="cg-status" aria-live="polite" aria-atomic="true">
+        {busy && selectedGuess ? <span className="text-muted-foreground">Choix enregistré · {selectedGuess === 'higher' ? 'Plus rare' : 'Moins rare / identique'}</span> : isFlipping ? <span className="text-muted-foreground">Révélation…</span> : lastGuessResult === 'win' ? <span className="cg-win"><Check className="h-5 w-5" />Bien vu ! Étape {streak} réussie</span> : lastGuessResult === 'lose' && nextCard ? <span className="text-destructive">{getRarityLabel(nextCard)} · {rarityValue(nextCard.rarity) === rarityValue(currentCard.rarity) ? 'Rareté identique' : rarityValue(nextCard.rarity) > rarityValue(currentCard.rarity) ? 'Elle était plus rare' : 'Elle était moins rare'}</span> : <>La prochaine carte sera-t-elle plus rare ?</>}
       </p>
       {!finished && <div className="cg-dock">
         <div className="cg-picks">
-          <Button variant="challengeHigher" className="cg-pick" disabled={busy || isRevealed} onClick={() => handleGuess('higher')} aria-label="Plus rare"><ArrowUp /><span>PLUS RARE</span></Button>
-          <Button variant="challengeLower" className="cg-pick" disabled={busy || isRevealed} onClick={() => handleGuess('lower_or_equal')} aria-label="Moins rare ou identique"><ArrowDown /><span>MOINS RARE<small>/ IDENTIQUE</small></span></Button>
+          <Button variant="secondary" className={cn('cg-pick', selectedGuess === 'higher' && 'is-selected')} disabled={busy || isRevealed} onClick={() => handleGuess('higher')} aria-pressed={selectedGuess === 'higher'} aria-label="Plus rare"><ArrowUp /><span>PLUS RARE</span></Button>
+          <Button variant="secondary" className={cn('cg-pick', selectedGuess === 'lower_or_equal' && 'is-selected')} disabled={busy || isRevealed} onClick={() => handleGuess('lower_or_equal')} aria-pressed={selectedGuess === 'lower_or_equal'} aria-label="Moins rare ou identique"><ArrowDown /><span>MOINS RARE<small>/ IDENTIQUE</small></span></Button>
+        </div>
+        <div className="cg-hud">
+          <div className="cg-hud-top"><span>Étapes réussies <b>{streak}/7</b></span><span className="cg-goal" title="Butin du palier 7">Objectif <Trophy />3 500<ChallengeCoin /></span></div>
+          <ol className="cg-track" aria-label={`${streak} étapes réussies sur 7`}>
+            {TIERS.map(tier => <li key={tier.level} aria-label={`Étape ${tier.level}${streak >= tier.level ? ', réussie' : ''}`} aria-current={streak + 1 === tier.level ? 'step' : undefined} className={cn(streak >= tier.level && 'is-done', streak + 1 === tier.level && 'is-next')}>{tier.level}</li>)}
+          </ol>
         </div>
         <div className="cg-gains">
-          <div className="cg-gain"><span>Butin actuel</span><b><ChallengeCoin className="h-5 w-5" />{loot.toLocaleString('fr-FR')}</b></div>
+          <div className="cg-gain"><span>Butin actuel · Étape {streak}</span><b key={loot}><ChallengeCoin className="h-5 w-5" />{loot.toLocaleString('fr-FR')}</b></div>
           <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0" />
-          {nextTier ? <div className="cg-gain is-next"><span>Prochaine récompense</span><b><ChallengeCoin className="h-5 w-5" />{nextTier.coins.toLocaleString('fr-FR')}</b></div> : <div className="cg-gain is-next"><span>Jackpot</span><b><Trophy className="h-5 w-5" /></b></div>}
+          {nextTier ? <div className="cg-gain is-next"><span>Suivant · Étape {streak + 1}</span><b><ChallengeCoin className="h-5 w-5" />{nextTier.coins.toLocaleString('fr-FR')}</b></div> : <div className="cg-gain is-next"><span>Jackpot</span><b><Trophy className="h-5 w-5" /></b></div>}
         </div>
         <div className="cg-keep-slot">{streak >= 1 && <Button variant="outline" className="cg-keep" disabled={busy || isFlipping} onClick={handleCashOut}><ShieldCheck className="h-4 w-4" />Conserver {loot.toLocaleString('fr-FR')}<ChallengeCoin className="h-4 w-4" /></Button>}</div>
       </div>}

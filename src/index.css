@@ -59,6 +59,9 @@
     --challenge-higher: 169 72% 24%;
     --challenge-lower: 352 60% 30%;
     --challenge-choice-foreground: 0 0% 100%;
+    --challenge-choice-surface: 260 22% 14%;
+    --challenge-choice-border: 260 22% 32%;
+    --challenge-choice-selected: 280 55% 52%;
     --challenge-ink: 240 20% 4%;
     --challenge-table-glow: radial-gradient(ellipse at 50% 50%, hsl(var(--accent) / 0.13), transparent 68%);
     --challenge-card-shadow: 0 12px 30px hsl(var(--challenge-ink) / 0.65);
