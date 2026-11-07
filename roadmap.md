@@ -33,6 +33,7 @@
 - Appels directs de crédit et achat hors cycle refusés.
 
 ## Limites restantes
+- [ ] Refonte demandée : duel de cartes lisible, décisions accessibles, progression sobre et retournement fluide ; vérifier téléphone/ordinateur.
 - [ ] Vérification sur applications Android/iOS signées : nécessite un téléphone réel ; rendu GPU, son et fluidité non mesurables ici.
 - Les anciennes potions locales issues des codes/winstreak restent un chantier distinct ; les nouvelles potions du défi sont persistées et appliquées côté serveur à tous les packs.
 - Les anciens packs vides créés avant cette finalisation ne sont pas convertis en récompenses gratuites : leur provenance locale ne peut pas être validée.
