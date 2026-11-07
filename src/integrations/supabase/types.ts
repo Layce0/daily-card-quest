@@ -450,6 +450,30 @@ export type Database = {
           },
         ]
       }
+      native_oauth_handoffs: {
+        Row: {
+          access_token: string
+          challenge: string
+          expires_at: string
+          id: string
+          refresh_token: string
+        }
+        Insert: {
+          access_token: string
+          challenge: string
+          expires_at?: string
+          id: string
+          refresh_token: string
+        }
+        Update: {
+          access_token?: string
+          challenge?: string
+          expires_at?: string
+          id?: string
+          refresh_token?: string
+        }
+        Relationships: []
+      }
       pack_probability_tables: {
         Row: {
           common_rate: number
