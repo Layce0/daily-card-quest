@@ -5,7 +5,8 @@ import { useMinigame, type ChallengeRun, type ChallengeState } from '@/hooks/use
 import { useSfx } from '@/hooks/useSfx';
 import { GameCard } from '@/types/card';
 import { rarityLabel as getRarityLabel, RarityGuess } from '@/lib/minigameRules';
-import { CardTableScene } from './CardTableScene';
+import { MysteryCard } from '@/components/MysteryCard';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { ChallengeRewardDialog } from './ChallengeRewardDialog';
 import { ChallengeCoin } from './ChallengeCoin';
 import { Button } from '@/components/ui/button';
@@ -15,7 +16,7 @@ import { toast } from 'sonner';
 
 export const TIERS = CHALLENGE_TIERS;
 export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
-  const game = useMinigame();
+  const game = useMinigame(); const isMobile = useIsMobile();
   const { play } = useSfx(); const navigate = useNavigate();
   const [run, setRun] = useState<ChallengeRun | null>(null);
   const [currentCard, setCurrentCard] = useState<GameCard | null>(null);
@@ -64,7 +65,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
     try {
       const result = await game.action({ action: 'guess', runId: run.id, streak: run.streak, guess });
       if (!result.revealedCard) throw new Error('Révélation indisponible.');
-      pending.current = result; setNextCard(result.revealedCard); setIsFlipping(true); setIsRevealed(true); play('cardFlip');
+      pending.current = result; setNextCard(result.revealedCard); setIsFlipping(true); setIsRevealed(true);
     } catch (e) { actionLock.current = false; if (isStale(e)) { pending.current = null; await resync(); } else toast.error(e instanceof Error ? e.message : 'Pari indisponible.'); }
     finally { setBusy(false); }
   }, [run, finished, isRevealed, game.action, play, resync]);
@@ -76,6 +77,9 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
     if (result.run.status === 'won') { setClaimedReward(tierForStreak(7)); setPrize(result); }
     actionLock.current = false;
   }, [play]);
+  useEffect(() => { if (!isFlipping) return; const t = setTimeout(finishFlip, 850); return () => clearTimeout(t); }, [isFlipping, finishFlip]);
+  // After a win, show the result briefly then deal a new hidden card automatically.
+  useEffect(() => { if (lastGuessResult !== 'win' || run?.status !== 'active') return; const t = setTimeout(() => nextRound(), 1300); return () => clearTimeout(t); }, [lastGuessResult, run]);
   const nextRound = () => {
     if (actionLock.current || !run) return;
     setCurrentCard(run.currentCard); setNextCard(null); setIsRevealed(false); setLastGuessResult(null); setRound(r => r + 1);
@@ -105,22 +109,23 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
       </ol>
       <div className="challenge-board">
         <div className="challenge-stage">
-          <CardTableScene previous={currentCard} card={nextCard || currentCard} revealed={isRevealed} round={round} onComplete={finishFlip} />
-          <div className="challenge-prev" data-rarity={currentCard.custom_rarity ? 'special' : currentCard.rarity} title={`Précédente : ${currentCard.title}`}>
+          <p className="challenge-status" aria-live="polite">
+            {isFlipping ? '' : lastGuessResult === 'win' ? <span className="text-success">✓ {getRarityLabel(nextCard || currentCard)}</span> : lastGuessResult === 'lose' ? <span className="text-destructive">{getRarityLabel(nextCard || currentCard)}</span> : <span className="text-foreground/80">Plus rare ou moins rare que la carte précédente ?</span>}
+          </p>
+          <div className="challenge-card-slot"><MysteryCard key={round} card={nextCard || currentCard} isRevealed={isRevealed} size={isMobile ? 'md' : 'lg'} flipOnClick={false} /></div>
+          <div className="challenge-prev" data-rarity={currentCard.custom_rarity ? 'special' : currentCard.rarity} >
+            <span className="challenge-prev-label">Carte précédente</span>
             <img src={currentCard.image_url} alt={`Carte précédente : ${currentCard.title}`} />
           </div>
-          <p className="challenge-status" aria-live="polite">
-            {isFlipping ? '' : lastGuessResult === 'win' ? <span className="text-success">✓ {getRarityLabel(nextCard || currentCard)}</span> : lastGuessResult === 'lose' ? <span className="text-destructive">{getRarityLabel(nextCard || currentCard)}</span> : null}
-          </p>
         </div>
         {!finished && <aside className="challenge-side">
-          <div className="challenge-gain"><span>Gain</span><b><ChallengeCoin className="h-4 w-4" />{loot.toLocaleString('fr-FR')}</b></div>
-          {nextTier && <div className="challenge-gain is-next"><span>Suivant</span><b><ChallengeCoin className="h-3.5 w-3.5" />{nextTier.coins.toLocaleString('fr-FR')}</b></div>}
-          {isRevealed && !isFlipping ? <button className="challenge-pick is-go" onClick={nextRound} aria-label="Continuer la série"><ArrowRight /></button> : <>
-            <button className="challenge-pick is-up" disabled={busy || isFlipping} onClick={() => handleGuess('higher')} aria-label="Plus rare"><ArrowUp /><span>Plus rare</span></button>
-            <button className="challenge-pick is-down" disabled={busy || isFlipping} onClick={() => handleGuess('lower_or_equal')} aria-label="Moins rare ou égale"><ArrowDown /><span>Moins / égale</span></button>
+          {streak >= 1 && <button className="challenge-keep" disabled={busy || isFlipping} onClick={handleCashOut}><ShieldCheck className="h-4 w-4" />Conserver</button>}
+          <div className="challenge-gain"><span>Étape actuelle ({streak})</span><b><ChallengeCoin className="h-4 w-4" />{loot.toLocaleString('fr-FR')}</b></div>
+          {nextTier && <div className="challenge-gain is-next"><span>Suivant ({streak + 1})</span><b><ChallengeCoin className="h-3.5 w-3.5" />{nextTier.coins.toLocaleString('fr-FR')}</b></div>}
+          {<>
+            <button className="challenge-pick is-up" disabled={busy || isRevealed} onClick={() => handleGuess('higher')} aria-label="Plus rare"><ArrowUp /><span>Plus rare</span></button>
+            <button className="challenge-pick is-down" disabled={busy || isRevealed} onClick={() => handleGuess('lower_or_equal')} aria-label="Moins rare ou égale"><ArrowDown /><span>Moins / égale</span></button>
           </>}
-          <button className="challenge-secure" disabled={busy || streak < 1 || isFlipping} onClick={handleCashOut}><ShieldCheck className="h-3.5 w-3.5" />Sécuriser</button>
         </aside>}
       </div>
       {finished ? (
