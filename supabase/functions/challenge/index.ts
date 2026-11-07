@@ -2,7 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@4';
 import { getCycleMarketItems, getCycleId, type ChallengeReward } from '../_shared/challenge/catalog.ts';
-import { tierForStreak, winsRarityGuess, guessOdds, CHALLENGE_RARITIES } from '../_shared/challenge/rules.ts';
+import { tierForStreak, winsRarityGuess, guessOdds, CHALLENGE_RARITIES, CHALLENGE_MAX_STREAK } from '../_shared/challenge/rules.ts';
 import { interpolateWeights } from '../_shared/challenge/probabilities.ts';
 import { readChallengeBoosts } from '../_shared/challenge/boosts.ts';
 
@@ -67,7 +67,7 @@ Deno.serve(async req => {
         win=winsRarityGuess(current.rarity,revealedCard.rarity,body.guess);
         input={...input,win,next:pick(base.filter(c=>c.id!==revealedCard?.id)).id};
       }
-      const level=body.action==='cashout' ? run.streak : win && run.streak===9 ? 10 : 0;
+      const level=body.action==='cashout' ? run.streak : win && run.streak===(CHALLENGE_MAX_STREAK - 1) ? CHALLENGE_MAX_STREAK : 0;
       if(level) { const tier=tierForStreak(level); if(tier) { coins=tier.coins; reward={packs:tier.pack?[tier.pack]:[],potions:tier.potion?[tier.potion]:[],cards:tier.cardRarity?[{rarity:tier.cardRarity,count:1}]:[]}; } }
     } else if (body.action==='buy') {
       if(body.cycleId!==cycleId) return reply({error:'Le marché vient de se renouveler.'},409);

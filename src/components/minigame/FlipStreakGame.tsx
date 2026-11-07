@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CHALLENGE_TIERS, tierForStreak, type ChallengeTier } from '../../../supabase/functions/_shared/challenge/rules';
+import { CHALLENGE_TIERS, tierForStreak, CHALLENGE_MAX_STREAK, type ChallengeTier } from '../../../supabase/functions/_shared/challenge/rules';
 import { useMinigame, type ChallengeRun, type ChallengeState } from '@/hooks/useMinigame';
 import { useSfx } from '@/hooks/useSfx';
 import { GameCard } from '@/types/card';
@@ -45,7 +45,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
   const finished = gameOver || gameWon || cashedOut;
 
   const loot = tierForStreak(streak)?.coins || 0;
-  const nextTier = streak < 7 ? tierForStreak(streak + 1) : null;
+  const nextTier = streak < CHALLENGE_MAX_STREAK ? tierForStreak(streak + 1) : null;
 
   // Initialize fresh game session
   const initGame = useCallback(async () => {
@@ -150,10 +150,10 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
     setIsFlipping(false);
     setLastGuessResult(result.win ? 'win' : 'lose');
 
-    play(result.win ? (result.run.streak === 7 ? 'legendaryReveal' : 'collectSuccess') : 'streakLost');
+    play(result.win ? (result.run.streak === CHALLENGE_MAX_STREAK ? 'legendaryReveal' : 'collectSuccess') : 'streakLost');
 
     if (result.run.status === 'won') {
-      setClaimedReward(tierForStreak(7));
+      setClaimedReward(tierForStreak(result.run.streak || CHALLENGE_MAX_STREAK));
       setPrize(result);
     }
     actionLock.current = false;
@@ -238,7 +238,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
       className="flex flex-col items-center gap-2.5 sm:gap-3 w-full max-w-md mx-auto px-1 select-none pb-4"
       aria-label="Le Défi Plus ou Moins"
     >
-      {/* 1. PROGRESSION TRACK (7 PALIERS CLAIRS & SANS CHEVAUCHEMENT) */}
+      {/* 1. PROGRESSION TRACK (10 PALIERS CLAIRS & SANS CHEVAUCHEMENT) */}
       <div className="w-full p-2.5 rounded-2xl bg-card border border-border shadow-sm flex flex-col gap-2">
         {/* Top header row: Streak count & Target Jackpot */}
         <div className="flex items-center justify-between text-xs px-0.5">
@@ -278,7 +278,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                     <span className="w-5 h-5 rounded-full bg-amber-400 text-black font-black text-[11px] flex items-center justify-center leading-none shadow-sm">
                       {tier.level}
                     </span>
-                  ) : tier.level === 7 ? (
+                  ) : tier.level === CHALLENGE_MAX_STREAK ? (
                     <Crown className="w-3.5 h-3.5 text-amber-400/80" />
                   ) : (
                     <span className="text-[11px] font-bold text-muted-foreground/80">{tier.level}</span>
@@ -489,7 +489,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
               <>
                 <div className="text-base font-black text-amber-400 flex items-center justify-center gap-1.5">
                   <Trophy className="w-5 h-5" />
-                  <span>{gameWon ? '🎉 Victoire ultime (7/7) !' : '🎒 Butin sécurisé !'}</span>
+                  <span>{gameWon ? `🎉 Victoire ultime (${CHALLENGE_MAX_STREAK}/${CHALLENGE_MAX_STREAK}) !` : '🎒 Butin sécurisé !'}</span>
                 </div>
 
                 <div className="flex items-center justify-center gap-1.5 text-sm text-foreground font-black">

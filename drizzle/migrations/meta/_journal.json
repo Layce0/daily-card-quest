@@ -71,6 +71,13 @@
       "when": 1794066681858,
       "tag": "0009_shield_collection_clock",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794084852329,
+      "tag": "0010_challenge_10_rounds",
+      "breakpoints": true
     }
   ]
 }
