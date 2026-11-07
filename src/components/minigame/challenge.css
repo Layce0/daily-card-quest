@@ -224,11 +224,11 @@
   animation: pulse-subtle 2.4s ease-in-out infinite;
 }
 
-@keyframes glow-spin {
+@keyframes cg-glow-spin {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
 }
 
 .animate-glow-spin {
-  animation: glow-spin 12s linear infinite;
+  animation: cg-glow-spin 12s linear infinite;
 }
