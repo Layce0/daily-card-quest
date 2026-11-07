@@ -13,19 +13,26 @@
 - Les packs gagnés/achetés sont tirés par le serveur puis « Ouvrir maintenant / Garder dans l'inventaire »
 - Jokers : on choisit la carte avant de payer
 
-## Phase 1 — Finition production (en cours)
-- [ ] Règles et catalogue partagés client/serveur (paliers, rareté, cycle de 5 min, 100 objets avec récompenses structurées)
-- [ ] Catalogue : chaque objet livre exactement ce que dit sa description (bundles, doubles jokers, recharges, boucliers)
-- [ ] Base : portefeuille Pièces Défi, parties, achats par cycle (RLS + fonctions atomiques)
-- [ ] Fonction serveur du défi : état, nouvelle partie, pari, encaissement, achat (livraison cartes/packs/potions/jokers/recharges/boucliers)
-- [ ] Bouclier de série consommé automatiquement quand la série casserait
-- [ ] Scène 3D pro : table, pioche, carte précédente dans la scène, distribution / défausse, lueur de rareté, ombre
-- [ ] Interface du défi : paliers avec récompenses, chances affichées, raccourcis clavier, écrans de résultat, chargement/erreurs
-- [ ] Marché : carrés noirs élégants par type, rafraîchissement, Joker avec choix avant achat, choix ouvrir/garder pour les packs
-- [ ] Inventaire : les packs du défi s'ouvrent réellement
-- [ ] Tests (règles, cycle du marché, livraisons) + vérification navigateur téléphone/ordinateur
+## Phase 1 — Défi finalisé et vérifié
+- [x] Règles et catalogue partagés client/serveur (paliers, rareté, cycle de 5 min, 100 objets avec récompenses structurées)
+- [x] Catalogue : chaque objet livre exactement ce que dit sa description (bundles, doubles jokers, recharges, boucliers)
+- [x] Base : portefeuille Pièces Défi, parties, achats par cycle (RLS + fonctions atomiques)
+- [x] Fonction serveur du défi : état, nouvelle partie, pari, encaissement, achat (livraison cartes/packs/potions/jokers/recharges/boucliers)
+- [x] Bouclier de série consommé automatiquement quand la série casserait
+- [x] Scène 3D pro : table, pioche, carte précédente dans la scène, distribution / défausse, lueur de rareté, ombre
+- [x] Interface du défi : paliers avec récompenses, chances affichées, raccourcis clavier, écrans de résultat, chargement/erreurs
+- [x] Marché : carrés noirs élégants par type, rafraîchissement, Joker avec choix avant achat, choix ouvrir/garder pour les packs
+- [x] Inventaire : les packs du défi s'ouvrent réellement
+- [x] Tests (règles, cycle du marché, livraisons) + vérification navigateur téléphone/ordinateur
 
-## Phase 2 — Ensuite
-- [ ] Potions locales réellement appliquées aux tirages côté serveur (problème existant dans toute l'app : les potions stockées sur le téléphone ne sont pas lues par le serveur ; +10 %/+15 % tombent hors des tables de probabilité)
-- [ ] Vérifier la carte de l'heure pour un compte non admin (l'ajout à la collection passe par le téléphone et peut être refusé par le serveur)
-- [ ] Vérifier sur appareils Android/iOS signés
+## Vérifications effectuées
+- 13 tests de règles/catalogue/chances réussis.
+- Navigateur ordinateur + téléphone : scène visible, flip, victoire, encaissement, 12 articles, aucun débordement horizontal.
+- Invité non admin : gain 250/600 pièces, répétition sans double paiement, potions activées, pack acheté gardé puis ouvert (5 cartes), cartes du marché enregistrées.
+- Deux cartes horaires disponibles ; troisième refusée ; bouclier consommé et série conservée.
+- Appels directs de crédit et achat hors cycle refusés.
+
+## Limites restantes
+- [ ] Vérification sur applications Android/iOS signées : nécessite un téléphone réel ; rendu GPU, son et fluidité non mesurables ici.
+- Les anciennes potions locales issues des codes/winstreak restent un chantier distinct ; les nouvelles potions du défi sont persistées et appliquées côté serveur à tous les packs.
+- Les anciens packs vides créés avant cette finalisation ne sont pas convertis en récompenses gratuites : leur provenance locale ne peut pas être validée.

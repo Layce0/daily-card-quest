@@ -1,3 +1,5 @@
+import { readChallengeBoosts } from '../_shared/challenge/boosts.ts';
+import { interpolateWeights } from '../_shared/challenge/probabilities.ts';
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 
@@ -240,6 +242,11 @@ serve(async (req) => {
       });
     }
 
+    const challengeBoosts = await readChallengeBoosts(supabaseClient, user.id);
+    luckMultiplier = Math.max(luckMultiplier, challengeBoosts.luck);
+    bonusCards = Math.max(bonusCards, challengeBoosts.bonus);
+    cardMultiplier = Math.max(cardMultiplier, challengeBoosts.count);
+
     const finalCardCount = Math.round(cardCount * cardMultiplier) + bonusCards;
 
     // Fetch probability tables from database
@@ -266,7 +273,7 @@ serve(async (req) => {
 
     const FALLBACK: Record<string, number> = { common: 60, rare: 25, epic: 12, legendary: 3 };
     const effectiveLuck = luckMultiplier > 1 ? luckMultiplier : 1;
-    const weights = dbTable[effectiveLuck] ?? dbTable[1] ?? FALLBACK;
+    const weights = interpolateWeights(dbTable, effectiveLuck, FALLBACK);
 
     const rarityOrder = ['common', 'rare', 'epic', 'legendary'];
     const cardsByRarity = cards.reduce((acc: Record<string, any[]>, card: any) => {

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 
 export interface ActiveBoost {
   id: string;
@@ -51,6 +52,12 @@ export const useActiveBoosts = (userId: string | undefined) => {
         console.warn('Failed to parse local active boosts', e);
       }
 
+      const { data, error } = await supabase.from("challenge_inventory").select("id,payload,expires_at").eq("user_id", userId).eq("kind", "potion").gt("expires_at", new Date().toISOString());
+      if (error) throw error;
+      for (const entry of data || []) {
+        const p = entry.payload as { type: string; config: Record<string, any> };
+        if (entry.expires_at) boosts.push({ id: entry.id, source: "inventory", boost_expires_at: entry.expires_at, reward_type: p.type, reward_config: p.config });
+      }
       return boosts;
     },
     enabled: !!userId,

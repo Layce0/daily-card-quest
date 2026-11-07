@@ -74,16 +74,16 @@ function CardModel({ card, revealed, round, onComplete, onReady }: { card: GameC
   const group = useRef<Group>(null);
   const front = useCardTexture(card);
   const back = useCardTexture(card, true);
-  const animation = useRef({ started: 0, finished: false });
+  const animation = useRef({ started: 0, finished: false, dealt: performance.now() });
   const ready = useRef(false);
   const { camera, size, pointer } = useThree();
   const reducedMotion = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
-  const edge = useMemo(() => cssColor('--primary'), []);
+  const edge = useMemo(() => cssColor(revealed ? `--rarity-${card.rarity}` : '--primary'), [revealed, card.rarity]);
   useEffect(() => {
-    if ('zoom' in camera) { camera.zoom = Math.min(size.width / 3.85, size.height / 4.25); camera.updateProjectionMatrix(); }
+    if ('zoom' in camera) { camera.zoom = Math.min(size.width / 6.8, size.height / 4.5); camera.updateProjectionMatrix(); }
   }, [camera, size]);
   useEffect(() => {
-    animation.current = { started: 0, finished: false };
+    animation.current = { started: 0, finished: false, dealt: performance.now() };
     if (group.current) group.current.rotation.y = Math.PI;
   }, [round]);
   useFrame(() => {
@@ -101,13 +101,16 @@ function CardModel({ card, revealed, round, onComplete, onReady }: { card: GameC
     } else if (!revealed) {
       mesh.rotation.y = Math.PI + (reducedMotion ? 0 : pointer.x * 0.07);
     }
+    const dealProgress = reducedMotion ? 1 : Math.min(1, (performance.now() - animation.current.dealt) / 460);
+    mesh.position.x = .25 + 2 * (1 - dealProgress) ** 3;
+    mesh.position.y = -.05 + .1 * Math.sin(dealProgress * Math.PI);
     mesh.rotation.x = reducedMotion ? 0 : -pointer.y * 0.04;
     mesh.rotation.z = -0.025;
   });
   return (
     <group ref={group} rotation={[0, Math.PI, -0.025]}>
       <RoundedBox args={[2.5, 3.5, 0.065]} radius={0.08} smoothness={4}>
-        <meshStandardMaterial color={edge} roughness={0.35} metalness={0.65} />
+        <meshStandardMaterial color={edge} emissive={edge} emissiveIntensity={revealed ? .25 : .06} roughness={0.35} metalness={0.65} />
       </RoundedBox>
       {front && <mesh position={[0, 0, 0.035]}><planeGeometry args={[2.42, 3.42]} /><meshBasicMaterial map={front} toneMapped={false} /></mesh>}
       {back && <mesh position={[0, 0, -0.035]} rotation={[0, Math.PI, 0]}><planeGeometry args={[2.42, 3.42]} /><meshBasicMaterial map={back} toneMapped={false} /></mesh>}
@@ -115,7 +118,41 @@ function CardModel({ card, revealed, round, onComplete, onReady }: { card: GameC
   );
 }
 
-export function CardTableScene({ card, revealed, round, onComplete }: { card: GameCard; revealed: boolean; round: number; onComplete: () => void }) {
+function TableSurface() {
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = cssColor('--challenge-ink'); ctx.fillRect(0, 0, 512, 512);
+      ctx.fillStyle = cssColor('--border'); ctx.globalAlpha = .28;
+      for (let y = 0; y < 512; y += 4) for (let x = 0; x < 512; x += 4) ctx.fillRect(x + (y % 8 ? 1 : 0), y, 1, 2);
+      ctx.globalAlpha = .6; ctx.strokeStyle = cssColor('--border'); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(256, 256, 235, 155, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    const result = new CanvasTexture(canvas); result.colorSpace = SRGBColorSpace; return result;
+  }, []);
+  useEffect(() => () => texture.dispose(), [texture]);
+  return <mesh position={[0, 0, -.25]}><planeGeometry args={[7.2, 4.4]} /><meshBasicMaterial map={texture} transparent opacity={.75} toneMapped={false} /></mesh>;
+}
+function TableAccessories({ previous }: { previous: GameCard }) {
+  const front = useCardTexture(previous);
+  const back = useCardTexture(previous, true);
+  const edge = cssColor('--muted-foreground');
+  return <>
+    <group position={[-2.08, .15, -.07]} rotation={[0, 0, .09]} scale={.39}>
+      <RoundedBox args={[2.5, 3.5, .07]} radius={.08}><meshStandardMaterial color={edge} roughness={.65} /></RoundedBox>
+      {front && <mesh position={[0,0,.04]}><planeGeometry args={[2.42,3.42]} /><meshBasicMaterial map={front} toneMapped={false} /></mesh>}
+    </group>
+    <group position={[2.3, .05, -.05]} scale={.28} rotation={[0,0,-.08]}>
+      {[0,1,2,3,4].map(i => <group key={i} position={[i*.045,i*.035,i*.08]}>
+        <RoundedBox args={[2.5,3.5,.06]} radius={.06} smoothness={2}><meshStandardMaterial color={edge} roughness={.7} /></RoundedBox>
+        {back && <mesh position={[0,0,.035]}><planeGeometry args={[2.42,3.42]} /><meshBasicMaterial map={back} toneMapped={false} /></mesh>}
+      </group>)}
+    </group>
+  </>;
+}
+
+export function CardTableScene({ previous, card, revealed, round, onComplete }: { previous: GameCard; card: GameCard; revealed: boolean; round: number; onComplete: () => void }) {
   const wrapper = useRef<HTMLDivElement>(null);
   return (
     <div ref={wrapper} className="challenge-scene" role="img" aria-label={revealed ? `Carte retournée : ${card.title}, ${rarityLabel(card)}` : 'Carte mystère à retourner'}>
@@ -123,6 +160,8 @@ export function CardTableScene({ card, revealed, round, onComplete }: { card: Ga
         <ambientLight intensity={1} />
         <directionalLight position={[3, 5, 5]} intensity={2} />
         <Environment><Lightformer intensity={2} position={[0, 5, 2]} scale={[5, 5, 1]} /><Lightformer intensity={1} position={[-4, 0, 3]} scale={[2, 6, 1]} /></Environment>
+        <TableSurface />
+        <TableAccessories previous={previous} />
         <Suspense fallback={null}>
           <CardModel card={card} revealed={revealed} round={round} onComplete={onComplete} onReady={() => { if (wrapper.current) wrapper.current.dataset.sceneReady = 'true'; }} />
         </Suspense>

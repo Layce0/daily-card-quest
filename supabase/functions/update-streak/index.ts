@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
       // First card ever: streak goes directly to 1
       const { error } = await supabaseAdmin
         .from('user_streaks')
-        .insert({ user_id: userId, current_streak: 1, streak_progress: 0, last_streak_date: today })
+        .insert({ user_id: userId, current_streak: 1, streak_progress: 0, last_streak_date: today, last_collection_at: now.toISOString() })
       if (error) throw error
       return new Response(JSON.stringify({ success: true, current_streak: 1, streak_progress: 0 }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
 
     // 36h rule: the streak survives only if the last card was collected
     // less than 36 hours ago, regardless of calendar days.
-    const lastUpdateMs = existing.updated_at ? new Date(existing.updated_at).getTime() : 0;
+    const lastUpdateMs = existing.last_collection_at ? new Date(existing.last_collection_at).getTime() : 0;
     const hoursSinceLast = lastUpdateMs > 0 ? (now.getTime() - lastUpdateMs) / (60 * 60 * 1000) : Infinity;
     const within36h = hoursSinceLast <= 36;
 
@@ -95,6 +95,11 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       })
     } else {
+      if ((existing.streak_shields || 0) > 0 && (existing.current_streak || 0) > 0) {
+        const { data: protectedStreak, error: shieldError } = await supabaseAdmin.rpc('challenge_consume_shield', { _user_id: userId, _date: today, _expected_date: lastDate });
+        if (shieldError) throw shieldError;
+        if (protectedStreak) return new Response(JSON.stringify({ success: true, current_streak: protectedStreak, streak_progress: 0, shield_used: true }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      }
       const prevStreakForRestore = existing.current_streak ?? 0;
       streakReset = prevStreakForRestore > 0;
       newStreak = 1;
@@ -114,6 +119,7 @@ Deno.serve(async (req) => {
         current_streak: newStreak,
         streak_progress: newProgress,
         last_streak_date: today,
+        last_collection_at: now.toISOString(),
         updated_at: new Date().toISOString(),
       })
       .eq('user_id', userId)

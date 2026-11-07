@@ -1,3 +1,5 @@
+import { readChallengeBoosts } from '../_shared/challenge/boosts.ts';
+import { interpolateWeights } from '../_shared/challenge/probabilities.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = {
@@ -286,6 +288,11 @@ Deno.serve(async (req) => {
         })
       }
 
+    const challengeBoosts = await readChallengeBoosts(supabaseAdmin, userId);
+    luckMult = Math.max(luckMult, challengeBoosts.luck);
+    bonusCards = Math.max(bonusCards, challengeBoosts.bonus);
+    cardMult = Math.max(cardMult, challengeBoosts.count);
+
       const finalCardCount = Math.round(cardCount * cardMult) + bonusCards
 
       // Fetch probability tables from database
@@ -313,7 +320,7 @@ Deno.serve(async (req) => {
 
       const FALLBACK: Record<string, number> = { common: 60, rare: 25, epic: 12, legendary: 3 }
       const effectiveLuck = luckMult > 1 ? luckMult : 1
-      const weights: Record<string, number> = dbTable[effectiveLuck] ?? dbTable[1] ?? FALLBACK
+      const weights: Record<string, number> = interpolateWeights(dbTable, effectiveLuck, FALLBACK)
 
       // Select by rarity weights (independent from catalog size)
       const rarityOrder = ['common', 'rare', 'epic', 'legendary']

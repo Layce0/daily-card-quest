@@ -75,37 +75,11 @@ Deno.serve(async (req) => {
     const index = Math.abs(hash) % cards.length;
     const todayCard = cards[index];
 
-    const oneHourAgo = new Date(now.getTime() - 1 * 60 * 60 * 1000);
-
-    // 2. Atomically claim the cooldown slot in the database.
-    const { data: claimed, error: claimError } = await adminClient.rpc("claim_daily_card_cooldown", {
-      _user_id: userId,
-      _claimed_at: now.toISOString(),
-      _cooldown_cutoff: oneHourAgo.toISOString(),
-    });
-
-    if (claimError) throw claimError;
-
-    if (!claimed) {
-      // Another concurrent request already claimed the slot
-      return new Response(
-        JSON.stringify({ success: true, code: 'ALREADY_COLLECTED', card: todayCard }),
-        {
-          status: 200,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    // 4. Insert the card now that we hold the exclusive claim
-    const { error: insertError } = await adminClient
-      .from("user_cards")
-      .insert({ user_id: userId, card_id: todayCard.id });
-
-    if (insertError) throw insertError;
+    const { data: lastAt, error: claimError } = await adminClient.rpc('collect_hourly_card', { _user_id: userId, _card_id: todayCard.id });
+    if (claimError) return new Response(JSON.stringify({ error: 'La prochaine carte n’est pas encore disponible.' }), { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
     return new Response(
-      JSON.stringify({ success: true, card: todayCard }),
+      JSON.stringify({ success: true, card: todayCard, obtained_at: now.toISOString(), last_daily_card_at: lastAt }),
       {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

@@ -40,7 +40,7 @@ export const CardSelectorDialog = memo(({
       if (targetRarity === 'event') {
         return isEvent;
       }
-      return card.rarity === targetRarity;
+      return !card.booster_id && card.rarity === targetRarity;
     });
   }, [allCards, targetRarity]);
 
@@ -60,33 +60,11 @@ export const CardSelectorDialog = memo(({
 
     setIsSubmitting(true);
     try {
-      const nowIso = new Date().toISOString();
-      saveCardObtainedAt(user?.id, card.id, nowIso);
-
-      if (user?.id) {
-        try {
-          const { error: insErr } = await supabase
-            .from('user_cards')
-            .insert({ user_id: user.id, card_id: card.id, obtained_at: nowIso });
-          if (insErr && insErr.code === '23505') {
-            await supabase
-              .from('user_cards')
-              .update({ obtained_at: nowIso })
-              .eq('user_id', user.id)
-              .eq('card_id', card.id);
-          }
-        } catch (e) {
-          console.warn('user_cards save error:', e);
-        }
-      }
-
-      play(card.rarity === 'legendary' ? 'legendaryReveal' : 'collectSuccess');
-      toast.success(`🎉 Carte « ${card.title} » ajoutée avec succès à votre collection !`);
-      
+      play('navClick');
       if (onCardSelected) {
         onCardSelected(card);
       }
-      onOpenChange(false);
+      if (!onCardSelected) onOpenChange(false);
       setSelectedCardId(null);
     } finally {
       setIsSubmitting(false);
@@ -205,7 +183,7 @@ export const CardSelectorDialog = memo(({
               className="text-xs font-bold rounded-lg"
             >
               <Sparkles className="w-3.5 h-3.5 mr-1.5" />
-              Réclamer cette carte
+              Choisir cette carte
             </Button>
           </div>
         </div>
