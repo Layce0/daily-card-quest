@@ -4,12 +4,26 @@ import { rarityLabel } from '@/lib/minigameRules';
 import { useSfx } from '@/hooks/useSfx';
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { useLocalizedCard } from '@/hooks/useLocalizedCard';
 
 /** Preserve the original image; only its decorative duplicate is cropped. */
 export function ChallengeArtwork({ src, alt }: { src: string; alt: string }) {
   return <div className="cg-artwork">
     <img className="cg-artwork-fill" src={src} alt="" aria-hidden="true" draggable={false} />
     <img className="cg-artwork-original" src={src} alt={alt} draggable={false} />
+  </div>;
+}
+
+/** Collection-style presentation, without collection actions or inventory data. */
+export function ChallengeCardFace({ card }: { card: GameCard }) {
+  const { getTitle, getDescription } = useLocalizedCard();
+  return <div className="cg-collection-face" data-rarity={card.custom_rarity ? 'special' : card.rarity}>
+    <div className="cg-collection-image"><ChallengeArtwork src={card.image_url} alt={getTitle(card)} /></div>
+    <div className="cg-collection-info">
+      <span className="cg-chip">{rarityLabel(card)}</span>
+      <h3>{getTitle(card)}</h3>
+      <p tabIndex={0} aria-label={`Description de ${getTitle(card)}`}>{getDescription(card)}</p>
+    </div>
   </div>;
 }
 
@@ -41,11 +55,11 @@ export function ChallengeFlipCard({ card, revealed, className, onComplete }: { c
   return (
     <div className={cn('cflip', className)} data-rarity={rarity} aria-label={showFace ? `${card.title}, ${rarityLabel(card)}` : 'Carte mystère'}>
       <div className={cn('cflip-inner', showFace && 'is-flipped')} onTransitionEnd={event => { if (event.target === event.currentTarget && event.propertyName === 'transform' && showFace) complete.current?.(); }}>
-        <div className="cflip-face cflip-back">
+        <div className="cflip-face cflip-back" aria-hidden={showFace}>
           <ChallengeArtwork src={card.card_back_url || cardBackImage} alt="" />
         </div>
-        <div className="cflip-face cflip-front">
-          <ChallengeArtwork src={card.image_url} alt={card.title} />
+        <div className="cflip-face cflip-front" aria-hidden={!showFace}>
+          {revealed && <ChallengeCardFace card={card} />}
         </div>
       </div>
     </div>

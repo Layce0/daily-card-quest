@@ -5,11 +5,11 @@ import { useMinigame, type ChallengeRun, type ChallengeState } from '@/hooks/use
 import { useSfx } from '@/hooks/useSfx';
 import { GameCard } from '@/types/card';
 import { rarityLabel as getRarityLabel, rarityValue, RarityGuess } from '@/lib/minigameRules';
-import { ChallengeArtwork, ChallengeFlipCard } from './ChallengeFlipCard';
+import { ChallengeCardFace, ChallengeFlipCard } from './ChallengeFlipCard';
 import { ChallengeRewardDialog } from './ChallengeRewardDialog';
 import { ChallengeCoin } from './ChallengeCoin';
 import { Button } from '@/components/ui/button';
-import { ArrowUp, ArrowDown, ShieldCheck, Sparkles, Trophy, RotateCcw, Coins, Package, Zap, Check, X, ArrowRight } from 'lucide-react';
+import { ArrowUp, ArrowDown, ShieldCheck, Sparkles, Trophy, RotateCcw, Package, Zap, Check, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -105,17 +105,23 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
 
   return (
     <section className="challenge-game" aria-label="Le Défi Plus ou Moins">
+      <div className="cg-hud">
+        <div className="cg-hud-top"><span>Étapes réussies <b>{streak}/7</b></span><div className="cg-goal"><Trophy /><span>7/7</span><b>{TIERS[TIERS.length - 1]?.coins.toLocaleString('fr-FR')}</b><ChallengeCoin /></div></div>
+        <ol className="cg-track" aria-label={`${streak} étapes réussies sur 7`}>
+          {TIERS.map(tier => <li key={tier.level} aria-label={`Étape ${tier.level}${streak >= tier.level ? ', réussie' : ''}`} aria-current={streak + 1 === tier.level ? 'step' : undefined} className={cn(streak >= tier.level && 'is-done', streak + 1 === tier.level && 'is-next')}>{tier.level}</li>)}
+        </ol>
+      </div>
       <div className={cn('cg-arena', lastGuessResult === 'win' && 'is-win', lastGuessResult === 'lose' && 'is-lose')}>
         <figure className="cg-prev" data-rarity={currentCard.custom_rarity ? 'special' : currentCard.rarity}>
+          <div className="cg-card-summary"><span className="cg-step">Étape actuelle · {streak}/7</span><div className="cg-gain"><span>Butin actuel</span><b key={loot}><ChallengeCoin className="h-5 w-5" />{loot.toLocaleString('fr-FR')}</b></div></div>
           <figcaption>CARTE ACTUELLE</figcaption>
-          <div className="cg-prev-card"><ChallengeArtwork src={currentCard.image_url} alt={`Carte précédente : ${currentCard.title}`} /></div>
-          <span className="cg-chip">{getRarityLabel(currentCard)}</span>
+          <div className="cg-prev-card"><ChallengeCardFace card={currentCard} /></div>
         </figure>
         <span className="cg-vs" aria-hidden="true">VS</span>
         <figure className="cg-next" data-rarity={lastGuessResult && nextCard ? nextCard.custom_rarity ? 'special' : nextCard.rarity : 'epic'}>
+          <div className="cg-card-summary"><span className="cg-step">{nextTier ? `Étape suivante · ${streak + 1}/7` : 'Étape finale · 7/7'}</span><div className="cg-gain is-next"><span>{nextTier ? 'Prochaine récompense' : 'Jackpot'}</span><b><ChallengeCoin className="h-5 w-5" />{(nextTier?.coins ?? loot).toLocaleString('fr-FR')}</b></div></div>
           <figcaption>PROCHAINE CARTE</figcaption>
           <ChallengeFlipCard key={round} card={nextCard || currentCard} revealed={isRevealed} onComplete={finishFlip} className="cg-main" />
-          <div className="cg-rarity-slot">{lastGuessResult && nextCard && <span className="cg-chip">{getRarityLabel(nextCard)}</span>}</div>
         </figure>
       </div>
       <p className="cg-status" aria-live="polite" aria-atomic="true">
@@ -126,19 +132,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
           <Button variant="secondary" className={cn('cg-pick', selectedGuess === 'higher' && 'is-selected')} disabled={busy || isRevealed} onClick={() => handleGuess('higher')} aria-pressed={selectedGuess === 'higher'} aria-label="Plus rare"><ArrowUp /><span>PLUS RARE</span></Button>
           <Button variant="secondary" className={cn('cg-pick', selectedGuess === 'lower_or_equal' && 'is-selected')} disabled={busy || isRevealed} onClick={() => handleGuess('lower_or_equal')} aria-pressed={selectedGuess === 'lower_or_equal'} aria-label="Moins rare ou identique"><ArrowDown /><span>MOINS RARE<small>OU IDENTIQUE</small></span></Button>
         </div>
-        <div className="cg-hud">
-          <div className="cg-hud-top"><span>Étapes réussies <b>{streak}/7</b></span><span>{streak < 7 ? `Étape ${streak + 1}` : 'Défi terminé'}</span></div>
-          <ol className="cg-track" aria-label={`${streak} étapes réussies sur 7`}>
-            {TIERS.map(tier => <li key={tier.level} aria-label={`Étape ${tier.level}${streak >= tier.level ? ', réussie' : ''}`} aria-current={streak + 1 === tier.level ? 'step' : undefined} className={cn(streak >= tier.level && 'is-done', streak + 1 === tier.level && 'is-next')}>{tier.level}</li>)}
-          </ol>
-        </div>
-        <div className="cg-goal"><Trophy /><span>Butin à 7/7</span><b>{TIERS[TIERS.length - 1]?.coins.toLocaleString('fr-FR')}</b><ChallengeCoin /></div>
-        <div className="cg-gains">
-          <div className="cg-gain"><span>Butin actuel</span><b key={loot}><ChallengeCoin className="h-5 w-5" />{loot.toLocaleString('fr-FR')}</b></div>
-          <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0" />
-          {nextTier ? <div className="cg-gain is-next"><span>Prochaine récompense</span><b><ChallengeCoin className="h-5 w-5" />{nextTier.coins.toLocaleString('fr-FR')}</b></div> : <div className="cg-gain is-next"><span>Jackpot</span><b><Trophy className="h-5 w-5" /></b></div>}
-        </div>
-        <div className="cg-keep-slot">{streak >= 1 && <Button variant="outline" className="cg-keep" disabled={busy || isFlipping} onClick={handleCashOut}><ShieldCheck className="h-4 w-4" />Conserver {loot.toLocaleString('fr-FR')}<ChallengeCoin className="h-4 w-4" /></Button>}</div>
+        <div className="cg-keep-slot"><Button variant="outline" className="cg-keep" disabled={streak < 1 || busy || isFlipping} onClick={handleCashOut}><ShieldCheck className="h-4 w-4" />Conserver {loot.toLocaleString('fr-FR')}<ChallengeCoin className="h-4 w-4" /></Button></div>
       </div>}
       {finished ? (
         <div className="cg-result challenge-result animate-in fade-in slide-in-from-bottom-2" aria-live="polite">
