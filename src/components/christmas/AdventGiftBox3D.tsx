@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { cn } from '@/lib/utils';
-import { Check, Lock, Play, Sparkles } from 'lucide-react';
+import { Check, Lock, Play } from 'lucide-react';
 
 export type GiftBoxColor = 'red' | 'green' | 'blue' | 'gold';
 
@@ -17,224 +17,377 @@ interface AdventGiftBox3DProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
-const COLOR_STYLES: Record<GiftBoxColor, {
-  body: string;
-  lid: string;
+/* ═══════════════════════════════════════════════════════════
+   PALETTE DE COULEURS POUR CHAQUE THÈME DE BOÎTE
+   ═══════════════════════════════════════════════════════════ */
+const PALETTE: Record<GiftBoxColor, {
+  front: string;
+  top: string;
+  right: string;
   ribbon: string;
-  ribbonShine: string;
-  shadow: string;
+  ribbonDark: string;
+  bowLight: string;
+  glow: string;
 }> = {
   red: {
-    body: 'from-[#f43f5e] via-[#dc2626] to-[#991b1b]',
-    lid: 'from-[#fb7185] to-[#b91c1c]',
-    ribbon: '#facc15',
-    ribbonShine: '#fef08a',
-    shadow: 'rgba(153,27,27,0.7)',
+    front: 'linear-gradient(160deg, #f87171 0%, #dc2626 35%, #991b1b 100%)',
+    top:   'linear-gradient(180deg, #fca5a5 0%, #ef4444 50%, #b91c1c 100%)',
+    right: 'linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%)',
+    ribbon: '#facc15', ribbonDark: '#b45309', bowLight: '#fef08a',
+    glow: 'rgba(239,68,68,0.5)',
   },
   green: {
-    body: 'from-[#22c55e] via-[#16a34a] to-[#14532d]',
-    lid: 'from-[#4ade80] to-[#15803d]',
-    ribbon: '#facc15',
-    ribbonShine: '#fef08a',
-    shadow: 'rgba(20,83,45,0.7)',
+    front: 'linear-gradient(160deg, #4ade80 0%, #16a34a 35%, #14532d 100%)',
+    top:   'linear-gradient(180deg, #86efac 0%, #22c55e 50%, #15803d 100%)',
+    right: 'linear-gradient(180deg, #15803d 0%, #052e16 100%)',
+    ribbon: '#facc15', ribbonDark: '#b45309', bowLight: '#fef08a',
+    glow: 'rgba(34,197,94,0.5)',
   },
   blue: {
-    body: 'from-[#38bdf8] via-[#2563eb] to-[#1e3a8a]',
-    lid: 'from-[#60a5fa] to-[#1d4ed8]',
-    ribbon: '#facc15',
-    ribbonShine: '#fef08a',
-    shadow: 'rgba(30,58,138,0.7)',
+    front: 'linear-gradient(160deg, #60a5fa 0%, #2563eb 35%, #1e3a8a 100%)',
+    top:   'linear-gradient(180deg, #93c5fd 0%, #3b82f6 50%, #1d4ed8 100%)',
+    right: 'linear-gradient(180deg, #1d4ed8 0%, #172554 100%)',
+    ribbon: '#facc15', ribbonDark: '#b45309', bowLight: '#fef08a',
+    glow: 'rgba(59,130,246,0.5)',
   },
   gold: {
-    body: 'from-[#fde047] via-[#eab308] to-[#854d0e]',
-    lid: 'from-[#fef08a] to-[#a16207]',
-    ribbon: '#ef4444',
-    ribbonShine: '#fca5a5',
-    shadow: 'rgba(161,98,7,0.8)',
+    front: 'linear-gradient(160deg, #fef08a 0%, #eab308 35%, #854d0e 100%)',
+    top:   'linear-gradient(180deg, #fef9c3 0%, #facc15 50%, #a16207 100%)',
+    right: 'linear-gradient(180deg, #a16207 0%, #451a03 100%)',
+    ribbon: '#ef4444', ribbonDark: '#991b1b', bowLight: '#fca5a5',
+    glow: 'rgba(234,179,8,0.5)',
   },
 };
 
+/* Dimensions du cube par taille */
+const DIM = {
+  sm: { cube: 40, half: 20, font: 13, rw: 4, br: 3, bow: 0.85 },
+  md: { cube: 56, half: 28, font: 19, rw: 5, br: 4, bow: 1 },
+  lg: { cube: 74, half: 37, font: 26, rw: 7, br: 5, bow: 1.15 },
+};
+
+/* ═══════════════════════════════════════════════════════════
+   COMPOSANT : BOÎTE CADEAU 3D (VRAI CUBE CSS EN PERSPECTIVE)
+   ═══════════════════════════════════════════════════════════ */
 export const AdventGiftBox3D = memo(({
   day,
   color = 'red',
   status,
   isSelected = false,
   isMainSpotlight = false,
-  rewardIcon = '🎁',
+  rewardIcon,
   rewardTitle,
   onClick,
   className,
   size = 'md',
 }: AdventGiftBox3DProps) => {
-  const styles = COLOR_STYLES[color] || COLOR_STYLES.red;
+  const c = PALETTE[color];
+  const d = DIM[size];
   const isAvailable = status === 'available';
   const isClaimed = status === 'claimed';
-  const isCatchup = status === 'catchup';
   const isLocked = status === 'locked';
+  const isCatchup = status === 'catchup';
 
-  const sizeDimensions = {
-    sm: 'w-14 h-16 text-lg',
-    md: 'w-20 h-22 text-2xl',
-    lg: 'w-32 h-34 text-4xl',
-  }[size];
+  /* Taille du conteneur (cube + espace pour l'ombre et le nœud) */
+  const containerW = d.cube + d.half * 0.65;
+  const containerH = d.cube + d.half * 0.5 + d.cube * 0.28;
 
   return (
     <div
       onClick={onClick}
       className={cn(
-        "relative flex flex-col items-center justify-center cursor-pointer select-none transition-all duration-300 group",
-        isMainSpotlight && "scale-105 z-20",
-        isSelected && !isMainSpotlight && "scale-110 -translate-y-1 z-30",
-        className
+        "relative cursor-pointer select-none transition-all duration-300 group",
+        isAvailable && !isClaimed && "animate-gift-shake",
+        isSelected && !isMainSpotlight && "z-20 -translate-y-1.5 scale-110",
+        isMainSpotlight && "z-30",
+        isClaimed && "opacity-80",
+        className,
       )}
-      title={`Jour ${day} : ${rewardTitle || 'Cadeau'}`}
+      style={{ width: containerW, height: containerH }}
+      title={`Jour ${day}${rewardTitle ? ` : ${rewardTitle}` : ''}`}
     >
-      {/* Halo & Rayons dorés divins pour le cadeau actif ou sélectionné */}
-      {(isMainSpotlight || isSelected || isAvailable) && !isClaimed && (
-        <div className="absolute inset-0 -m-6 pointer-events-none flex items-center justify-center">
-          {/* Rayons rotatifs dorés */}
-          <div className="absolute w-44 h-44 rounded-full bg-[radial-gradient(circle,_rgba(251,191,36,0.35)_0%,_transparent_70%)] animate-sunburst-spin opacity-80" />
-          <div className="absolute w-28 h-28 rounded-full bg-amber-400/30 blur-xl animate-pulse" />
+      {/* ═══ HALO LUMINEUX DERRIÈRE LA BOÎTE (actif/sélectionné) ═══ */}
+      {(isSelected || isAvailable || isMainSpotlight) && !isClaimed && (
+        <div
+          className="absolute rounded-full blur-xl animate-pulse pointer-events-none"
+          style={{
+            inset: -d.cube * 0.3,
+            background: `radial-gradient(circle, ${c.glow}, transparent 70%)`,
+          }}
+        />
+      )}
+
+      {/* ═══ RAYONS DORÉS ROTATIFS POUR LE SPOTLIGHT CENTRAL ═══ */}
+      {isMainSpotlight && !isClaimed && (
+        <div
+          className="absolute rounded-full animate-sunburst-spin pointer-events-none opacity-25"
+          style={{
+            inset: -d.cube * 0.8,
+            background: 'conic-gradient(from 0deg, transparent, rgba(251,191,36,0.4) 10%, transparent 20%,transparent, rgba(251,191,36,0.3) 35%, transparent 45%, transparent, rgba(251,191,36,0.35) 60%, transparent 70%, transparent, rgba(251,191,36,0.3) 85%, transparent 95%)',
+          }}
+        />
+      )}
+
+      {/* ═══ NŒUD PAPILLON 3D AU-DESSUS DU COUVERCLE ═══ */}
+      {!isClaimed && (
+        <div
+          className="absolute z-40 flex items-center pointer-events-none"
+          style={{
+            top: d.cube * 0.04,
+            left: '50%',
+            transform: `translateX(-40%) scale(${d.bow})`,
+          }}
+        >
+          {/* Boucle gauche */}
+          <div
+            className="-rotate-[40deg] rounded-[50%] border border-black/25"
+            style={{
+              width: 18, height: 14,
+              background: `linear-gradient(140deg, ${c.bowLight}, ${c.ribbon})`,
+              boxShadow: `inset -2px -2px 3px ${c.ribbonDark}, 0 2px 4px rgba(0,0,0,0.4)`,
+            }}
+          />
+          {/* Nœud central */}
+          <div
+            className="rounded-full -mx-1.5 z-10 border border-black/30"
+            style={{
+              width: 12, height: 11,
+              background: `radial-gradient(circle at 30% 30%, ${c.bowLight}, ${c.ribbon} 60%, ${c.ribbonDark})`,
+              boxShadow: `0 2px 3px rgba(0,0,0,0.5)`,
+            }}
+          />
+          {/* Boucle droite */}
+          <div
+            className="rotate-[40deg] rounded-[50%] border border-black/25"
+            style={{
+              width: 18, height: 14,
+              background: `linear-gradient(220deg, ${c.bowLight}, ${c.ribbon})`,
+              boxShadow: `inset 2px -2px 3px ${c.ribbonDark}, 0 2px 4px rgba(0,0,0,0.4)`,
+            }}
+          />
         </div>
       )}
 
-      {/* Ombre portée au sol sous le cadeau */}
+      {/* ═══════════════════════════════════════════════════════════
+          LE CUBE CSS 3D — 3 FACES VISIBLES (FRONT, TOP, RIGHT)
+          ═══════════════════════════════════════════════════════════ */}
       <div
-        className="absolute -bottom-2 w-[85%] h-3.5 rounded-full blur-[3px] pointer-events-none transition-all"
         style={{
-          background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.1) 60%, transparent 80%)',
-          transform: isSelected ? 'scale(1.2)' : 'scale(1)',
-        }}
-      />
-
-      {/* NŒUD DU RUBAN EN 3D SUR LE COUVERCLE (Bow) */}
-      <div className="relative -mb-1 z-20 flex items-center justify-center">
-        {/* Boucle gauche */}
-        <div
-          className="w-4 h-3.5 rounded-full -rotate-45 shadow-md border border-black/20"
-          style={{
-            background: `linear-gradient(135deg, ${styles.ribbonShine}, ${styles.ribbon})`,
-          }}
-        />
-        {/* Nœud central */}
-        <div
-          className="w-3 h-3 rounded-full -mx-1 z-10 shadow-sm border border-black/30"
-          style={{
-            background: `radial-gradient(circle at 35% 35%, ${styles.ribbonShine}, ${styles.ribbon})`,
-          }}
-        />
-        {/* Boucle droite */}
-        <div
-          className="w-4 h-3.5 rounded-full rotate-45 shadow-md border border-black/20"
-          style={{
-            background: `linear-gradient(225deg, ${styles.ribbonShine}, ${styles.ribbon})`,
-          }}
-        />
-      </div>
-
-      {/* BOÎTE DU CADEAU 3D (Couvercle + Neige + Corps) */}
-      <div
-        className={cn(
-          "relative rounded-2xl flex flex-col items-center justify-center shadow-2xl transition-all duration-300 border",
-          sizeDimensions,
-          isAvailable && "animate-gift-shake",
-          isClaimed && "opacity-85 grayscale-[15%]"
-        )}
-        style={{
-          boxShadow: `0 8px 18px ${styles.shadow}, inset 0 2px 3px rgba(255,255,255,0.4), inset 0 -3px 5px rgba(0,0,0,0.4)`,
-          borderColor: isSelected ? '#fbbf24' : 'rgba(0,0,0,0.25)',
+          perspective: 500 + d.cube * 3,
+          position: 'absolute',
+          bottom: d.cube * 0.15,
+          left: 0,
+          width: d.cube,
+          height: d.cube,
         }}
       >
-        {/* COUVERCLE AVEC NEIGE ÉPAISSE */}
-        <div className="absolute top-0 left-0 right-0 h-4 rounded-t-2xl z-10 overflow-visible">
-          {/* Couche de neige 3D ondulée */}
-          <div className="absolute -top-1.5 -left-1 -right-1 h-3.5 bg-gradient-to-b from-white via-[#f0f9ff] to-[#e0f2fe] rounded-t-2xl border-b border-sky-200/50 shadow-[0_2px_3px_rgba(0,0,0,0.2)]">
-            {/* Gouttes de neige organiques qui débordent */}
-            <div className="absolute -bottom-1 left-2 w-2 h-2 rounded-full bg-white shadow-sm" />
-            <div className="absolute -bottom-1.5 left-5 w-2.5 h-2.5 rounded-full bg-white shadow-sm" />
-            <div className="absolute -bottom-1 right-3 w-2 h-2 rounded-full bg-white shadow-sm" />
-            <div className="absolute -bottom-1.5 right-6 w-2 h-2 rounded-full bg-white shadow-sm" />
-          </div>
-        </div>
-
-        {/* FOND DÉGRADÉ 3D DU CORPS DE LA BOÎTE */}
-        <div className={cn("absolute inset-0 rounded-2xl bg-gradient-to-b", styles.body)} />
-
-        {/* RUBANS 3D EN CROIX (Vertical & Horizontal) */}
-        {/* Ruban horizontal */}
         <div
-          className="absolute left-0 right-0 h-2.5 shadow-sm z-[2]"
+          className="relative transition-transform duration-300"
           style={{
-            top: '50%',
-            transform: 'translateY(-50%)',
-            background: `linear-gradient(to bottom, ${styles.ribbonShine}, ${styles.ribbon})`,
-            boxShadow: '0 1px 2px rgba(0,0,0,0.3)',
+            transformStyle: 'preserve-3d',
+            transform: isMainSpotlight
+              ? 'rotateX(-12deg) rotateY(18deg)'
+              : isSelected
+              ? 'rotateX(-14deg) rotateY(22deg)'
+              : 'rotateX(-15deg) rotateY(20deg)',
+            width: d.cube,
+            height: d.cube,
           }}
-        />
-        {/* Ruban vertical */}
-        <div
-          className="absolute top-0 bottom-0 w-2.5 shadow-sm z-[2]"
-          style={{
-            left: '50%',
-            transform: 'translateX(-50%)',
-            background: `linear-gradient(to right, ${styles.ribbonShine}, ${styles.ribbon})`,
-            boxShadow: '0 1px 2px rgba(0,0,0,0.3)',
-          }}
-        />
+        >
+          {/* ─────────── FACE AVANT (FRONT) ─────────── */}
+          <div
+            className="absolute overflow-hidden"
+            style={{
+              width: d.cube,
+              height: d.cube,
+              transform: `translateZ(${d.half}px)`,
+              background: c.front,
+              borderRadius: d.br,
+              boxShadow: 'inset 0 2px 6px rgba(255,255,255,0.35), inset 0 -4px 6px rgba(0,0,0,0.3)',
+              backfaceVisibility: 'hidden',
+            }}
+          >
+            {/* Ruban horizontal */}
+            <div
+              className="absolute left-0 right-0"
+              style={{
+                top: `calc(50% - ${d.rw / 2}px)`,
+                height: d.rw,
+                background: `linear-gradient(to bottom, ${c.bowLight} 0%, ${c.ribbon} 40%, ${c.ribbonDark} 100%)`,
+                boxShadow: '0 1px 3px rgba(0,0,0,0.35)',
+              }}
+            />
+            {/* Ruban vertical */}
+            <div
+              className="absolute top-0 bottom-0"
+              style={{
+                left: `calc(50% - ${d.rw / 2}px)`,
+                width: d.rw,
+                background: `linear-gradient(to right, ${c.bowLight} 0%, ${c.ribbon} 40%, ${c.ribbonDark} 100%)`,
+                boxShadow: '1px 0 3px rgba(0,0,0,0.35)',
+              }}
+            />
+            {/* Reflet spéculaire 3D */}
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background: 'linear-gradient(135deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0.08) 30%, transparent 55%, rgba(0,0,0,0.2) 100%)',
+                borderRadius: d.br,
+              }}
+            />
 
-        {/* REFLET LUMINEUX SPÉCULAIRE 3D SUR LA BOÎTE */}
-        <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-white/30 via-transparent to-black/35 pointer-events-none z-[3]" />
-
-        {/* NUMÉRO DU JOUR EN 3D CARTOON */}
-        <div className="relative z-10 flex flex-col items-center justify-center">
-          {isClaimed ? (
-            /* Badge Réclamé avec icône de récompense */
-            <div className="flex flex-col items-center">
-              <span className="text-xl sm:text-2xl drop-shadow-md transition-transform group-hover:scale-110">
-                {rewardIcon}
-              </span>
-              <span className="px-1.5 py-0.2 rounded-full bg-emerald-500 text-black text-[9px] font-black uppercase shadow-md flex items-center gap-0.5">
-                <Check className="w-2.5 h-2.5 stroke-[3]" /> {day}
-              </span>
-            </div>
-          ) : isLocked ? (
-            /* Badge Verrouillé */
-            <div className="flex flex-col items-center">
-              <span className="font-display font-black text-white drop-shadow-[0_2px_0_#000] drop-shadow-[0_4px_8px_rgba(0,0,0,0.8)]">
-                {day}
-              </span>
-              <Lock className="w-3 h-3 text-amber-200/90 -mt-0.5 drop-shadow-sm" />
-            </div>
-          ) : isCatchup ? (
-            /* Badge Rattrapage (Pub) */
-            <div className="flex flex-col items-center">
-              <span className="font-display font-black text-white drop-shadow-[0_2px_0_#000] drop-shadow-[0_4px_8px_rgba(0,0,0,0.8)]">
-                {day}
-              </span>
-              <span className="px-1 py-0.2 rounded-full bg-amber-400 text-black text-[8px] font-extrabold flex items-center gap-0.5 shadow-sm">
-                <Play className="w-2 h-2 fill-current" /> Pub
-              </span>
-            </div>
-          ) : (
-            /* Jour Actif / Disponible */
-            <div className="flex flex-col items-center">
-              <span className="font-display font-black text-white drop-shadow-[0_3px_0_#000] drop-shadow-[0_6px_10px_rgba(0,0,0,0.9)] tracking-tighter">
-                {day}
-              </span>
-              {isAvailable && (
-                <span className="px-1.5 py-0.2 rounded-md bg-amber-300 text-black text-[8px] font-black uppercase tracking-tight shadow-md animate-pulse">
-                  Prêt !
+            {/* ── NUMÉRO DU JOUR / ÉTAT ── */}
+            <div className="absolute inset-0 flex items-center justify-center z-10">
+              {isClaimed ? (
+                <div className="flex flex-col items-center gap-0.5">
+                  <span style={{ fontSize: d.font * 0.85 }} className="drop-shadow-lg">{rewardIcon || '✅'}</span>
+                  <span
+                    className="flex items-center gap-0.5 px-1 rounded bg-emerald-500 text-black font-black shadow-md"
+                    style={{ fontSize: Math.max(7, d.font * 0.35) }}
+                  >
+                    <Check className="inline" style={{ width: d.font * 0.35, height: d.font * 0.35, strokeWidth: 3 }} />
+                    {day}
+                  </span>
+                </div>
+              ) : isLocked ? (
+                <div className="flex flex-col items-center gap-0.5 opacity-70">
+                  <span
+                    className="font-display font-black text-white/60"
+                    style={{ fontSize: d.font, textShadow: '0 2px 0 #000, 0 4px 8px rgba(0,0,0,0.8)' }}
+                  >
+                    {day}
+                  </span>
+                  <Lock className="text-white/50" style={{ width: d.font * 0.55, height: d.font * 0.55 }} />
+                </div>
+              ) : isCatchup ? (
+                <div className="flex flex-col items-center gap-0.5">
+                  <span
+                    className="font-display font-black text-white"
+                    style={{ fontSize: d.font, textShadow: '0 2px 0 #000, 0 4px 8px rgba(0,0,0,0.9)', WebkitTextStroke: '0.8px rgba(0,0,0,0.6)' }}
+                  >
+                    {day}
+                  </span>
+                  <span className="flex items-center gap-0.5 px-1 py-px rounded-full bg-amber-400 text-black font-extrabold shadow-sm" style={{ fontSize: Math.max(7, d.font * 0.32) }}>
+                    <Play className="fill-current" style={{ width: 7, height: 7 }} /> Pub
+                  </span>
+                </div>
+              ) : (
+                <span
+                  className="font-display font-black text-white"
+                  style={{
+                    fontSize: d.font * 1.25,
+                    textShadow: '0 2px 0 #000, 2px 2px 0 rgba(0,0,0,0.5), 0 0 12px rgba(0,0,0,0.9)',
+                    WebkitTextStroke: size === 'sm' ? '0.5px #000' : '1px rgba(0,0,0,0.7)',
+                  }}
+                >
+                  {day}
                 </span>
               )}
             </div>
-          )}
-        </div>
+          </div>
 
-        {/* INDICATEUR DE SÉLECTION */}
-        {isSelected && (
-          <div className="absolute -inset-1 rounded-2xl border-2 border-amber-300 pointer-events-none shadow-[0_0_12px_rgba(251,191,36,0.9)] animate-pulse" />
-        )}
+          {/* ─────────── FACE DU DESSUS (TOP / COUVERCLE) ─────────── */}
+          <div
+            className="absolute overflow-hidden"
+            style={{
+              width: d.cube,
+              height: d.cube,
+              transform: `rotateX(90deg) translateZ(${d.half}px)`,
+              background: c.top,
+              borderRadius: d.br,
+              backfaceVisibility: 'hidden',
+            }}
+          >
+            {/* Couverture de neige épaisse 3D */}
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 w-full h-full">
+              <defs>
+                <linearGradient id={`snow-${day}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#ffffff" />
+                  <stop offset="60%" stopColor="#e0f2fe" />
+                  <stop offset="100%" stopColor="#bae6fd" stopOpacity="0.4" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M0 0 L100 0 L100 55 Q85 68 70 50 Q60 40 50 58 Q40 72 30 52 Q20 38 10 55 Q5 62 0 52 Z"
+                fill={`url(#snow-${day})`}
+              />
+              {/* Gouttes de neige organiques */}
+              <circle cx="15" cy="58" r="4" fill="white" />
+              <circle cx="45" cy="65" r="3.5" fill="white" />
+              <circle cx="75" cy="55" r="3" fill="white" />
+              <circle cx="88" cy="62" r="4" fill="white" />
+            </svg>
+            {/* Ruban sur le couvercle */}
+            <div
+              className="absolute top-0 bottom-0"
+              style={{
+                left: `calc(50% - ${d.rw / 2}px)`,
+                width: d.rw,
+                background: `linear-gradient(to right, ${c.ribbon}88, ${c.ribbonDark}88)`,
+              }}
+            />
+          </div>
+
+          {/* ─────────── FACE DROITE (RIGHT SIDE) ─────────── */}
+          <div
+            className="absolute"
+            style={{
+              width: d.cube,
+              height: d.cube,
+              transform: `rotateY(90deg) translateZ(${d.half}px)`,
+              background: c.right,
+              borderRadius: d.br,
+              backfaceVisibility: 'hidden',
+            }}
+          >
+            {/* Ruban vertical sur le côté */}
+            <div
+              className="absolute top-0 bottom-0"
+              style={{
+                left: `calc(50% - ${d.rw / 2}px)`,
+                width: d.rw,
+                background: `linear-gradient(to right, ${c.ribbonDark}, ${c.ribbon}cc)`,
+                boxShadow: '1px 0 2px rgba(0,0,0,0.3)',
+              }}
+            />
+            {/* Vignette d'ombrage pour l'effet de profondeur */}
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background: 'linear-gradient(to right, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.35) 100%)',
+                borderRadius: d.br,
+              }}
+            />
+          </div>
+        </div>
       </div>
+
+      {/* ═══ OMBRE PORTÉE AU SOL ═══ */}
+      <div
+        className="absolute pointer-events-none rounded-[50%]"
+        style={{
+          bottom: 0,
+          left: '50%',
+          transform: 'translateX(-45%)',
+          width: d.cube * 0.95,
+          height: Math.max(4, d.cube * 0.08),
+          background: 'radial-gradient(ellipse, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.15) 60%, transparent 85%)',
+          filter: 'blur(2px)',
+        }}
+      />
+
+      {/* ═══ ANNEAU DE SÉLECTION BRILLANT ═══ */}
+      {isSelected && (
+        <div
+          className="absolute pointer-events-none rounded-2xl animate-pulse"
+          style={{
+            inset: -4,
+            border: '2px solid rgba(251,191,36,0.75)',
+            boxShadow: '0 0 14px rgba(251,191,36,0.6), inset 0 0 8px rgba(251,191,36,0.15)',
+            borderRadius: 14,
+          }}
+        />
+      )}
     </div>
   );
 });
