@@ -278,7 +278,7 @@ const Packs = () => {
       )}
 
       {view === 'minigame' && !isRevealing ? (
-        <div className="flex-1 px-4 pt-6 pb-28">
+        <div className="flex-1 px-4 pt-3 pb-28">
           <MinigameSection />
         </div>
       ) : !isRevealing ? (

@@ -2,30 +2,42 @@ import cardBackImage from '@/assets/card-back.png';
 import type { GameCard } from '@/types/card';
 import { rarityLabel } from '@/lib/minigameRules';
 import { useSfx } from '@/hooks/useSfx';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
-/** Real 3D card flip (rotateY 0 -> 180 with a lift), same feel as booster reveals. */
-export function ChallengeFlipCard({ card, revealed, className }: { card: GameCard; revealed: boolean; className?: string }) {
+/** Two compositor-backed faces; decode the artwork before beginning the reveal. */
+export function ChallengeFlipCard({ card, revealed, className, onComplete }: { card: GameCard; revealed: boolean; className?: string; onComplete?: () => void }) {
   const { play } = useSfx();
+  const [ready, setReady] = useState(false);
+  const complete = useRef(onComplete);
+  complete.current = onComplete;
+  useEffect(() => {
+    let cancelled = false;
+    const image = new Image();
+    image.src = card.image_url;
+    void image.decode().catch(() => undefined).then(() => { if (!cancelled) setReady(true); });
+    return () => { cancelled = true; };
+  }, [card.image_url]);
   const was = useRef(revealed);
   useEffect(() => {
     if (revealed && !was.current) { play('cardFlip'); if (card.rarity === 'legendary' || card.rarity === 'epic') play('legendaryReveal'); }
     was.current = revealed;
   }, [revealed, card.rarity, play]);
   const rarity = card.custom_rarity ? 'special' : card.rarity;
+  const showFace = revealed && ready;
+  useEffect(() => {
+    if (!showFace) return;
+    const fallback = setTimeout(() => complete.current?.(), 850);
+    return () => clearTimeout(fallback);
+  }, [showFace]);
   return (
-    <div className={cn('cflip', className)} data-rarity={rarity}>
-      <div className={cn('cflip-inner', revealed && 'is-flipped')}>
+    <div className={cn('cflip', className)} data-rarity={rarity} aria-label={showFace ? `${card.title}, ${rarityLabel(card)}` : 'Carte mystère'}>
+      <div className={cn('cflip-inner', showFace && 'is-flipped')} onTransitionEnd={event => { if (event.target === event.currentTarget && event.propertyName === 'transform' && showFace) complete.current?.(); }}>
         <div className="cflip-face cflip-back">
           <img src={card.card_back_url || cardBackImage} alt="" draggable={false} />
         </div>
         <div className="cflip-face cflip-front">
           <img src={card.image_url} alt={card.title} draggable={false} />
-          <div className="cflip-info">
-            <span className="cflip-badge">{rarityLabel(card)}</span>
-            <p className="cflip-title">{card.title}</p>
-          </div>
         </div>
       </div>
     </div>
