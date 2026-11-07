@@ -1163,3 +1163,85 @@
   50% { transform: translate(-30px, -12px) scale(1.05) rotate(6deg); }
   100% { transform: translate(-55px, 10px) scale(0.9) rotate(-5deg); }
 }
+
+/* ============================================
+   Animations & Styles Calendrier de l'Avent Noël
+   ============================================ */
+
+@keyframes christmas-bulb-twinkle {
+  0%, 100% {
+    opacity: 0.35;
+    filter: drop-shadow(0 0 2px currentColor);
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 10px currentColor) drop-shadow(0 0 18px currentColor);
+    transform: scale(1.08);
+  }
+}
+
+@keyframes gift-ready-shake {
+  0%, 100% {
+    transform: rotate(0deg) scale(1);
+  }
+  15% {
+    transform: rotate(-4deg) scale(1.03);
+  }
+  30% {
+    transform: rotate(4deg) scale(1.03);
+  }
+  45% {
+    transform: rotate(-3deg) scale(1.02);
+  }
+  60% {
+    transform: rotate(3deg) scale(1.02);
+  }
+  75% {
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@keyframes gift-unwrap-burst {
+  0% {
+    transform: scale(0.8) rotate(-10deg);
+    opacity: 0;
+  }
+  45% {
+    transform: scale(1.18) rotate(4deg);
+    opacity: 1;
+  }
+  70% {
+    transform: scale(0.96) rotate(-2deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes golden-sunburst-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-bulb-twinkle {
+  animation: christmas-bulb-twinkle 1.8s ease-in-out infinite;
+}
+
+.animate-gift-shake {
+  animation: gift-ready-shake 2.8s ease-in-out infinite;
+}
+
+.animate-unwrap-burst {
+  animation: gift-unwrap-burst 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-sunburst-spin {
+  animation: golden-sunburst-spin 22s linear infinite;
+}
+

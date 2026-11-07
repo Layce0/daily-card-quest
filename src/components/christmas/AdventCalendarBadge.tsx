@@ -1,4 +1,4 @@
-import { useState, memo } from 'react';
+import { useState, useEffect, memo } from 'react';
 import { Gift, Sparkles } from 'lucide-react';
 import { AdventCalendarDialog } from './AdventCalendarDialog';
 import { cn } from '@/lib/utils';
@@ -9,51 +9,69 @@ interface AdventCalendarBadgeProps {
 
 export const AdventCalendarBadge = memo(({ className }: AdventCalendarBadgeProps) => {
   const [open, setOpen] = useState(false);
+  const [isTodayClaimed, setIsTodayClaimed] = useState(false);
 
   // Vérifier si la case du jour a déjà été réclamée
-  const isTodayClaimed = (() => {
+  const checkClaimedStatus = () => {
     try {
       const raw = localStorage.getItem('flipz_advent_claimed_days');
       if (raw) {
         const days = new Set(JSON.parse(raw));
         const now = new Date();
         const currentDay = now.getMonth() === 11 ? Math.min(25, Math.max(1, now.getDate())) : 1;
-        return days.has(currentDay);
+        setIsTodayClaimed(days.has(currentDay));
+        return;
       }
     } catch {}
-    return false;
-  })();
+    setIsTodayClaimed(false);
+  };
+
+  useEffect(() => {
+    checkClaimedStatus();
+    // Écouter les mises à jour locales
+    window.addEventListener('storage', checkClaimedStatus);
+    return () => window.removeEventListener('storage', checkClaimedStatus);
+  }, [open]);
 
   return (
     <>
       <button
         onClick={() => setOpen(true)}
         className={cn(
-          "group relative flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-all duration-300 cursor-pointer backdrop-blur-md active:scale-95 shadow-lg",
-          "bg-gradient-to-r from-red-950/80 via-amber-950/70 to-red-950/80 border-red-500/50 hover:border-amber-400 shadow-[0_0_15px_rgba(220,38,38,0.3)]",
+          "group relative flex items-center gap-2 px-3.5 py-1.5 rounded-full border-2 transition-all duration-300 cursor-pointer backdrop-blur-md active:scale-95 shadow-xl",
+          "bg-gradient-to-r from-red-950 via-red-900/90 to-amber-950 border-amber-400/80 hover:border-amber-300 shadow-[0_0_20px_rgba(220,38,38,0.45)]",
+          !isTodayClaimed && "animate-pulse",
           className
         )}
-        title="Calendrier de l'Avent"
+        title="Ouvrir le Calendrier de l'Avent"
       >
-        {/* Glow magique */}
-        <span className="absolute -inset-[1px] rounded-full blur-sm opacity-50 group-hover:opacity-90 bg-gradient-to-r from-red-500/40 via-amber-400/40 to-red-500/40 pointer-events-none transition-opacity" />
+        {/* Glow féerique d'arrière-plan */}
+        <span className="absolute -inset-1 rounded-full blur-md opacity-60 group-hover:opacity-100 bg-gradient-to-r from-red-600/50 via-amber-400/50 to-red-600/50 pointer-events-none transition-opacity duration-300" />
 
-        {/* Icône Cadeau */}
-        <div className="relative flex items-center justify-center">
-          <Gift className="w-4 h-4 text-amber-300 group-hover:rotate-12 transition-transform drop-shadow-[0_0_6px_rgba(245,158,11,0.8)]" />
+        {/* Boîte Cadeau festif */}
+        <div className="relative flex items-center justify-center w-6 h-6 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 text-black shadow-inner">
+          <Gift className="w-3.5 h-3.5 fill-current group-hover:rotate-12 transition-transform duration-300" />
         </div>
 
-        {/* Texte */}
-        <span className="relative text-xs font-bold leading-tight text-amber-100 drop-shadow-sm flex items-center gap-1">
-          Calendrier de l'Avent
-          <Sparkles className="w-3 h-3 text-amber-300 animate-pulse" />
-        </span>
+        {/* Titre & Étoile */}
+        <div className="relative flex flex-col items-start leading-tight">
+          <span className="text-[9px] uppercase tracking-wider font-black text-amber-300 flex items-center gap-1">
+            Événement
+            <Sparkles className="w-2.5 h-2.5 text-amber-300 animate-pulse" />
+          </span>
+          <span className="text-xs font-black text-white drop-shadow-sm">
+            Calendrier de l'Avent
+          </span>
+        </div>
 
-        {/* Pastille notification si le cadeau du jour n'a pas été ouvert */}
-        {!isTodayClaimed && (
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
+        {/* Badge "Cadeau Disponible !" si non réclamé aujourd'hui */}
+        {!isTodayClaimed ? (
+          <span className="relative flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-red-600 to-amber-500 text-white text-[9px] font-black uppercase shadow-md animate-bounce">
+            Prêt !
+          </span>
+        ) : (
+          <span className="relative text-emerald-400 text-xs font-black">
+            ✓
           </span>
         )}
       </button>
