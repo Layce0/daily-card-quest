@@ -19,6 +19,9 @@ export default {
         logo: ['Baloo 2', 'cursive'],
       },
       colors: {
+        success: "hsl(var(--success))",
+        "challenge-lower": "hsl(var(--challenge-lower))",
+        "challenge-ink": "hsl(var(--challenge-ink))",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

@@ -7,6 +7,9 @@
 - Invités : accès complet comme les comptes normaux
 
 ## Tâches
+- [x] Refaire la table du mini-jeu avec carte centrale 3D et référence précédente
+- [x] Harmoniser les écrans de résultat, le marché et le switch Packs / Mini-jeu
+- [x] Retirer le mini-jeu de la navigation principale et vérifier téléphone / ordinateur (partie connectée, encaissement +15, 12 articles)
 - [x] Explorer le code existant (Packs.tsx, hooks booster/Halloween, edge functions, Admin.tsx)
 - [x] Migration : table market_item_images (images admin des 100 articles)
 - [x] Catalogue des 100 objets (src/lib/minigameShopCatalog.ts) + tirage cyclique 5 min (existait déjà)

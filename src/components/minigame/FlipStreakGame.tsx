@@ -6,13 +6,13 @@ import { useInventory } from '@/hooks/useInventory';
 import { useSfx } from '@/hooks/useSfx';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { GameCard, RARITY_CONFIG } from '@/types/card';
-import { isChristmasRarity, cardDisplayColor } from '@/lib/boosterAppearance';
+import { GameCard } from '@/types/card';
+import { rarityLabel as getRarityLabel, winsRarityGuess, RarityGuess } from '@/lib/minigameRules';
+import { CardTableScene } from './CardTableScene';
 import { Button } from '@/components/ui/button';
-import { Flame, ArrowUp, ArrowDown, ShieldCheck, Sparkles, Trophy, RotateCcw, Coins, Package, Zap } from 'lucide-react';
+import { ArrowUp, ArrowDown, ShieldCheck, Sparkles, Trophy, RotateCcw, Coins, Package, Zap, Check, X, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
-import cardBackImage from '@/assets/card-back.png';
 import { PackType } from '@/types/pack';
 
 export interface TierReward {
@@ -78,30 +78,7 @@ export const TIERS: TierReward[] = [
   },
 ];
 
-const getRarityValue = (card: GameCard): number => {
-  if (isChristmasRarity(card.custom_rarity) || card.custom_rarity) return 5;
-  switch (card.rarity) {
-    case 'legendary': return 4;
-    case 'epic': return 3;
-    case 'rare': return 2;
-    case 'common':
-    default: return 1;
-  }
-};
-
-const getRarityLabel = (card: GameCard): string => {
-  if (isChristmasRarity(card.custom_rarity)) return 'Noël';
-  if (card.custom_rarity) return card.custom_rarity;
-  switch (card.rarity) {
-    case 'legendary': return 'Légendaire';
-    case 'epic': return 'Épique';
-    case 'rare': return 'Rare';
-    case 'common':
-    default: return 'Commune';
-  }
-};
-
-export const FlipStreakGame = () => {
+export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
   const { data: allCards = [] } = useAllCards();
   const { addCoins } = useMinigame();
   const { addPack, addPotion } = useInventory();
@@ -119,6 +96,9 @@ export const FlipStreakGame = () => {
   const [gameWon, setGameWon] = useState<boolean>(false);
   const [cashedOut, setCashedOut] = useState<boolean>(false);
   const [claimedReward, setClaimedReward] = useState<TierReward | null>(null);
+  const [round, setRound] = useState(0);
+  const pendingGuess = useRef<RarityGuess | null>(null);
+  const actionLock = useRef(false);
 
   // Pick random card from pool
   const getRandomCard = useCallback((): GameCard | null => {
@@ -131,6 +111,9 @@ export const FlipStreakGame = () => {
     if (!allCards || allCards.length === 0) return;
     const first = getRandomCard();
     const second = getRandomCard();
+    actionLock.current = false;
+    pendingGuess.current = null;
+    setRound(r => r + 1);
     setCurrentCard(first);
     setNextCard(second);
     setStreak(0);
@@ -209,57 +192,51 @@ export const FlipStreakGame = () => {
     }
   }, [addCoins, addPotion, addPack, allCards, user?.id]);
 
-  // Player guesses: 'higher' or 'lower_or_equal'
-  const handleGuess = useCallback(async (guess: 'higher' | 'lower_or_equal') => {
-    if (isFlipping || gameOver || gameWon || cashedOut || !currentCard || !nextCard) return;
-
+  const handleGuess = useCallback((guess: RarityGuess) => {
+    if (actionLock.current || isFlipping || isRevealed || gameOver || gameWon || cashedOut || !currentCard || !nextCard) return;
+    actionLock.current = true;
+    pendingGuess.current = guess;
     setIsFlipping(true);
-    play('cardFlip');
-
-    const curVal = getRarityValue(currentCard);
-    const nextVal = getRarityValue(nextCard);
-
-    const isSuccess = guess === 'higher' ? nextVal > curVal : nextVal <= curVal;
-
-    // Small delay to simulate card flipping
-    await new Promise(r => setTimeout(r, 600));
     setIsRevealed(true);
+    play('cardFlip');
+  }, [isFlipping, isRevealed, gameOver, gameWon, cashedOut, currentCard, nextCard, play]);
 
-    if (isSuccess) {
-      const nextStreak = streak + 1;
-      setStreak(nextStreak);
+  const finishFlip = useCallback(() => {
+    const guess = pendingGuess.current;
+    if (!guess || !currentCard || !nextCard) return;
+    pendingGuess.current = null;
+    setIsFlipping(false);
+    if (winsRarityGuess(currentCard, nextCard, guess)) {
+      const level = streak + 1;
+      setStreak(level);
       setLastGuessResult('win');
-
-      if (nextStreak >= 7) {
-        // JACKPOT !
-        play('legendaryReveal');
+      play(level === 7 ? 'legendaryReveal' : 'collectSuccess');
+      if (level === 7) {
         setGameWon(true);
-        const ultimateTier = TIERS[6];
-        setClaimedReward(ultimateTier);
-        await awardTierRewards(ultimateTier, nextCard);
-        toast.success('👑 JACKPOT ULTIME DÉCROCHÉ ! 👑');
-      } else {
-        play('collectSuccess');
-        toast.success(`Bonne intuition ! Palier ${nextStreak} atteint !`);
-        // Prepare next round card
-        setTimeout(() => {
-          setCurrentCard(nextCard);
-          setNextCard(getRandomCard());
-          setIsRevealed(false);
-          setIsFlipping(false);
-        }, 1200);
+        setClaimedReward(TIERS[6]);
+        void awardTierRewards(TIERS[6], nextCard);
       }
     } else {
-      play('streakLost');
       setLastGuessResult('lose');
       setGameOver(true);
-      setIsFlipping(false);
+      play('streakLost');
     }
-  }, [isFlipping, gameOver, gameWon, cashedOut, currentCard, nextCard, streak, play, getRandomCard, awardTierRewards]);
+    actionLock.current = false;
+  }, [currentCard, nextCard, streak, play, awardTierRewards]);
+
+  const nextRound = () => {
+    if (actionLock.current || isFlipping || !nextCard) return;
+    setCurrentCard(nextCard);
+    setNextCard(getRandomCard());
+    setIsRevealed(false);
+    setLastGuessResult(null);
+    setRound(r => r + 1);
+  };
 
   // Cash out current loot
   const handleCashOut = useCallback(async () => {
-    if (streak < 1 || gameOver || gameWon || cashedOut) return;
+    if (actionLock.current || isFlipping || streak < 1 || gameOver || gameWon || cashedOut) return;
+    actionLock.current = true;
 
     const currentTier = TIERS.find(t => t.level === streak) || TIERS[streak - 1];
     setCashedOut(true);
@@ -275,268 +252,71 @@ export const FlipStreakGame = () => {
     return TIERS.find(t => t.level === streak) || TIERS[0];
   }, [streak]);
 
-  if (!currentCard || !nextCard) {
-    return (
-      <div className="flex flex-col items-center justify-center p-12 text-center">
-        <Sparkles className="w-8 h-8 text-amber-400 animate-spin mb-4" />
-        <p className="text-muted-foreground text-sm">Préparation des cartes du Défi...</p>
-      </div>
-    );
-  }
+  const finished = gameOver || gameWon || cashedOut;
+  const loot = streak > 0 ? currentTier.coins : 0;
+
+  if (!currentCard || !nextCard) return (
+    <div className="flex h-96 items-center justify-center gap-3 text-muted-foreground">
+      <Sparkles className="h-5 w-5 animate-pulse" /> Préparation des cartes…
+    </div>
+  );
 
   return (
-    <div className="w-full max-w-xl mx-auto space-y-6">
-      {/* Barre des Paliers (Ladder) */}
-      <div className="p-3 rounded-2xl bg-slate-900/80 border border-purple-500/30 backdrop-blur-md">
-        <div className="flex items-center justify-between mb-2 px-1">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-amber-300">
-            <Flame className="w-4 h-4 text-orange-500 fill-orange-500" />
-            <span>Série en cours : <span className="text-white text-sm">{streak} / 7</span></span>
+    <section className="challenge-game" aria-label="Le Défi Plus ou Moins">
+      <header className="flex items-end justify-between gap-4 pb-5">
+        <div><p className="challenge-eyebrow">LE DÉFI</p><h1 className="font-display text-3xl sm:text-4xl">Plus ou moins</h1></div>
+        <div className="text-right"><p className="text-xs text-muted-foreground">Série</p><p className="font-display text-2xl">{streak}<span className="text-sm text-muted-foreground"> / 7</span></p></div>
+      </header>
+      <ol className="challenge-ladder" aria-label="Paliers de récompense">
+        {TIERS.map(tier => <li key={tier.level} className={cn('challenge-step', streak >= tier.level && 'is-complete', streak + 1 === tier.level && !finished && 'is-next')}>
+          <span className="challenge-step-dot">{streak >= tier.level ? <Check className="h-3 w-3" /> : tier.level === 7 ? <Trophy className="h-3 w-3" /> : tier.level}</span>
+          <span className="tabular-nums">{tier.coins.toLocaleString('fr-FR')}</span>
+        </li>)}
+      </ol>
+      <div className="challenge-table">
+        <aside className="challenge-reference">
+          <p className="challenge-eyebrow">PRÉCÉDENTE</p>
+          <div className="challenge-reference-card" data-rarity={currentCard.custom_rarity ? 'special' : currentCard.rarity}>
+            <img src={currentCard.image_url} alt={currentCard.title} />
           </div>
-          {streak >= 2 && !gameOver && !gameWon && !cashedOut && (
-            <span className="text-[11px] text-emerald-400 font-semibold animate-pulse">
-              Gain actuel : +{currentTier.coins} pièces
-            </span>
-          )}
-        </div>
-
-        {/* 7 Tiers Progress Steps */}
-        <div className="grid grid-cols-7 gap-1">
-          {TIERS.map((tier) => {
-            const isCompleted = streak >= tier.level;
-            const isCurrent = streak + 1 === tier.level;
-
-            return (
-              <div
-                key={tier.level}
-                className={cn(
-                  "flex flex-col items-center justify-center py-1.5 px-1 rounded-lg border text-center transition-all",
-                  isCompleted && "bg-amber-500/20 border-amber-500/60 text-amber-300 shadow-[0_0_8px_rgba(245,158,11,0.3)]",
-                  isCurrent && !gameOver && "bg-purple-600/30 border-purple-400 text-purple-200 animate-pulse scale-105",
-                  !isCompleted && !isCurrent && "bg-black/30 border-white/5 text-muted-foreground/60"
-                )}
-              >
-                <span className="text-[10px] font-bold">#{tier.level}</span>
-                <span className="text-[9px] truncate max-w-full font-mono">
-                  {tier.level === 7 ? '👑 JACKPOT' : tier.coins > 0 ? `${tier.coins}p` : 'Start'}
-                </span>
-              </div>
-            );
-          })}
+          <p className="text-xs font-bold line-clamp-2">{currentCard.title}</p>
+          <span className="challenge-rarity" data-rarity={currentCard.custom_rarity ? 'special' : currentCard.rarity}>{getRarityLabel(currentCard)}</span>
+        </aside>
+        <CardTableScene card={nextCard} revealed={isRevealed} round={round} onComplete={finishFlip} />
+        <div className="challenge-table-caption" aria-live="polite">
+          {isFlipping ? 'Révélation…' : lastGuessResult === 'win' ? <span className="text-success flex items-center justify-center gap-2"><Check className="h-4 w-4" /> Bien joué · {getRarityLabel(nextCard)}</span> : lastGuessResult === 'lose' ? <span className="text-destructive">{getRarityLabel(nextCard)} · Série terminée</span> : 'Plus rare ou moins rare que la précédente ?'}
         </div>
       </div>
-
-      {/* Arène de Cartes (Duel Higher / Lower) */}
-      <div className="relative rounded-3xl p-6 bg-gradient-to-b from-slate-900/90 via-purple-950/40 to-slate-950/90 border border-purple-500/30 shadow-2xl overflow-hidden text-center">
-        {/* Glow backdrop */}
-        <div className="absolute inset-0 bg-radial from-purple-500/10 via-transparent to-transparent pointer-events-none" />
-
-        <div className="flex items-center justify-center gap-4 sm:gap-8 my-2">
-          {/* Active Card */}
-          <div className="flex flex-col items-center space-y-2">
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              Carte Actuelle
-            </span>
-            <div 
-              className="relative w-36 sm:w-44 aspect-[2.5/3.5] rounded-2xl border-2 p-2 bg-slate-950 shadow-xl flex flex-col justify-between overflow-hidden"
-              style={{ borderColor: cardDisplayColor(currentCard) }}
-            >
-              <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-black/40">
-                <img
-                  src={currentCard.image_url}
-                  alt={currentCard.title}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="space-y-0.5 mt-1">
-                <p className="text-xs font-bold text-white truncate">{currentCard.title}</p>
-                <span 
-                  className="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase"
-                  style={{
-                    backgroundColor: `${cardDisplayColor(currentCard)}25`,
-                    color: cardDisplayColor(currentCard),
-                    border: `1px solid ${cardDisplayColor(currentCard)}60`,
-                  }}
-                >
-                  {getRarityLabel(currentCard)} ({getRarityValue(currentCard)}/5)
-                </span>
-              </div>
+      {finished ? (
+        <div className="challenge-result animate-in fade-in slide-in-from-bottom-2" aria-live="polite">
+          {gameOver ? <X className="h-7 w-7 text-destructive mx-auto" /> : <Trophy className="h-7 w-7 text-primary mx-auto" />}
+          <h2 className="text-2xl font-display mt-2">{gameOver ? 'La série s’arrête ici' : gameWon ? 'Jackpot !' : 'Butin sécurisé'}</h2>
+          {gameOver ? <p className="text-sm text-muted-foreground mt-1">Le butin de cette série est perdu.</p> : claimedReward && <>
+            <p className="text-primary text-3xl font-display my-2">+{claimedReward.coins.toLocaleString('fr-FR')} <Coins className="inline h-5 w-5" /></p>
+            <div className="flex flex-wrap justify-center gap-3 text-xs text-muted-foreground mb-3">
+              {claimedReward.potion && <span className="flex items-center gap-1"><Zap className="h-4 w-4" />{claimedReward.potion.name}</span>}
+              {claimedReward.pack && <span className="flex items-center gap-1"><Package className="h-4 w-4" />{claimedReward.pack.name}</span>}
+              {claimedReward.cardRarity && <span className="flex items-center gap-1"><Sparkles className="h-4 w-4" />Carte {claimedReward.cardRarity === 'epic' ? 'Épique' : 'Légendaire'}</span>}
             </div>
-          </div>
-
-          {/* VS / Comparison Arrow */}
-          <div className="flex flex-col items-center justify-center">
-            <div className="w-8 h-8 rounded-full bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-xs font-bold text-purple-300">
-              VS
-            </div>
-          </div>
-
-          {/* Next Card (Face down or revealed) */}
-          <div className="flex flex-col items-center space-y-2">
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              Prochaine Carte
-            </span>
-            <div
-              className={cn(
-                "relative w-36 sm:w-44 aspect-[2.5/3.5] rounded-2xl border-2 p-2 bg-slate-950 shadow-xl flex flex-col justify-between overflow-hidden transition-all duration-500",
-                isFlipping && "scale-105 rotate-3",
-                isRevealed ? "" : "border-purple-500/40"
-              )}
-              style={isRevealed ? { borderColor: cardDisplayColor(nextCard) } : undefined}
-            >
-              {isRevealed ? (
-                <>
-                  <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-black/40">
-                    <img
-                      src={nextCard.image_url}
-                      alt={nextCard.title}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className="space-y-0.5 mt-1">
-                    <p className="text-xs font-bold text-white truncate">{nextCard.title}</p>
-                    <span 
-                      className="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase"
-                      style={{
-                        backgroundColor: `${cardDisplayColor(nextCard)}25`,
-                        color: cardDisplayColor(nextCard),
-                        border: `1px solid ${cardDisplayColor(nextCard)}60`,
-                      }}
-                    >
-                      {getRarityLabel(nextCard)} ({getRarityValue(nextCard)}/5)
-                    </span>
-                  </div>
-                </>
-              ) : (
-                <div className="relative w-full h-full flex flex-col items-center justify-center rounded-xl bg-gradient-to-br from-purple-950 to-slate-900 border border-purple-500/30 p-3">
-                  <img
-                    src={cardBackImage}
-                    alt="Dos de carte"
-                    className="max-h-24 object-contain opacity-80 animate-pulse"
-                  />
-                  <span className="text-[11px] font-bold text-purple-300 mt-2">Mystère ?</span>
-                </div>
-              )}
-            </div>
+          </>}
+          <Button size="lg" onClick={initGame} className="w-full max-w-sm mt-4"><RotateCcw />Rejouer</Button>
+          <div className="flex justify-center gap-3 mt-2">
+            {!gameOver && <Button variant="ghost" onClick={onMarket}><Package />Marché</Button>}
+            <Button variant="ghost" onClick={() => navigate('/packs')}>Quitter</Button>
           </div>
         </div>
-
-        {/* State Banners */}
-        {gameOver && (
-          <div className="mt-6 p-5 rounded-2xl bg-destructive/15 border border-destructive/30 text-center animate-in fade-in">
-            <p className="text-sm font-bold text-red-400">
-              Aïe ! Série rompue !
-            </p>
-            <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-              La carte était {getRarityLabel(nextCard)} ({getRarityValue(nextCard)}/5). Le butin non encaissé a été perdu.
-            </p>
-
-            <div className="flex flex-col items-center gap-2.5 mt-4">
-              <Button
-                onClick={initGame}
-                className="w-full max-w-xs h-11 bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold rounded-xl shadow-[0_0_20px_rgba(147,51,234,0.3)] transition-all active:scale-95 flex items-center justify-center gap-2"
-              >
-                <RotateCcw className="w-4 h-4" /> Rejouer (Accès Illimité)
-              </Button>
-
-              <button
-                type="button"
-                onClick={() => navigate('/')}
-                className="text-xs text-muted-foreground/75 hover:text-white transition-colors py-1 px-3"
-              >
-                Quitter le défi
-              </button>
-            </div>
+      ) : (
+        <div className="challenge-controls">
+          {isRevealed && !isFlipping ? <Button size="lg" onClick={nextRound} className="w-full"><ArrowRight />Continuer la série</Button> : <div className="grid grid-cols-2 gap-3">
+            <Button variant="challengeHigher" size="lg" className="px-3" disabled={isFlipping} onClick={() => handleGuess('higher')}><ArrowUp />Plus rare</Button>
+            <Button variant="challengeLower" size="lg" className="px-3" disabled={isFlipping} onClick={() => handleGuess('lower_or_equal')}><ArrowDown /><span>Moins rare<span className="block text-[10px] font-normal opacity-75">ou égale</span></span></Button>
+          </div>}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-4">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground"><Coins className="h-4 w-4 text-primary" />Butin <span className="text-primary font-bold tabular-nums">{loot.toLocaleString('fr-FR')}</span></div>
+            <Button variant="outline" disabled={streak < 1 || isFlipping} onClick={handleCashOut}><ShieldCheck />Sécuriser mon butin</Button>
           </div>
-        )}
-
-        {(gameWon || cashedOut) && claimedReward && (
-          <div className="mt-6 p-5 rounded-2xl bg-gradient-to-r from-amber-950/80 via-emerald-950/80 to-slate-900/80 border border-amber-500/50 text-center animate-in zoom-in-95">
-            <Trophy className="w-8 h-8 text-amber-400 mx-auto mb-1 animate-bounce" />
-            <h3 className="text-base font-black text-amber-300">
-              {gameWon ? '🎉 JACKPOT REMPORTÉ !' : '🎒 BUTIN ENCAISSÉ !'}
-            </h3>
-            <p className="text-xs text-muted-foreground mt-1">
-              Récompenses transférées avec succès dans votre Inventaire & Profil :
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-2 mt-3">
-              {claimedReward.coins > 0 && (
-                <span className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold">
-                  <Coins className="w-3.5 h-3.5" /> +{claimedReward.coins} Pièces
-                </span>
-              )}
-              {claimedReward.potion && (
-                <span className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-bold">
-                  <Zap className="w-3.5 h-3.5" /> {claimedReward.potion.name}
-                </span>
-              )}
-              {claimedReward.pack && (
-                <span className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-purple-500/20 border border-purple-500/40 text-purple-300 font-bold">
-                  <Package className="w-3.5 h-3.5" /> {claimedReward.pack.name}
-                </span>
-              )}
-              {claimedReward.cardRarity && (
-                <span className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-yellow-500/20 border border-yellow-500/40 text-yellow-300 font-bold">
-                  <Sparkles className="w-3.5 h-3.5" /> Carte {claimedReward.cardRarity === 'legendary' ? 'Légendaire' : 'Épique'}
-                </span>
-              )}
-            </div>
-            <Button
-              onClick={initGame}
-              className="mt-4 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-black font-bold rounded-xl"
-            >
-              <RotateCcw className="w-4 h-4 mr-1.5" /> Lancer une nouvelle série
-            </Button>
-          </div>
-        )}
-
-        {/* Action Controls */}
-        {!gameOver && !gameWon && !cashedOut && (
-          <div className="mt-6 space-y-3">
-            <p className="text-xs text-muted-foreground">
-              La prochaine carte sera-t-elle plus forte ou plus faible / égale ?
-            </p>
-
-            <div className="grid grid-cols-2 gap-3 max-w-md mx-auto">
-              <Button
-                size="lg"
-                disabled={isFlipping}
-                onClick={() => handleGuess('higher')}
-                className="h-14 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-95 transition-all"
-              >
-                <ArrowUp className="w-5 h-5 stroke-[3]" />
-                <span>Plus Forte</span>
-              </Button>
-
-              <Button
-                size="lg"
-                disabled={isFlipping}
-                onClick={() => handleGuess('lower_or_equal')}
-                className="h-14 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-95 transition-all"
-              >
-                <ArrowDown className="w-5 h-5 stroke-[3]" />
-                <span>Plus Faible / Égale</span>
-              </Button>
-            </div>
-
-            {/* Cash Out Button */}
-            {streak >= 1 && (
-              <div className="pt-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleCashOut}
-                  disabled={isFlipping}
-                  className="rounded-xl border-amber-500/50 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-bold px-4 py-2"
-                >
-                  <ShieldCheck className="w-4 h-4 mr-1.5 text-amber-400" />
-                  Sécuriser mon butin ({currentTier.coins} pièces)
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+    </section>
   );
 };

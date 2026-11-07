@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, useNavigate, Navigate } from "react-router-dom";
 import { installNativeAuthListener } from '@/lib/nativeAuth';
 import { toast } from 'sonner';
 import { Seo } from "@/components/Seo";
@@ -38,7 +38,6 @@ const OAuthConsent = lazy(() => import("./pages/OAuthConsent"));
 const StreakRestored = lazy(() => import("./pages/StreakRestored"));
 const CanvasStudio = lazy(() => import("./pages/CanvasStudio"));
 const NativeAuth = lazy(() => import('./pages/NativeAuth'));
-const Minigame = lazy(() => import("./pages/Minigame"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -110,7 +109,8 @@ const AppContent = () => {
   useAdMob(); // Préchargement global immédiat des pubs AdMob dès le lancement
   const { updateRequired, storeUrl } = useForceUpdate();
   const { isLoading: isAuthLoading } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const isChallengeView = pathname === '/packs' && new URLSearchParams(search).get('tab') === 'jeu';
   const { data: activeDailyBooster } = useActiveDailyBooster();
   
   const isHalloweenActive = !!activeDailyBooster?.is_daily_replacement;
@@ -141,7 +141,7 @@ const AppContent = () => {
       <ActiveBoostsOverlay />
       <TradeInviteNotification />
       {!isCanvasPreview && !pathname.startsWith("/admin") && pathname !== '/auth/native' && <Suspense fallback={null}><OnboardingTutorial /></Suspense>}
-      <GlobalGifsOverlay />
+      {!isChallengeView && <GlobalGifsOverlay />}
       {!isCanvasPreview && <GiftRevealPopup />}
       <main className="relative z-[5]">
         <Suspense fallback={<div className="flex items-center justify-center min-h-screen text-muted-foreground">Chargement...</div>}>
@@ -150,7 +150,7 @@ const AppContent = () => {
             <Route path="/collection" element={<Collection />} />
             <Route path="/packs" element={<Packs />} />
             <Route path="/shop" element={<Shop />} />
-            <Route path="/minigame" element={<Minigame />} />
+            <Route path="/minigame" element={<Navigate to="/packs?tab=jeu" replace />} />
             <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
             <Route path="/admin/canvas" element={<AdminRoute><CanvasStudio /></AdminRoute>} />
 

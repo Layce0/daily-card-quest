@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 import packBoosterImg from '@/assets/pack-booster.png';
 import { useSfx } from '@/hooks/useSfx';
 import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
+import '@/components/minigame/challenge.css';
 
 const Packs = () => {
   const { data: activeDailyBooster } = useActiveDailyBooster();
@@ -267,44 +268,17 @@ const Packs = () => {
         onComplete={handlePackAnimationComplete}
       />
 
-      {/* Switch discret : Packs / Mini-Jeu */}
       {!isRevealing && (
         <div className="flex justify-center pt-4 px-4 relative z-10">
-          <div className="p-1 rounded-full bg-card/80 border border-border flex items-center gap-1">
-            <button
-              onClick={() => {
-                play('navClick');
-                setSearchParams({});
-              }}
-              className={cn(
-                "flex items-center gap-1.5 py-1.5 px-4 rounded-full text-xs font-bold transition-all",
-                view === 'packs'
-                  ? "bg-primary text-primary-foreground shadow"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <Package className="w-3.5 h-3.5" /> Packs
-            </button>
-            <button
-              onClick={() => {
-                play('navClick');
-                setSearchParams({ tab: 'jeu' });
-              }}
-              className={cn(
-                "flex items-center gap-1.5 py-1.5 px-4 rounded-full text-xs font-bold transition-all",
-                view === 'minigame'
-                  ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <Flame className="w-3.5 h-3.5" /> Mini-Jeu
-            </button>
+          <div className="challenge-segment" role="group" aria-label="Packs ou mini-jeu">
+            <Button variant="ghost" aria-pressed={view === 'packs'} onClick={() => { play('navClick'); setSearchParams({}); }} className={cn('challenge-segment-button', view === 'packs' && 'is-active')}><Package />Packs</Button>
+            <Button variant="ghost" aria-pressed={view === 'minigame'} onClick={() => { play('navClick'); setSearchParams({ tab: 'jeu' }); }} className={cn('challenge-segment-button', view === 'minigame' && 'is-active')}><Flame />Mini-Jeu</Button>
           </div>
         </div>
       )}
 
       {view === 'minigame' && !isRevealing ? (
-        <div className="flex-1 px-4 pt-6 pb-24">
+        <div className="flex-1 px-4 pt-6 pb-28">
           <MinigameSection />
         </div>
       ) : !isRevealing ? (
