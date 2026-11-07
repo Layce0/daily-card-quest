@@ -7,6 +7,7 @@ import { GameCard } from '@/types/card';
 import { rarityLabel as getRarityLabel, RarityGuess } from '@/lib/minigameRules';
 import { CardTableScene } from './CardTableScene';
 import { ChallengeRewardDialog } from './ChallengeRewardDialog';
+import { ChallengeCoin } from './ChallengeCoin';
 import { Button } from '@/components/ui/button';
 import { ArrowUp, ArrowDown, ShieldCheck, Sparkles, Trophy, RotateCcw, Coins, Package, Zap, Check, X, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -31,6 +32,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
   const gameOver = run?.status === 'lost'; const gameWon = run?.status === 'won'; const cashedOut = run?.status === 'cashed';
   const finished = gameOver || gameWon || cashedOut;
   const loot = tierForStreak(streak)?.coins || 0;
+  const nextTier = tierForStreak(streak + 1);
   const initGame = useCallback(async () => {
     if (actionLock.current) return;
     actionLock.current = true; setBusy(true);
@@ -85,36 +87,35 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
 
   return (
     <section className="challenge-game" aria-label="Le Défi Plus ou Moins">
-      <header className="flex items-end justify-between gap-4 pb-5">
-        <div><p className="challenge-eyebrow">LE DÉFI</p><h1 className="font-display text-3xl sm:text-4xl">Plus ou moins</h1></div>
-        <div className="text-right"><p className="text-xs text-muted-foreground">Série</p><p className="font-display text-2xl">{streak}<span className="text-sm text-muted-foreground"> / 7</span></p></div>
-      </header>
-      <ol className="challenge-ladder" aria-label="Paliers de récompense">
-        {TIERS.map(tier => <li key={tier.level} className={cn('challenge-step', streak >= tier.level && 'is-complete', streak + 1 === tier.level && !finished && 'is-next')}>
-          <span className="challenge-step-dot">{streak >= tier.level ? <Check className="h-3 w-3" /> : tier.level === 7 ? <Trophy className="h-3 w-3" /> : tier.level}</span>
-          <span className="tabular-nums">{tier.coins.toLocaleString('fr-FR')}</span>{tier.potion ? <Zap className="h-3 w-3" /> : tier.pack ? <Package className="h-3 w-3" /> : tier.cardRarity ? <Sparkles className="h-3 w-3" /> : null}
-        </li>)}
+      <ol className="challenge-dots" aria-label={`Série ${streak} sur 7`}>
+        {TIERS.map(tier => <li key={tier.level} className={cn(streak >= tier.level && 'is-complete', streak + 1 === tier.level && !finished && 'is-next')} />)}
       </ol>
-      <div className="challenge-table">
-        <aside className="challenge-reference">
-          <p className="challenge-eyebrow">PRÉCÉDENTE</p>
-          <div className="challenge-reference-card" data-rarity={currentCard.custom_rarity ? 'special' : currentCard.rarity}>
-            <img src={currentCard.image_url} alt={currentCard.title} />
+      <div className="challenge-board">
+        <div className="challenge-stage">
+          <CardTableScene previous={currentCard} card={nextCard || currentCard} revealed={isRevealed} round={round} onComplete={finishFlip} />
+          <div className="challenge-prev" data-rarity={currentCard.custom_rarity ? 'special' : currentCard.rarity} title={`Précédente : ${currentCard.title}`}>
+            <img src={currentCard.image_url} alt={`Carte précédente : ${currentCard.title}`} />
           </div>
-          <p className="text-xs font-bold line-clamp-2">{currentCard.title}</p>
-          <span className="challenge-rarity" data-rarity={currentCard.custom_rarity ? 'special' : currentCard.rarity}>{getRarityLabel(currentCard)}</span>
-        </aside>
-        <CardTableScene previous={currentCard} card={nextCard || currentCard} revealed={isRevealed} round={round} onComplete={finishFlip} />
-        <div className="challenge-table-caption" aria-live="polite">
-          {isFlipping ? 'Révélation…' : lastGuessResult === 'win' ? <span className="text-success flex items-center justify-center gap-2"><Check className="h-4 w-4" /> Bien joué · {getRarityLabel(nextCard || currentCard)}</span> : lastGuessResult === 'lose' ? <span className="text-destructive">{getRarityLabel(nextCard || currentCard)} · Série terminée</span> : 'Plus rare ou moins rare que la précédente ?'}
+          <p className="challenge-status" aria-live="polite">
+            {isFlipping ? '' : lastGuessResult === 'win' ? <span className="text-success">✓ {getRarityLabel(nextCard || currentCard)}</span> : lastGuessResult === 'lose' ? <span className="text-destructive">{getRarityLabel(nextCard || currentCard)}</span> : null}
+          </p>
         </div>
+        {!finished && <aside className="challenge-side">
+          <div className="challenge-gain"><span>Gain</span><b><ChallengeCoin className="h-4 w-4" />{loot.toLocaleString('fr-FR')}</b></div>
+          {nextTier && <div className="challenge-gain is-next"><span>Suivant</span><b><ChallengeCoin className="h-3.5 w-3.5" />{nextTier.coins.toLocaleString('fr-FR')}</b></div>}
+          {isRevealed && !isFlipping ? <button className="challenge-pick is-go" onClick={nextRound} aria-label="Continuer la série"><ArrowRight /></button> : <>
+            <button className="challenge-pick is-up" disabled={busy || isFlipping} onClick={() => handleGuess('higher')} aria-label="Plus rare"><ArrowUp /><span>Plus rare</span></button>
+            <button className="challenge-pick is-down" disabled={busy || isFlipping} onClick={() => handleGuess('lower_or_equal')} aria-label="Moins rare ou égale"><ArrowDown /><span>Moins / égale</span></button>
+          </>}
+          <button className="challenge-secure" disabled={busy || streak < 1 || isFlipping} onClick={handleCashOut}><ShieldCheck className="h-3.5 w-3.5" />Sécuriser</button>
+        </aside>}
       </div>
       {finished ? (
         <div className="challenge-result animate-in fade-in slide-in-from-bottom-2" aria-live="polite">
           {gameOver ? <X className="h-7 w-7 text-destructive mx-auto" /> : <Trophy className="h-7 w-7 text-primary mx-auto" />}
           <h2 className="text-2xl font-display mt-2">{gameOver ? 'La série s’arrête ici' : gameWon ? 'Jackpot !' : 'Butin sécurisé'}</h2>
           {gameOver ? <p className="text-sm text-muted-foreground mt-1">Le butin de cette série est perdu.</p> : claimedReward && <>
-            <p className="text-primary text-3xl font-display my-2">+{claimedReward.coins.toLocaleString('fr-FR')} <Coins className="inline h-5 w-5" /></p>
+            <p className="text-primary text-3xl font-display my-2">+{claimedReward.coins.toLocaleString('fr-FR')} <ChallengeCoin className="h-7 w-7" /></p>
             <div className="flex flex-wrap justify-center gap-3 text-xs text-muted-foreground mb-3">
               {claimedReward.potion && <span className="flex items-center gap-1"><Zap className="h-4 w-4" />{claimedReward.potion.name}</span>}
               {claimedReward.pack && <span className="flex items-center gap-1"><Package className="h-4 w-4" />{claimedReward.pack.name}</span>}
@@ -127,18 +128,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
             <Button variant="ghost" onClick={() => navigate('/packs')}>Quitter</Button>
           </div>
         </div>
-      ) : (
-        <div className="challenge-controls">
-          {isRevealed && !isFlipping ? <Button size="lg" onClick={nextRound} className="w-full"><ArrowRight />Continuer la série</Button> : <div className="grid grid-cols-2 gap-3">
-            <Button variant="challengeHigher" size="lg" className="px-3" disabled={busy || isFlipping} onClick={() => handleGuess('higher')}><ArrowUp /><span>Plus rare<span className="block text-[10px] font-normal opacity-75">{Math.round((run?.odds.higher || 0) * 100)} %</span></span></Button>
-            <Button variant="challengeLower" size="lg" className="px-3" disabled={busy || isFlipping} onClick={() => handleGuess('lower_or_equal')}><ArrowDown /><span>Moins rare<span className="block text-[10px] font-normal opacity-75">ou égale · {Math.round((run?.odds.lowerOrEqual || 0) * 100)} %</span></span></Button>
-          </div>}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-4">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground"><Coins className="h-4 w-4 text-primary" />Butin <span className="text-primary font-bold tabular-nums">{loot.toLocaleString('fr-FR')}</span></div>
-            <Button variant="outline" disabled={busy || streak < 1 || isFlipping} onClick={handleCashOut}><ShieldCheck />Sécuriser mon butin</Button>
-          </div>
-        </div>
-      )}
+      ) : null}
       <ChallengeRewardDialog result={prize} onClose={() => setPrize(null)} />
     </section>
   );
