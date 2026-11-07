@@ -970,6 +970,17 @@ export type Database = {
         }
         Returns: Json
       }
+      challenge_commit_v2: {
+        Args: {
+          _action: string
+          _delivery: Json
+          _input: Json
+          _public: Json
+          _request_id: string
+          _user_id: string
+        }
+        Returns: Json
+      }
       challenge_consume_shield: {
         Args: { _date: string; _expected_date: string; _user_id: string }
         Returns: number
