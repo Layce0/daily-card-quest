@@ -115,7 +115,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
             <img src={currentCard.image_url} alt={`Carte précédente : ${currentCard.title}`} />
           </div>
           <p className="challenge-status" aria-live="polite">
-            {isFlipping ? '' : lastGuessResult === 'win' ? <span className="text-success">✓ {getRarityLabel(nextCard || currentCard)}</span> : lastGuessResult === 'lose' ? <span className="text-destructive">{getRarityLabel(nextCard || currentCard)}</span> : null}
+            {isFlipping ? '' : lastGuessResult === 'win' ? <span className="text-success">✓ {getRarityLabel(nextCard || currentCard)}</span> : lastGuessResult === 'lose' ? <span className="text-destructive">{getRarityLabel(nextCard || currentCard)}</span> : <span className="text-foreground/80">Plus rare ou moins rare que la carte précédente ?</span>}
           </p>
         </div>
         {!finished && <aside className="challenge-side">
