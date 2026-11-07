@@ -59,7 +59,7 @@ export default function NativeAuth() {
     {!valid ? <p role="alert">Cette demande de connexion n’est pas valide.</p> : <>
       {error && <p role="alert" className="text-destructive">{error}</p>}
       {returnUrl ? <Button onClick={() => { window.location.href = returnUrl; }}>Revenir dans FLIPZ</Button> :
-        <Button disabled={busy} onClick={signIn}>{busy ? 'Connexion…' : `Continuer avec ${provider === 'google' ? 'Google' : 'Apple'}`}</Button>}
+        <Button variant="google" disabled={busy} onClick={signIn}>{busy ? 'Connexion…' : `Continuer avec ${provider === 'google' ? 'Google' : 'Apple'}`}</Button>}
     </>}
   </div>;
 }
