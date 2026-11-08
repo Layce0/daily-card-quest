@@ -24,6 +24,7 @@ import { toast } from 'sonner';
 import { ChevronLeft, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import christmasTreeImg from '/christmas-tree-gifts.jpg';
+import christmasTreeDay2Img from '/christmas-tree-gifts-day2.jpg';
 
 // Pack assets
 import packStandardImg from '@/assets/pack-standard-5.png';
@@ -176,9 +177,6 @@ export default function AdventCalendarPage() {
     };
   }, []);
 
-  const activeDay = todayDay || 1;
-  const focus = DAY_FOCUS[activeDay] || { x: 8.5, y: 83 };
-
   // Door #1 data
   const door1 = doors.find(d => d.day === 1) || {
     day: 1,
@@ -190,6 +188,29 @@ export default function AdventCalendarPage() {
     status: 'available' as const,
   };
   const isDoor1Claimed = door1.status === 'claimed';
+
+  // Door #2 data
+  const door2 = doors.find(d => d.day === 2) || {
+    day: 2,
+    reward: { 
+      potion: { type: 'boost_luck' as const, multiplier: 1.2, durationHours: 1, name: 'Potion de Chance' },
+      message: "✨ Potion de Chance débloquée pour vos ouvertures de cartes !"
+    },
+    claimed: false,
+    status: 'available' as const,
+  };
+  const isDoor2Claimed = door2.status === 'claimed';
+
+  // Active day focus:
+  // If todayDay is explicitly set > 1, use it.
+  // Otherwise, if Door 1 is already claimed, advance view focus to Day 2!
+  const activeDay = (todayDay && todayDay > 1) 
+    ? todayDay 
+    : (isDoor1Claimed ? 2 : 1);
+  const focus = DAY_FOCUS[activeDay] || (isDoor1Claimed ? { x: 21, y: 83 } : { x: 8.5, y: 83 });
+
+  // When Day 1 is claimed, the background changes to the new scene where Gift #1 is collected
+  const currentBgImage = isDoor1Claimed ? christmasTreeDay2Img : christmasTreeImg;
 
   // Compute camera stage transform:
   // - In Full View (!isZoomed): fit entire 1024x576 scene (contain) so ALL 25 gifts + tree are 100% visible
@@ -240,6 +261,21 @@ export default function AdventCalendarPage() {
       toast.info(`Cadeau n°1 déjà récupéré : ${getRewardLabel(door1.reward)} ✓`);
     } else {
       setOpeningDoor(door1);
+    }
+  };
+
+  // Click on Gift #2
+  const handleOpenGift2 = (e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    play('navClick');
+    if (!isDoor1Claimed) {
+      toast.info("Ouvre d'abord le cadeau du Jour 1 ! 🎁");
+      return;
+    }
+    if (isDoor2Claimed) {
+      toast.info(`Cadeau n°2 déjà récupéré : ${getRewardLabel(door2.reward)} ✓`);
+    } else {
+      setOpeningDoor(door2);
     }
   };
 
@@ -333,7 +369,8 @@ export default function AdventCalendarPage() {
         {/* Claimed badge */}
         <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/80 border border-slate-700/60 text-[11px] font-bold shadow-md">
           <span className="text-yellow-300 font-black">Jour {activeDay}</span>
-          {isDoor1Claimed && <span className="text-emerald-400 font-black">✓</span>}
+          {isDoor1Claimed && <span className="text-emerald-400 font-black" title="Jour 1 récupéré">J1✓</span>}
+          {isDoor2Claimed && <span className="text-emerald-400 font-black" title="Jour 2 récupéré">J2✓</span>}
         </div>
       </header>
 
@@ -369,27 +406,44 @@ export default function AdventCalendarPage() {
             transform: `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`,
           }}
         >
-          {/* Christmas Tree & Gifts Background Image */}
+          {/* Christmas Tree & Gifts Background Image (Switches to Day 2 scene after Claiming J1) */}
           <img
-            src={christmasTreeImg}
+            src={currentBgImage}
             alt="Sapin de Noël FLIPZ avec tous les cadeaux"
-            className="w-full h-full object-fill select-none pointer-events-none"
+            className="w-full h-full object-fill select-none pointer-events-none transition-opacity duration-500"
             draggable={false}
           />
 
-          {/* Completely Invisible Hitbox ONLY on Gift #1 (Bottom Left) */}
+          {/* Invisible Hitbox on Gift #1 (Bottom Left, visible only when not yet claimed) */}
+          {!isDoor1Claimed && (
+            <button
+              type="button"
+              onClick={handleOpenGift1}
+              style={{
+                left: '1%',
+                top: '72%',
+                width: '14.8%',
+                height: '22%',
+              }}
+              className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
+              title="Cadeau n°1"
+              aria-label="Cadeau numéro 1"
+            />
+          )}
+
+          {/* Invisible Hitbox on Gift #2 (Blue Box with #2 in front row) */}
           <button
             type="button"
-            onClick={handleOpenGift1}
+            onClick={handleOpenGift2}
             style={{
-              left: '1%',
-              top: '72%',
-              width: '14.8%',
-              height: '22%',
+              left: '15.2%',
+              top: '72.5%',
+              width: '12.2%',
+              height: '21.5%',
             }}
             className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-            title={isDoor1Claimed ? "Cadeau n°1 (Déjà récupéré ✓)" : "Cadeau n°1"}
-            aria-label="Cadeau numéro 1"
+            title={isDoor2Claimed ? "Cadeau n°2 (Déjà récupéré ✓)" : "Cadeau n°2"}
+            aria-label="Cadeau numéro 2"
           />
         </div>
 
@@ -425,18 +479,19 @@ export default function AdventCalendarPage() {
             <button
               onClick={() => {
                 resetAdventTestClaims(user?.id);
-                toast.info('Cadeau n°1 réinitialisé (mode test) !');
+                setAdventDayOverride(null);
+                toast.info('Récompenses de test réinitialisées !');
               }}
               className="hover:text-amber-100 flex items-center gap-1 underline transition-colors"
             >
-              <RotateCcw className="w-3 h-3" /> Reset J1
+              <RotateCcw className="w-3 h-3" /> Reset Tests
             </button>
             <span>•</span>
             <button
               onClick={() => {
                 const nextDay = activeDay === 1 ? 2 : activeDay === 2 ? 25 : 1;
                 setAdventDayOverride(nextDay);
-                toast.info(`Test focus : Jour ${nextDay}`);
+                toast.info(`Focus : Jour ${nextDay}`);
               }}
               className="hover:text-amber-100 underline transition-colors"
             >

@@ -26,11 +26,20 @@ interface AdventOpeningDialogProps {
 // Stage 1: 2ème image (Premières fissures)
 // Stage 2: 4ème image uploadée (Grosses fissures, boîte qui craque)
 // Stage 3: 3ème image uploadée (Boîte ouverte avec rabats en carton)
-const STAGE_IMAGES = [
+// Stage images Day 1 (Yellow box #1)
+const STAGE_IMAGES_DAY1 = [
   '/christmas/gift-opening/gift-stage-0.png',
   '/christmas/gift-opening/gift-stage-1.png',
   '/christmas/gift-opening/gift-stage-2.png',
   '/christmas/gift-opening/gift-stage-3.png',
+] as const;
+
+// Stage images Day 2 (Blue box #2 with cyan ribbons & stars)
+const STAGE_IMAGES_DAY2 = [
+  '/christmas/gift-opening/gift2-stage-0.png',
+  '/christmas/gift-opening/gift2-stage-1.png',
+  '/christmas/gift-opening/gift2-stage-2.png',
+  '/christmas/gift-opening/gift2-stage-3.png',
 ] as const;
 
 function getRewardImage(reward: AdventDoor['reward']): string {
@@ -63,7 +72,7 @@ export const AdventOpeningDialog = ({ door, onClose, onClaim, isClaiming }: Adve
 
   // Preload all 4 images on mount to ensure zero lag on click
   useEffect(() => {
-    STAGE_IMAGES.forEach((src) => {
+    [...STAGE_IMAGES_DAY1, ...STAGE_IMAGES_DAY2].forEach((src) => {
       const img = new Image();
       img.src = src;
     });
@@ -82,6 +91,8 @@ export const AdventOpeningDialog = ({ door, onClose, onClaim, isClaiming }: Adve
   const isGrand = door.day === 25;
   const rewardLabel = getRewardLabel(door.reward);
   const rewardImg = getRewardImage(door.reward);
+  const stageImages = door.day === 2 ? STAGE_IMAGES_DAY2 : STAGE_IMAGES_DAY1;
+  const isDay2 = door.day === 2;
 
   // Handle clicking the gift box to advance stages
   const handleGiftClick = () => {
@@ -122,7 +133,12 @@ export const AdventOpeningDialog = ({ door, onClose, onClaim, isClaiming }: Adve
       </div>
 
       {/* Pinned Day Header Badge: Always fully visible at top center, never obstructed */}
-      <div className="absolute top-5 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-5 py-2 rounded-full bg-gradient-to-r from-red-600 via-rose-600 to-red-600 text-white font-black text-xs sm:text-sm uppercase tracking-widest border border-amber-300/50 shadow-[0_4px_20px_rgba(220,38,38,0.5)] backdrop-blur-md">
+      <div className={cn(
+        "absolute top-5 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-5 py-2 rounded-full text-white font-black text-xs sm:text-sm uppercase tracking-widest border backdrop-blur-md transition-all",
+        isDay2
+          ? "bg-gradient-to-r from-blue-700 via-cyan-600 to-blue-700 border-cyan-300/60 shadow-[0_4px_20px_rgba(14,165,233,0.5)]"
+          : "bg-gradient-to-r from-red-600 via-rose-600 to-red-600 border-amber-300/50 shadow-[0_4px_20px_rgba(220,38,38,0.5)]"
+      )}>
         <span className="text-base">🎄</span>
         <span className="drop-shadow-sm">JOUR {door.day} DE L'AVENT</span>
         {isGrand && <span className="text-yellow-300 font-bold ml-1">★ GRAND JOUR ★</span>}
@@ -140,15 +156,33 @@ export const AdventOpeningDialog = ({ door, onClose, onClaim, isClaiming }: Adve
       {/* Tap Instruction / Progress Indicator (Steps 0, 1, 2) */}
       {step < 3 && (
         <div className="relative z-10 mb-3 flex flex-col items-center gap-1.5 animate-in fade-in duration-300">
-          <p className="text-xs font-black uppercase tracking-wider text-yellow-300 drop-shadow">
+          <p className={cn(
+            "text-xs font-black uppercase tracking-wider drop-shadow",
+            isDay2 ? "text-cyan-300" : "text-yellow-300"
+          )}>
             {step === 0 && "Touche le cadeau pour l'ouvrir ! (1/3)"}
             {step === 1 && "Continue d'appuyer ! (2/3)"}
             {step === 2 && "Encore un coup ! (3/3)"}
           </p>
           <div className="flex gap-2">
-            <span className={cn("w-2 h-2 rounded-full transition-all duration-300", step >= 0 ? "bg-yellow-400 scale-125 shadow-[0_0_8px_rgba(250,204,21,0.8)]" : "bg-white/30")} />
-            <span className={cn("w-2 h-2 rounded-full transition-all duration-300", step >= 1 ? "bg-yellow-400 scale-125 shadow-[0_0_8px_rgba(250,204,21,0.8)]" : "bg-white/30")} />
-            <span className={cn("w-2 h-2 rounded-full transition-all duration-300", step >= 2 ? "bg-yellow-400 scale-125 shadow-[0_0_8px_rgba(250,204,21,0.8)]" : "bg-white/30")} />
+            <span className={cn(
+              "w-2 h-2 rounded-full transition-all duration-300", 
+              step >= 0 
+                ? (isDay2 ? "bg-cyan-400 scale-125 shadow-[0_0_8px_rgba(34,211,238,0.8)]" : "bg-yellow-400 scale-125 shadow-[0_0_8px_rgba(250,204,21,0.8)]")
+                : "bg-white/30"
+            )} />
+            <span className={cn(
+              "w-2 h-2 rounded-full transition-all duration-300", 
+              step >= 1 
+                ? (isDay2 ? "bg-cyan-400 scale-125 shadow-[0_0_8px_rgba(34,211,238,0.8)]" : "bg-yellow-400 scale-125 shadow-[0_0_8px_rgba(250,204,21,0.8)]")
+                : "bg-white/30"
+            )} />
+            <span className={cn(
+              "w-2 h-2 rounded-full transition-all duration-300", 
+              step >= 2 
+                ? (isDay2 ? "bg-cyan-400 scale-125 shadow-[0_0_8px_rgba(34,211,238,0.8)]" : "bg-yellow-400 scale-125 shadow-[0_0_8px_rgba(250,204,21,0.8)]")
+                : "bg-white/30"
+            )} />
           </div>
         </div>
       )}
@@ -193,7 +227,7 @@ export const AdventOpeningDialog = ({ door, onClose, onClaim, isClaiming }: Adve
         {/* Gift Box Image for Current Step */}
         <div className="relative w-[270px] sm:w-[330px] aspect-[1024/682]">
           <img
-            src={STAGE_IMAGES[step]}
+            src={stageImages[step]}
             alt={`Cadeau étape ${step}`}
             className="w-full h-full object-contain select-none pointer-events-none drop-shadow-[0_20px_45px_rgba(0,0,0,0.85)]"
             draggable={false}
