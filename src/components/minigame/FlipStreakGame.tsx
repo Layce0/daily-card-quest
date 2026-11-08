@@ -33,6 +33,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
   const googleBilling = useGoogleBilling();
   const appleBilling = useAppleBilling();
   const [isReviving, setIsReviving] = useState(false);
+  const [adReviveUsed, setAdReviveUsed] = useState(false);
 
   const [run, setRun] = useState<ChallengeRun | null>(null);
   const [currentCard, setCurrentCard] = useState<GameCard | null>(null);
@@ -74,6 +75,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
       setLastGuessResult(null);
       setSelectedGuess(null);
       setClaimedReward(null);
+      setAdReviveUsed(false);
       setRound(r => r + 1);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Partie indisponible.');
@@ -134,9 +136,15 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
     }
   }, [run?.id, game.action, play]);
 
-  // Option 1 : Reprendre en regardant une pub
+  const isAdAlreadyUsed = adReviveUsed || (run?.id ? localStorage.getItem(`flipz_ad_revived_${run.id}`) === '1' : false);
+
+  // Option 1 : Reprendre en regardant une pub (1 seule fois par partie)
   const handleAdRevive = useCallback(async () => {
     if (!run?.id || isReviving) return;
+    if (isAdAlreadyUsed) {
+      toast.error("Tu as déjà utilisé la pub pour cette partie (1 max) ! Choisis l'option 0,99 €.");
+      return;
+    }
     setIsReviving(true);
     try {
       const watched = await showRewardedAd();
@@ -144,13 +152,17 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
         toast.error('Regarde la vidéo jusqu’au bout pour reprendre !');
         return;
       }
+      setAdReviveUsed(true);
+      if (run.id) {
+        localStorage.setItem(`flipz_ad_revived_${run.id}`, '1');
+      }
       await doRevive();
     } catch (err: any) {
       toast.error('Erreur lors de la publicité');
     } finally {
       setIsReviving(false);
     }
-  }, [run?.id, isReviving, showRewardedAd, doRevive]);
+  }, [run?.id, isReviving, isAdAlreadyUsed, showRewardedAd, doRevive]);
 
   // Option 2 : Reprendre pour 0,99 € (même ID que le Pack Standard 5 cartes)
   const handlePayRevive = useCallback(async () => {
@@ -579,22 +591,29 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
 
                     {/* Options de reprise */}
                     <div className="flex flex-col gap-2 pt-1">
-                      {/* Option 1 : Regarder une pub (Gratuit) */}
-                      <Button
-                        size="lg"
-                        disabled={busy || isReviving || isAdLoading}
-                        onClick={handleAdRevive}
-                        className="w-full h-12 bg-gradient-to-r from-emerald-600 via-green-600 to-emerald-600 hover:from-emerald-500 hover:to-green-500 text-white font-black text-sm rounded-xl shadow-lg border border-emerald-400/40 flex items-center justify-center gap-2"
-                      >
-                        {isReviving ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <Play className="w-4 h-4 fill-white" />
-                        )}
-                        <span>Reprendre avec une Pub (Gratuit)</span>
-                      </Button>
+                      {/* Option 1 : Regarder une pub (Gratuit - 1 seule fois par partie) */}
+                      {isAdAlreadyUsed ? (
+                        <div className="w-full py-2.5 px-3 rounded-xl bg-secondary/50 border border-border text-muted-foreground text-xs flex items-center justify-center gap-1.5 font-bold">
+                          <Check className="w-4 h-4 text-emerald-400 stroke-[3]" />
+                          <span>Pub déjà utilisée pour cette partie (1 max)</span>
+                        </div>
+                      ) : (
+                        <Button
+                          size="lg"
+                          disabled={busy || isReviving || isAdLoading}
+                          onClick={handleAdRevive}
+                          className="w-full h-12 bg-gradient-to-r from-emerald-600 via-green-600 to-emerald-600 hover:from-emerald-500 hover:to-green-500 text-white font-black text-sm rounded-xl shadow-lg border border-emerald-400/40 flex items-center justify-center gap-2"
+                        >
+                          {isReviving ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Play className="w-4 h-4 fill-white" />
+                          )}
+                          <span>Reprendre avec une Pub (Gratuit • 1 fois max)</span>
+                        </Button>
+                      )}
 
-                      {/* Option 2 : 0,99 € */}
+                      {/* Option 2 : 0,99 € (Illimité) */}
                       <Button
                         size="lg"
                         disabled={busy || isReviving}
@@ -602,7 +621,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                         className="w-full h-12 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 hover:from-amber-400 hover:to-orange-400 text-white font-black text-sm rounded-xl shadow-lg border border-amber-400/40 flex items-center justify-center gap-2"
                       >
                         <ShieldCheck className="w-4 h-4" />
-                        <span>Reprendre pour 0,99 €</span>
+                        <span>Reprendre pour 0,99 € (Illimité)</span>
                       </Button>
 
                       {/* Option 3 : Recommencer à zéro */}
