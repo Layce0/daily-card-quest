@@ -22,7 +22,7 @@ import { BoostersManager } from '@/components/admin/BoostersManager';
 import { GlobalStatsPanel } from '@/components/admin/GlobalStatsPanel';
 import { MarketCatalogManager } from '@/components/admin/MarketCatalogManager';
 import { Rarity, RARITY_CONFIG, GameCard } from '@/types/card';
-import { autoTranslateCard } from '@/utils/translateCard';
+import { autoTranslateCardUniversal } from '@/utils/translateCard';
 import { Languages } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
@@ -59,21 +59,27 @@ const Admin = () => {
   const [isTranslatingEdit, setIsTranslatingEdit] = useState(false);
 
   const handleTranslateCreate = async () => {
-    if (!formData.title?.trim() && !formData.description?.trim()) {
-      toast.error('Remplissez au moins le titre ou la description en français.');
+    const hasAnyField = (
+      formData.title?.trim() || formData.title_en?.trim() || formData.title_es?.trim() ||
+      formData.description?.trim() || formData.description_en?.trim() || formData.description_es?.trim()
+    );
+    if (!hasAnyField) {
+      toast.error('Remplissez au moins un titre ou une description dans l’une des langues.');
       return;
     }
     setIsTranslatingCreate(true);
     try {
-      const translated = await autoTranslateCard(formData.title, formData.description);
+      const translated = await autoTranslateCardUniversal(formData);
       setFormData(prev => ({
         ...prev,
+        title: translated.title || prev.title,
         title_en: translated.title_en || prev.title_en,
         title_es: translated.title_es || prev.title_es,
+        description: translated.description || prev.description,
         description_en: translated.description_en || prev.description_en,
         description_es: translated.description_es || prev.description_es,
       }));
-      toast.success('✨ Traduction IA effectuée en anglais et espagnol !');
+      toast.success('✨ Traduction IA complétée (🇫🇷 FR • 🇬🇧 EN • 🇪🇸 ES) !');
     } catch (err: any) {
       toast.error(err?.message || 'Erreur lors de la traduction.');
     } finally {
@@ -82,21 +88,27 @@ const Admin = () => {
   };
 
   const handleTranslateEdit = async () => {
-    if (!editFormData.title?.trim() && !editFormData.description?.trim()) {
-      toast.error('Remplissez au moins le titre ou la description en français.');
+    const hasAnyField = (
+      editFormData.title?.trim() || editFormData.title_en?.trim() || editFormData.title_es?.trim() ||
+      editFormData.description?.trim() || editFormData.description_en?.trim() || editFormData.description_es?.trim()
+    );
+    if (!hasAnyField) {
+      toast.error('Remplissez au moins un titre ou une description dans l’une des langues.');
       return;
     }
     setIsTranslatingEdit(true);
     try {
-      const translated = await autoTranslateCard(editFormData.title, editFormData.description);
+      const translated = await autoTranslateCardUniversal(editFormData);
       setEditFormData(prev => ({
         ...prev,
+        title: translated.title || prev.title,
         title_en: translated.title_en || prev.title_en,
         title_es: translated.title_es || prev.title_es,
+        description: translated.description || prev.description,
         description_en: translated.description_en || prev.description_en,
         description_es: translated.description_es || prev.description_es,
       }));
-      toast.success('✨ Traduction IA effectuée en anglais et espagnol !');
+      toast.success('✨ Traduction IA complétée (🇫🇷 FR • 🇬🇧 EN • 🇪🇸 ES) !');
     } catch (err: any) {
       toast.error(err?.message || 'Erreur lors de la traduction.');
     } finally {
@@ -355,14 +367,14 @@ const Admin = () => {
                   onClick={handleTranslateCreate}
                   disabled={isTranslatingCreate}
                   className="gap-1.5 text-xs font-bold bg-primary/10 border-primary/30 text-primary hover:bg-primary/20 shadow-sm"
-                  title="Traduit automatiquement le titre et la description français vers l'anglais et l'espagnol"
+                  title="Traduit automatiquement les titres et descriptions dans toutes les langues (Français, Anglais, Espagnol)"
                 >
                   {isTranslatingCreate ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   ) : (
                     <Languages className="w-3.5 h-3.5 text-primary" />
                   )}
-                  <span>{isTranslatingCreate ? 'Traduction IA...' : 'Traduire par IA (EN/ES)'}</span>
+                  <span>{isTranslatingCreate ? 'Traduction IA...' : 'Traduire par IA (FR/EN/ES)'}</span>
                 </Button>
               </div>
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -762,14 +774,14 @@ const Admin = () => {
               onClick={handleTranslateEdit}
               disabled={isTranslatingEdit}
               className="gap-1.5 text-xs font-bold bg-primary/10 border-primary/30 text-primary hover:bg-primary/20 shadow-sm"
-              title="Traduit automatiquement le titre et la description français vers l'anglais et l'espagnol"
+              title="Traduit automatiquement les titres et descriptions dans toutes les langues (Français, Anglais, Espagnol)"
             >
               {isTranslatingEdit ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 <Languages className="w-3.5 h-3.5 text-primary" />
               )}
-              <span>{isTranslatingEdit ? 'Traduction IA...' : 'Traduire par IA (EN/ES)'}</span>
+              <span>{isTranslatingEdit ? 'Traduction IA...' : 'Traduire par IA (FR/EN/ES)'}</span>
             </Button>
           </div>
           </DialogHeader>
