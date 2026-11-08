@@ -12,6 +12,8 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { AdminRoute } from "@/components/AdminRoute";
 import { ParticlesBackground } from "@/components/ParticlesBackground";
 import { HalloweenThemeOverlay } from "@/components/halloween/HalloweenThemeOverlay";
+import { ChristmasThemeOverlay } from "@/components/christmas/ChristmasThemeOverlay";
+import { isChristmasEventActive } from "@/hooks/useAdventCalendar";
 import { ActiveBoostsOverlay } from "@/components/ActiveBoostsOverlay";
 import { GlobalGifsOverlay, isCanvasPreview } from "@/components/GlobalGifsOverlay";
 import { GiftRevealPopup } from "@/components/GiftRevealPopup";
@@ -114,18 +116,25 @@ const AppContent = () => {
   const isChallengeView = pathname === '/packs' && new URLSearchParams(search).get('tab') === 'jeu';
   const { data: activeDailyBooster } = useActiveDailyBooster();
   
-  const isHalloweenActive = !!activeDailyBooster?.is_daily_replacement;
+  const isChristmasActive = isChristmasEventActive();
+  const isHalloweenActive = !isChristmasActive && !!activeDailyBooster?.is_daily_replacement;
 
   useEffect(() => {
-    if (isHalloweenActive) {
+    if (isChristmasActive) {
+      document.documentElement.classList.add('christmas-theme');
+      document.documentElement.classList.remove('halloween-theme');
+    } else if (isHalloweenActive) {
       document.documentElement.classList.add('halloween-theme');
+      document.documentElement.classList.remove('christmas-theme');
     } else {
       document.documentElement.classList.remove('halloween-theme');
+      document.documentElement.classList.remove('christmas-theme');
     }
     return () => {
       document.documentElement.classList.remove('halloween-theme');
+      document.documentElement.classList.remove('christmas-theme');
     };
-  }, [isHalloweenActive]);
+  }, [isChristmasActive, isHalloweenActive]);
 
   return (
     <div className="relative min-h-screen pt-[env(safe-area-inset-top,24px)]">
@@ -139,6 +148,7 @@ const AppContent = () => {
       <ForceUpdateDialog open={updateRequired && !isCanvasPreview} storeUrl={storeUrl} />
       <ParticlesBackground />
       {isHalloweenActive && <HalloweenThemeOverlay />}
+      {isChristmasActive && <ChristmasThemeOverlay />}
       <ActiveBoostsOverlay />
       <TradeInviteNotification />
       {!isCanvasPreview && !pathname.startsWith("/admin") && pathname !== '/auth/native' && <Suspense fallback={null}><OnboardingTutorial /></Suspense>}

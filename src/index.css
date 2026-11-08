@@ -13,6 +13,14 @@
     background: radial-gradient(ellipse 120% 60% at 50% 100%, hsl(24 100% 50% / 0.35) 0%, hsl(275 80% 30% / 0.3) 40%, transparent 75%) !important;
   }
 
+  html.christmas-theme body {
+    background: radial-gradient(circle at 50% 10%, hsl(275 80% 45% / 0.16) 0%, transparent 60%), radial-gradient(circle at 50% 90%, hsl(355 80% 45% / 0.12) 0%, transparent 55%), var(--gradient-mystical) !important;
+  }
+
+  html.christmas-theme body::before {
+    background: radial-gradient(ellipse 120% 60% at 50% 100%, hsl(275 80% 35% / 0.22) 0%, hsl(355 80% 30% / 0.18) 40%, transparent 75%) !important;
+  }
+
 
   :root {
     --background: 240 20% 6%;
@@ -87,6 +95,47 @@
     --sidebar-accent-foreground: 45 30% 95%;
     --sidebar-border: 240 15% 20%;
     --sidebar-ring: 45 90% 55%;
+  }
+
+  html.christmas-theme {
+    --background: 265 40% 5%;
+    --foreground: 0 0% 98%;
+
+    --card: 265 30% 9%;
+    --card-foreground: 0 0% 98%;
+
+    --popover: 265 35% 8%;
+    --popover-foreground: 0 0% 98%;
+
+    --primary: 45 95% 55%;
+    --primary-foreground: 265 50% 6%;
+
+    --secondary: 275 60% 20%;
+    --secondary-foreground: 0 0% 98%;
+
+    --muted: 265 25% 14%;
+    --muted-foreground: 265 15% 70%;
+
+    --accent: 355 85% 54%;
+    --accent-foreground: 0 0% 98%;
+
+    --destructive: 0 85% 60%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 265 25% 20%;
+    --input: 265 25% 16%;
+    --ring: 45 95% 55%;
+
+    --gradient-mystical: linear-gradient(180deg, hsl(270 55% 5%) 0%, hsl(265 45% 7%) 30%, hsl(275 60% 9%) 60%, hsl(280 50% 5%) 100%);
+    --gradient-gold: linear-gradient(135deg, hsl(45 100% 55%) 0%, hsl(36 100% 50%) 50%, hsl(24 100% 50%) 100%);
+    --gradient-card: linear-gradient(180deg, hsl(265 30% 11%) 0%, hsl(265 30% 7%) 100%);
+
+    --shadow-glow-gold: 0 0 35px rgba(250, 204, 21, 0.65);
+    --shadow-glow-purple: 0 0 40px rgba(168, 85, 247, 0.65);
+    --shadow-card: 0 12px 45px rgba(0, 0, 0, 0.85), 0 0 25px rgba(168, 85, 247, 0.35);
+
+    --sidebar-background: 265 35% 8%;
+    --sidebar-foreground: 0 0% 98%;
   }
 
   html.halloween-theme {

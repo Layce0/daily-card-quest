@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useEvents, GameEvent, getDefaultHalloweenEvent } from '@/hooks/useEvents';
+import { isChristmasEventActive, setChristmasEventActive } from '@/hooks/useAdventCalendar';
 import { useBoosters, Booster } from '@/hooks/useBoosters';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +16,13 @@ import { CommunityEventManager } from './CommunityEventManager';
 export const EventsManager = () => {
   const { events, isLoading, toggleEventActive, saveEvent, deleteEvent } = useEvents();
   const { data: boosters = [] } = useBoosters();
+  const [xmasActive, setXmasActive] = useState<boolean>(isChristmasEventActive());
+
+  const handleToggleChristmas = (val: boolean) => {
+    setXmasActive(val);
+    setChristmasEventActive(val);
+    toast.success(val ? "🎄 Événement de Noël activé !" : "Événement de Noël désactivé");
+  };
 
   // Dialogue de création / édition
   const [modalOpen, setModalOpen] = useState(false);
@@ -210,6 +218,70 @@ export const EventsManager = () => {
           <Plus className="w-4 h-4" />
           Créer un événement
         </Button>
+      </div>
+
+      {/* Hero Card : Événement Noël */}
+      <div className={`relative overflow-hidden rounded-2xl border-2 transition-all duration-300 p-6 ${
+        xmasActive 
+          ? 'border-yellow-400/60 bg-gradient-to-br from-red-950/40 via-card to-purple-950/30 shadow-[0_0_35px_rgba(234,179,8,0.2)]' 
+          : 'border-border/60 bg-card/40 opacity-90'
+      }`}>
+        {xmasActive && (
+          <div className="absolute -top-24 -right-24 w-64 h-64 bg-yellow-400/10 rounded-full blur-3xl pointer-events-none" />
+        )}
+
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-3 max-w-xl">
+            <div className="flex items-center flex-wrap gap-2.5">
+              <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-red-600/20 text-red-400 border border-red-500/40 flex items-center gap-1.5">
+                🎄 Événement Spécial Noël
+              </span>
+              {xmasActive ? (
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  En direct (Actif)
+                </span>
+              ) : (
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-muted text-muted-foreground border border-border">
+                  Inactif (Désactivé)
+                </span>
+              )}
+            </div>
+
+            <div>
+              <h3 className="text-xl font-display text-foreground flex items-center gap-2">
+                🎄 Événement Noël & Calendrier de l'Avent
+              </h3>
+              <p className="text-xs sm:text-sm text-muted-foreground mt-1 leading-relaxed">
+                Active l'ambiance Noël complète : calendrier de l'Avent 25 jours, événement communautaire festif, booster Noël, logo avec bonnet et chutes de neige. Quand cet événement est désactivé, l'événement communautaire est également désactivé.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 text-xs">
+              <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-background/50 border border-border/60">
+                <Package className="w-4 h-4 text-yellow-400 shrink-0" />
+                <span className="text-muted-foreground">Booster : <strong className="text-foreground">Booster de Noël</strong></span>
+              </div>
+              <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-background/50 border border-border/60">
+                <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span className="text-muted-foreground">Ambiance : <strong className="text-foreground">Neige & FLIPZ Festif</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-4 pt-4 lg:pt-0 border-t lg:border-t-0 border-border/60">
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-bold text-muted-foreground">
+                {xmasActive ? 'Événement Actif' : 'Désactivé'}
+              </span>
+              <Switch
+                checked={xmasActive}
+                onCheckedChange={handleToggleChristmas}
+                className="data-[state=checked]:bg-emerald-500"
+              />
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Hero Card : Événement Halloween */}

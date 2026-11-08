@@ -11,6 +11,7 @@ interface CommunityEventDialogProps {
   onClose: () => void;
   config: CommunityEventConfig;
   isHalloween?: boolean;
+  isChristmas?: boolean;
 }
 
 function formatDownloads(n: number): string {
@@ -24,6 +25,7 @@ export const CommunityEventDialog = memo(({
   onClose,
   config,
   isHalloween = false,
+  isChristmas = false,
 }: CommunityEventDialogProps) => {
   const navigate = useNavigate();
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
@@ -57,7 +59,9 @@ export const CommunityEventDialog = memo(({
         'max-w-sm w-[92vw] p-0 overflow-hidden border-0 rounded-2xl',
         isHalloween
           ? 'bg-gradient-to-b from-[#1a0535] to-[#0d0019]'
-          : 'bg-gradient-to-b from-card to-background'
+          : isChristmas
+            ? 'bg-gradient-to-b from-[#1d0738] via-[#120324] to-[#090014] border border-yellow-400/40 shadow-[0_0_35px_rgba(168,85,247,0.35)]'
+            : 'bg-gradient-to-b from-card to-background'
       )}>
         <DialogTitle className="sr-only">{config.name}</DialogTitle>
 

@@ -8,6 +8,7 @@ import { PackRevealFlow } from '@/components/shop/PackRevealFlow';
 import { WinstreakBadge } from '@/components/WinstreakBadge';
 import { CommunityEventBadge } from '@/components/CommunityEventBadge';
 import { AdventCalendarBadge } from '@/components/christmas/AdventCalendarBadge';
+import { isChristmasEventActive } from '@/hooks/useAdventCalendar';
 import { Clock, Loader2, Sparkles, Flame, Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -26,7 +27,7 @@ import packBoosterImg from '@/assets/pack-booster.png';
 import inventoryBagImg from '@/assets/inventory-bag.png';
 import { useQueryClient } from '@tanstack/react-query';
 
-const flipzLogo = '/flipz-logo-halloween.png';
+
 
 // Isolated timer component for the event booster cycle
 const CountdownTimer = ({ 
@@ -104,6 +105,8 @@ const CountdownTimer = ({
 };
 
 export const IndexHalloween = () => {
+  const isChristmas = isChristmasEventActive();
+  const flipzLogo = isChristmas ? '/flipz-logo-noel.png' : '/flipz-logo-halloween.png';
   const [isRunning, setIsRunning] = useState(false);
   const [catData, setCatData] = useState<any>(null);
   const [catRunData, setCatRunData] = useState<any>(null);
@@ -208,7 +211,7 @@ export const IndexHalloween = () => {
   const handleCatAnimationEnd = useCallback(() => setIsRunning(false), []);
 
 
-  const boosterImage = activeBooster?.image_url || packBoosterImg;
+  const boosterImage = activeBooster?.image_url || (isChristmas ? '/christmas/pack-noel.png' : packBoosterImg);
   const boosterName = activeBooster?.name || "Booster Halloween";
   const boosterCardCount = Math.max(1, activeBooster?.card_count || 5);
 
@@ -218,7 +221,7 @@ export const IndexHalloween = () => {
       <header className="pb-0 px-4 text-center relative">
         <div className="absolute top-20 right-4 z-20 flex flex-col items-end gap-2">
           {streakData && <WinstreakBadge streak={streakData.current_streak} />}
-          <CommunityEventBadge isHalloween={true} />
+          <CommunityEventBadge isHalloween={!isChristmas} />
           <AdventCalendarBadge />
         </div>
         <div className="translate-y-[10px]" data-tour="logo">

@@ -21,6 +21,9 @@ export interface AdventDoor {
 
 /** Returns which December day today is (1–25), or null if not in event window */
 export function getTodayAdventDay(): number | null {
+  const activeSetting = localStorage.getItem('flipz_christmas_active');
+  if (activeSetting === 'false') return null;
+
   const override = localStorage.getItem('flipz_advent_day_override');
   if (override) return parseInt(override, 10);
 
@@ -53,8 +56,20 @@ export function resetAdventTestClaims(userId?: string) {
   window.dispatchEvent(new Event('flipz_advent_override_changed'));
 }
 
+/** Toggle Christmas event activation */
+export function setChristmasEventActive(active: boolean) {
+  localStorage.setItem('flipz_christmas_active', active ? 'true' : 'false');
+  window.dispatchEvent(new Event('flipz_christmas_changed'));
+  window.dispatchEvent(new Event('flipz_events_changed'));
+  window.dispatchEvent(new Event('flipz_advent_override_changed'));
+}
+
 /** True when the Christmas event is active */
 export function isChristmasEventActive(): boolean {
+  const activeSetting = localStorage.getItem('flipz_christmas_active');
+  if (activeSetting === 'false') return false;
+  if (activeSetting === 'true') return true;
+
   return getTodayAdventDay() !== null;
 }
 

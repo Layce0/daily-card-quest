@@ -7,8 +7,9 @@ import packUltraImg from '@/assets/pack-ultra.png';
 import packBoosterImg from '@/assets/pack-booster.png';
 import packHalloween10Img from '@/assets/pack-halloween-10.png';
 import packHalloween50Img from '@/assets/pack-halloween-50.png';
+import packNoelImg from '@/assets/pack-noel.png';
 
-export type PackAnimationType = 'standard' | 'lucky' | 'ultra' | 'free' | 'halloween';
+export type PackAnimationType = 'standard' | 'lucky' | 'ultra' | 'free' | 'halloween' | 'noel';
 
 interface PackOpeningAnimationProps {
   isOpen: boolean;
@@ -25,6 +26,7 @@ const GLOW_COLORS: Record<string, string> = {
   lucky: 'hsl(145 80% 50%)',
   ultra: 'hsl(280 90% 65%)',
   halloween: 'hsl(25 100% 50%)',
+  noel: 'hsl(280 85% 65%)',
 };
 
 export const PackOpeningAnimation = ({ isOpen, onComplete, packType = 'free', packId, packImageUrl, packName }: PackOpeningAnimationProps) => {
@@ -32,6 +34,7 @@ export const PackOpeningAnimation = ({ isOpen, onComplete, packType = 'free', pa
 
   const mainImg = useMemo(() => {
     if (packImageUrl) return packImageUrl;
+    if (packType === 'noel' || packId?.startsWith('noel') || packName?.toLowerCase().includes('noël') || packName?.toLowerCase().includes('noel')) return packNoelImg;
     // Halloween packs: choisir l'image selon le packId (10 ou 50 cartes)
     if (packId === 'halloween_10' || packId === 'halloween_lucky_10') return packHalloween10Img;
     if (packId === 'halloween_50' || packId === 'halloween_lucky_50') return packHalloween50Img;

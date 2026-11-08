@@ -12,6 +12,7 @@ import packUltraImg from '@/assets/pack-ultra-5.png';
 import boostLuckImg from '@/assets/boost-luck.png';
 import inventoryBagImg from '@/assets/inventory-bag.png';
 import cardBackImg from '@/assets/card-back.png';
+import packNoelImg from '@/assets/pack-noel.png';
 
 interface AdventOpeningDialogProps {
   door: AdventDoor | null;

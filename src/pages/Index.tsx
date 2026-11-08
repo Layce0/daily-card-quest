@@ -9,6 +9,7 @@ import { Navigation } from '@/components/Navigation';
 import { WinstreakBadge } from '@/components/WinstreakBadge';
 import { CommunityEventBadge } from '@/components/CommunityEventBadge';
 import { AdventCalendarBadge } from '@/components/christmas/AdventCalendarBadge';
+import { isChristmasEventActive } from '@/hooks/useAdventCalendar';
 import { Clock, Loader2, Sparkles, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
@@ -110,7 +111,8 @@ const CountdownTimer = ({ lastCollectedAt, timerHours = 1, storedCards = 0 }: { 
 
 const Index = () => {
   const { data: activeDailyBooster } = useActiveDailyBooster();
-  const flipzLogo = activeDailyBooster?.is_daily_replacement ? '/flipz-logo-halloween.png' : '/flipz-logo-new.png';
+  const isChristmas = isChristmasEventActive();
+  const flipzLogo = isChristmas ? '/flipz-logo-noel.png' : (activeDailyBooster?.is_daily_replacement ? '/flipz-logo-halloween.png' : '/flipz-logo-new.png');
   const [isRunning, setIsRunning] = useState(false);
   const [catData, setCatData] = useState<any>(null);
   const [catRunData, setCatRunData] = useState<any>(null);

@@ -5,6 +5,8 @@ import { useSfx } from '@/hooks/useSfx';
 import { GameCard, RARITY_CONFIG } from '@/types/card';
 import { cn } from '@/lib/utils';
 import cardBackImage from '@/assets/card-back.png';
+import christmasCardBack from '@/assets/card-back-noel.png';
+import { isChristmasEventActive } from '@/hooks/useAdventCalendar';
 import { useLocalizedCard } from '@/hooks/useLocalizedCard';
 
 interface Particle {
@@ -147,7 +149,7 @@ export const MysteryCard = memo(({ card, isRevealed = false, onReveal, size = 'm
           !flipped && card.rarity === 'legendary' && "legendary-sweep",
           !flipped && isChristmasRarity(card.custom_rarity) && "christmas-card-double-border-back"
         )}>
-          <img src={card.card_back_url || cardBackImage} alt="Card back" className="w-full h-full object-cover rounded-2xl" />
+          <img src={card.card_back_url || ((isChristmasRarity(card.custom_rarity) || isChristmasEventActive()) ? christmasCardBack : cardBackImage)} alt="Card back" className="w-full h-full object-cover rounded-2xl" />
           {!flipped && isChristmasRarity(card.custom_rarity) && <ChristmasCardSnowOverlay isBack={true} />}
           {!flipped && card.rarity === 'legendary' && (
             <div className="absolute inset-0 rounded-2xl animate-pulse" style={{

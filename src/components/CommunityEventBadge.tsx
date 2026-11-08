@@ -1,6 +1,7 @@
 import { memo, useState, useEffect } from 'react';
 import { BookOpen, Users } from 'lucide-react';
 import { useCommunityEvent } from '@/hooks/useCommunityEvent';
+import { isChristmasEventActive } from '@/hooks/useAdventCalendar';
 import { CommunityEventDialog } from './CommunityEventDialog';
 import { cn } from '@/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
@@ -27,7 +28,8 @@ export const CommunityEventBadge = memo(({ isHalloween = false }: CommunityEvent
     };
   }, [queryClient]);
 
-  if (!config?.is_active) return null;
+  const isChristmas = isChristmasEventActive();
+  if (!isChristmas || !config?.is_active) return null;
 
   // Calcul du palier actuel
   const milestones = config.milestones ?? [];
@@ -46,7 +48,9 @@ export const CommunityEventBadge = memo(({ isHalloween = false }: CommunityEvent
           'group relative flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-all duration-300 cursor-pointer backdrop-blur-md active:scale-95 shadow-lg',
           isHalloween
             ? 'bg-gradient-to-r from-orange-950/70 via-purple-950/60 to-orange-950/70 border-orange-500/50 hover:border-orange-400/80 shadow-[0_0_15px_rgba(249,115,22,0.2)]'
-            : 'bg-gradient-to-r from-primary/15 via-card/80 to-primary/15 border-primary/40 hover:border-primary/80 shadow-primary/10'
+            : isChristmas
+              ? 'bg-gradient-to-r from-red-950/75 via-purple-950/65 to-emerald-950/75 border-yellow-400/50 hover:border-yellow-300/80 shadow-[0_0_15px_rgba(234,179,8,0.25)]'
+              : 'bg-gradient-to-r from-primary/15 via-card/80 to-primary/15 border-primary/40 hover:border-primary/80 shadow-primary/10'
         )}
         title="Événement Communautaire"
       >
@@ -102,6 +106,7 @@ export const CommunityEventBadge = memo(({ isHalloween = false }: CommunityEvent
         onClose={() => setOpen(false)}
         config={config}
         isHalloween={isHalloween}
+        isChristmas={isChristmas}
       />
     </>
   );

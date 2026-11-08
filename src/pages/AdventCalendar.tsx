@@ -28,6 +28,7 @@ import christmasTreeImg from '/christmas-tree-gifts.jpg';
 import packStandardImg from '@/assets/pack-standard-5.png';
 import packLuckyImg from '@/assets/pack-lucky-5.png';
 import packUltraImg from '@/assets/pack-ultra-5.png';
+import packNoelImg from '@/assets/pack-noel.png';
 
 // Focal coordinates (x%, y%) for each gift in the 1024x576 scene
 const DAY_FOCUS: Record<number, { x: number; y: number }> = {
@@ -255,7 +256,7 @@ export default function AdventCalendarPage() {
         let luck = 1;
         let pType: PackAnimationType = 'standard';
         let pName = 'Booster Standard';
-        let pImage = packStandardImg;
+        let pImage = packNoelImg;
 
         if (door?.reward.booster) {
           cardCount = 5;
