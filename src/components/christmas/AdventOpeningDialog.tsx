@@ -109,13 +109,11 @@ export const AdventOpeningDialog = ({ door, onClose, onClaim, isClaiming }: Adve
         {[...Array(12)].map((_, i) => (
           <span
             key={i}
-            className="absolute text-white/20 animate-bounce select-none pointer-events-none"
+            className="absolute text-white/15 select-none pointer-events-none"
             style={{
               left: `${(i * 8.5 + 4) % 96}%`,
               top: `${(i * 9.5 + 5) % 85}%`,
               fontSize: `${12 + (i % 3) * 5}px`,
-              animationDuration: `${3.2 + (i % 3)}s`,
-              animationDelay: `${i * 0.3}s`,
             }}
           >
             ❄
@@ -162,25 +160,30 @@ export const AdventOpeningDialog = ({ door, onClose, onClaim, isClaiming }: Adve
           step < 3 ? "cursor-pointer active:scale-95" : "cursor-default",
           isWobbling && (
             step === 1 
-              ? "scale-105 rotate-3" 
+              ? "scale-105 rotate-2" 
               : step === 2 
-                ? "scale-110 -rotate-4" 
-                : "scale-115 rotate-4"
+                ? "scale-108 -rotate-2" 
+                : "scale-110 rotate-2"
           )
         )}
       >
         {/* Step 3: Emerging Reward Object floating UP out of the box */}
         {step === 3 && (
-          <div className="absolute -top-24 sm:-top-28 left-1/2 -translate-x-1/2 flex flex-col items-center animate-in zoom-in-50 slide-in-from-bottom-20 duration-700 ease-out z-30">
-            {/* Golden Starburst Rays */}
-            <div className="absolute inset-0 -m-12 bg-gradient-to-tr from-yellow-400/50 via-amber-300/50 to-yellow-500/30 blur-2xl rounded-full scale-150 animate-pulse pointer-events-none" />
+          <div className="absolute -top-20 sm:-top-24 left-1/2 -translate-x-1/2 flex flex-col items-center animate-in zoom-in-90 slide-in-from-bottom-8 duration-500 ease-out z-30 pointer-events-none">
+            {/* Subtle gentle float keyframes */}
+            <style>{`
+              @keyframes subtleRewardFloat {
+                0%, 100% { transform: translateY(0); }
+                50% { transform: translateY(-5px); }
+              }
+            `}</style>
 
-            {/* Won Reward Item Image */}
+            {/* Won Reward Item Image (Clean natural shadow, subtle float) */}
             <img
               src={rewardImg}
               alt={rewardLabel}
-              className="w-32 sm:w-40 h-auto object-contain drop-shadow-[0_12px_35px_rgba(251,191,36,0.8)] animate-bounce"
-              style={{ animationDuration: '2.5s' }}
+              className="w-28 sm:w-36 h-auto object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.5)]"
+              style={{ animation: 'subtleRewardFloat 3s ease-in-out infinite' }}
               draggable={false}
             />
           </div>
