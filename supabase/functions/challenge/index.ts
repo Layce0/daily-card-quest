@@ -1,6 +1,11 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@4';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
 import { getCycleMarketItems, getCycleId, type ChallengeReward } from '../_shared/challenge/catalog.ts';
 import { tierForStreak, winsRarityGuess, guessOdds, CHALLENGE_RARITIES, CHALLENGE_MAX_STREAK } from '../_shared/challenge/rules.ts';
 import { interpolateWeights } from '../_shared/challenge/probabilities.ts';
