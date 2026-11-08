@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Navigation } from '@/components/Navigation';
 import { AdventOpeningDialog } from '@/components/christmas/AdventOpeningDialog';
@@ -13,18 +13,18 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useSfx } from '@/hooks/useSfx';
 import { toast } from 'sonner';
-import { ChevronLeft, Sparkles, Check, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
+import { ChevronLeft, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import christmasTreeImg from '/christmas-tree-gifts.jpg';
 
 // Focal coordinates (x%, y%) for each gift in the 1024x576 scene
 const DAY_FOCUS: Record<number, { x: number; y: number }> = {
-  1:  { x: 10, y: 82 },
-  2:  { x: 22, y: 82 },
-  3:  { x: 33, y: 82 },
-  4:  { x: 44, y: 82 },
-  5:  { x: 55, y: 82 },
-  6:  { x: 67, y: 82 },
+  1:  { x: 8.5, y: 83 },
+  2:  { x: 22, y: 83 },
+  3:  { x: 33, y: 83 },
+  4:  { x: 44, y: 83 },
+  5:  { x: 55, y: 83 },
+  6:  { x: 67, y: 83 },
   7:  { x: 12, y: 70 },
   8:  { x: 21, y: 68 },
   9:  { x: 30, y: 70 },
@@ -32,9 +32,9 @@ const DAY_FOCUS: Record<number, { x: number; y: number }> = {
   11: { x: 27, y: 56 },
   12: { x: 37, y: 56 },
   13: { x: 50, y: 60 },
-  14: { x: 75, y: 82 },
-  15: { x: 84, y: 82 },
-  16: { x: 93, y: 82 },
+  14: { x: 75, y: 83 },
+  15: { x: 84, y: 83 },
+  16: { x: 93, y: 83 },
   17: { x: 84, y: 72 },
   18: { x: 91, y: 70 },
   19: { x: 71, y: 70 },
@@ -56,10 +56,40 @@ export default function AdventCalendarPage() {
   const [openingDoor, setOpeningDoor] = useState<AdventDoor | null>(null);
   const [isZoomed, setIsZoomed] = useState(true);
 
-  const activeDay = todayDay || 1;
-  const currentFocus = DAY_FOCUS[activeDay] || { x: 10, y: 82 };
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [containerSize, setContainerSize] = useState({
+    width: typeof window !== 'undefined' ? window.innerWidth : 390,
+    height: typeof window !== 'undefined' ? window.innerHeight - 120 : 700,
+  });
 
-  // Door #1
+  // Track container dimensions dynamically on resize and orientation changes
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const updateSize = () => {
+      if (el.offsetWidth > 0 && el.offsetHeight > 0) {
+        setContainerSize({
+          width: el.offsetWidth,
+          height: el.offsetHeight,
+        });
+      }
+    };
+
+    updateSize();
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(el);
+    window.addEventListener('resize', updateSize);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', updateSize);
+    };
+  }, []);
+
+  const activeDay = todayDay || 1;
+  const focus = DAY_FOCUS[activeDay] || { x: 8.5, y: 83 };
+
+  // Door #1 data
   const door1 = doors.find(d => d.day === 1) || {
     day: 1,
     reward: { 
@@ -71,8 +101,51 @@ export default function AdventCalendarPage() {
   };
   const isDoor1Claimed = door1.status === 'claimed';
 
+  // Compute camera stage size and translation to fill 100% of screen with zoom on active gift
+  const { stageW, stageH, tx, ty } = useMemo(() => {
+    const W = containerSize.width;
+    const H = containerSize.height;
+
+    // Minimum scale required to completely cover the screen without letterboxing
+    const baseScale = Math.max(W / 1024, H / 576);
+
+    // Zoom factor: 1.35x when zoomed for close-up view of the gift & tree
+    const zoomFactor = isZoomed ? 1.35 : 1.0;
+    const totalScale = baseScale * zoomFactor;
+
+    const stageW = 1024 * totalScale;
+    const stageH = 576 * totalScale;
+
+    let tx = 0;
+    let ty = 0;
+
+    if (isZoomed) {
+      const targetX = (focus.x / 100) * stageW;
+      const targetY = (focus.y / 100) * stageH;
+
+      // Center gift horizontally in viewport
+      const desiredX = W * 0.5;
+      // Position gift in the lower third (approx 74% of viewport height) so the tree is framed above
+      const desiredY = H * 0.74;
+
+      tx = desiredX - targetX;
+      ty = desiredY - targetY;
+
+      // Clamp so stage edges never reveal empty background
+      tx = Math.min(0, Math.max(W - stageW, tx));
+      ty = Math.min(0, Math.max(H - stageH, ty));
+    } else {
+      // Center stage when zoomed out
+      tx = (W - stageW) / 2;
+      ty = (H - stageH) / 2;
+    }
+
+    return { stageW, stageH, tx, ty };
+  }, [containerSize, isZoomed, focus]);
+
   // Click on Gift #1
-  const handleOpenGift1 = () => {
+  const handleOpenGift1 = (e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
     play('navClick');
     if (isDoor1Claimed) {
       toast.info(`Cadeau n°1 déjà récupéré : ${getRewardLabel(door1.reward)} ✓`);
@@ -81,7 +154,7 @@ export default function AdventCalendarPage() {
     }
   };
 
-  // Click on any other gift in the pile
+  // Click anywhere else on the scene / other gifts
   const handleOtherGiftsClick = () => {
     play('navClick');
     toast.info("Il faut attendre encore un peu");
@@ -101,170 +174,146 @@ export default function AdventCalendarPage() {
   const isDevOrMod = import.meta.env.DEV || isAdmin || isModerator;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0a1628] text-white overflow-x-hidden pb-20 select-none">
-      {/* Snowflake ambient particles */}
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        {[...Array(14)].map((_, i) => (
-          <span
-            key={i}
-            className="absolute text-white/20 animate-bounce select-none pointer-events-none"
-            style={{
-              left: `${(i * 7.5 + 3) % 100}%`,
-              top: `${(i * 9 + 4) % 80}%`,
-              fontSize: `${10 + (i % 4) * 4}px`,
-              animationDuration: `${3.2 + (i % 3)}s`,
-              animationDelay: `${i * 0.35}s`,
-            }}
-          >
-            ❄
-          </span>
-        ))}
-      </div>
-
-      {/* Top Header */}
-      <header className="relative z-10 flex items-center justify-between px-4 pt-3 pb-2 shrink-0">
+    <div className="h-[100dvh] w-full flex flex-col bg-[#0a1628] text-white overflow-hidden pb-16 select-none relative">
+      {/* Floating Header */}
+      <header className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-4 pt-3 pb-3 bg-gradient-to-b from-black/85 via-black/40 to-transparent backdrop-blur-[2px] pointer-events-auto">
         <button
           onClick={() => {
             play('navClick');
             navigate('/');
           }}
-          className="flex items-center gap-1 text-xs font-bold text-red-300 hover:text-red-200 transition-colors bg-red-950/40 border border-red-500/30 px-2.5 py-1.5 rounded-xl backdrop-blur-md active:scale-95"
+          className="flex items-center gap-1 text-xs font-bold text-red-200 hover:text-white transition-colors bg-red-950/60 border border-red-500/30 px-3 py-1.5 rounded-xl backdrop-blur-md active:scale-95 shadow-md"
         >
           <ChevronLeft className="w-4 h-4" />
           Retour
         </button>
 
-        <div className="flex flex-col items-center">
-          <h1 className="text-sm font-black uppercase tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 drop-shadow-md">
+        <div className="flex flex-col items-center pointer-events-none">
+          <h1 className="text-sm font-black uppercase tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
             🎄 Calendrier de l'Avent
           </h1>
-          <p className="text-[10px] text-red-200 font-bold tracking-wide">FLIPZ Noël 2024</p>
+          <p className="text-[10px] text-red-200 font-bold tracking-wide drop-shadow-md">FLIPZ Noël 2024</p>
         </div>
 
         {/* Claimed badge */}
-        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 border border-slate-700/60 text-[11px] font-bold">
+        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/80 border border-slate-700/60 text-[11px] font-bold shadow-md">
           <span className="text-yellow-300 font-black">Jour {activeDay}</span>
           {isDoor1Claimed && <span className="text-emerald-400 font-black">✓</span>}
         </div>
       </header>
 
-      {/* Main Interactive Scene: fills portrait phone screen dynamically */}
-      <div className="relative z-10 w-full max-w-md mx-auto px-2 flex-1 flex flex-col justify-center">
-        {/* Immersive Viewport */}
-        <div 
-          onClick={handleOtherGiftsClick}
-          className="relative w-full h-[52vh] sm:h-[58vh] max-h-[520px] rounded-3xl overflow-hidden border-2 border-red-900/60 shadow-[0_0_40px_rgba(220,38,38,0.4)] bg-black cursor-pointer"
-        >
-          {/* Zoom & Pan Camera Stage */}
-          <div
-            className="w-full h-full relative transition-all duration-700 ease-out"
-            style={{
-              transform: isZoomed ? 'scale(1.9)' : 'scale(1)',
-              transformOrigin: isZoomed ? `${currentFocus.x}% ${currentFocus.y}%` : '50% 50%',
-            }}
-          >
-            {/* Background image */}
-            <img
-              src={christmasTreeImg}
-              alt="Sapin de Noël FLIPZ avec tous les cadeaux"
-              className="w-full h-full object-cover select-none pointer-events-none"
-            />
-
-            {/* Completely Invisible Hitbox ONLY on Gift #1 (Bottom Left) */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleOpenGift1();
-              }}
+      {/* Full-Screen Interactive Viewport: fills 100% of space between header & bottom nav */}
+      <div 
+        ref={containerRef}
+        onClick={handleOtherGiftsClick}
+        className="relative flex-1 w-full h-full overflow-hidden bg-black cursor-pointer"
+      >
+        {/* Ambient Falling Snowflakes */}
+        <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden">
+          {[...Array(16)].map((_, i) => (
+            <span
+              key={i}
+              className="absolute text-white/30 animate-bounce select-none pointer-events-none drop-shadow"
               style={{
-                left: '1%',
-                top: '72%',
-                width: '14.8%',
-                height: '22%',
+                left: `${(i * 6.5 + 2) % 98}%`,
+                top: `${(i * 8.5 + 3) % 85}%`,
+                fontSize: `${11 + (i % 4) * 4}px`,
+                animationDuration: `${3.0 + (i % 3) * 0.8}s`,
+                animationDelay: `${i * 0.25}s`,
               }}
-              className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-70 transition-opacity"
-              title={isDoor1Claimed ? "Cadeau n°1 (Déjà récupéré ✓)" : "Cadeau n°1"}
-              aria-label="Cadeau numéro 1"
-            />
-          </div>
+            >
+              ❄
+            </span>
+          ))}
+        </div>
 
-          {/* Zoom Toggle Pill (Top-Right of Scene) */}
+        {/* Zoom & Pan Camera Stage */}
+        <div
+          className="relative transition-transform duration-700 ease-out origin-top-left"
+          style={{
+            width: `${stageW}px`,
+            height: `${stageH}px`,
+            transform: `translate3d(${tx}px, ${ty}px, 0)`,
+          }}
+        >
+          {/* Christmas Tree & Gifts Background Image */}
+          <img
+            src={christmasTreeImg}
+            alt="Sapin de Noël FLIPZ avec tous les cadeaux"
+            className="w-full h-full object-fill select-none pointer-events-none"
+            draggable={false}
+          />
+
+          {/* Completely Invisible Hitbox ONLY on Gift #1 (Bottom Left) */}
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              play('navClick');
-              setIsZoomed(z => !z);
+            onClick={handleOpenGift1}
+            style={{
+              left: '1%',
+              top: '72%',
+              width: '14.8%',
+              height: '22%',
             }}
-            className="absolute top-3 right-3 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 hover:bg-black/90 border border-white/20 backdrop-blur-md text-white text-[11px] font-bold shadow-lg active:scale-95 transition-all"
-          >
-            {isZoomed ? (
-              <>
-                <ZoomOut className="w-3.5 h-3.5 text-yellow-300" />
-                <span>Dézoomer</span>
-              </>
-            ) : (
-              <>
-                <ZoomIn className="w-3.5 h-3.5 text-yellow-300" />
-                <span>Zoom Jour {activeDay}</span>
-              </>
-            )}
-          </button>
-
-          {/* Vignette Gradients */}
-          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/50 to-transparent pointer-events-none" />
-          <div className="absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-black/40 to-transparent pointer-events-none" />
+            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
+            title={isDoor1Claimed ? "Cadeau n°1 (Déjà récupéré ✓)" : "Cadeau n°1"}
+            aria-label="Cadeau numéro 1"
+          />
         </div>
 
-        {/* Action Button & Instructions: docked cleanly below the scene */}
-        <div className="w-full mt-3 flex flex-col items-center gap-1.5 shrink-0">
-          {!isDoor1Claimed ? (
-            <button
-              type="button"
-              onClick={handleOpenGift1}
-              className="w-full bg-gradient-to-b from-[#ffea38] via-[#ffd000] to-[#f59e0b] hover:brightness-110 active:translate-y-1 text-black font-black text-xs sm:text-sm uppercase px-6 py-3.5 rounded-2xl border-2 border-black border-b-[6px] border-b-amber-700 shadow-[0_8px_25px_rgba(245,158,11,0.6)] tracking-wide flex items-center justify-center gap-2 select-none transition-all active:border-b-2"
-            >
-              <Sparkles className="w-5 h-5 fill-black stroke-black animate-pulse" />
-              <span>OUVRIR LE CADEAU 1 🎁</span>
-            </button>
+        {/* Floating Zoom Toggle Pill (Top-Right under header) */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            play('navClick');
+            setIsZoomed(z => !z);
+          }}
+          className="absolute top-16 right-3 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/65 hover:bg-black/85 border border-white/20 backdrop-blur-md text-white text-[11px] font-bold shadow-lg active:scale-95 transition-all"
+        >
+          {isZoomed ? (
+            <>
+              <ZoomOut className="w-3.5 h-3.5 text-yellow-300" />
+              <span>Vue complète</span>
+            </>
           ) : (
-            <div className="w-full bg-emerald-950/85 border border-emerald-500/50 text-emerald-300 font-black text-xs uppercase px-4 py-3 rounded-2xl flex items-center justify-center gap-2 backdrop-blur-md shadow-lg">
-              <Check className="w-4 h-4 text-emerald-400 stroke-[3]" />
-              <span>CADEAU 1 DÉJÀ RÉCUPÉRÉ (BOOSTER STANDARD) ✓</span>
-            </div>
+            <>
+              <ZoomIn className="w-3.5 h-3.5 text-yellow-300" />
+              <span>Zoom J{activeDay}</span>
+            </>
           )}
+        </button>
 
-          <p className="text-[11px] text-red-200/80 font-semibold text-center">
-            Touche le cadeau n°1 ou clique sur le bouton pour récupérer ta récompense !
-          </p>
+        {/* Dev / Test Controls (Floating Bottom-Left) */}
+        {isDevOrMod && (
+          <div 
+            onClick={(e) => e.stopPropagation()}
+            className="absolute bottom-3 left-3 z-30 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/75 border border-amber-500/30 text-[11px] text-amber-300 backdrop-blur-md shadow-lg"
+          >
+            <button
+              onClick={() => {
+                resetAdventTestClaims(user?.id);
+                toast.info('Cadeau n°1 réinitialisé (mode test) !');
+              }}
+              className="hover:text-amber-100 flex items-center gap-1 underline transition-colors"
+            >
+              <RotateCcw className="w-3 h-3" /> Reset J1
+            </button>
+            <span>•</span>
+            <button
+              onClick={() => {
+                const nextDay = activeDay === 1 ? 2 : activeDay === 2 ? 25 : 1;
+                setAdventDayOverride(nextDay);
+                toast.info(`Test focus : Jour ${nextDay}`);
+              }}
+              className="hover:text-amber-100 underline transition-colors"
+            >
+              Focus J{activeDay}
+            </button>
+          </div>
+        )}
 
-          {/* Test / Reset Button for dev */}
-          {isDevOrMod && (
-            <div className="flex items-center gap-3 mt-1 text-[11px] text-amber-300/80">
-              <button
-                onClick={() => {
-                  resetAdventTestClaims(user?.id);
-                  toast.info('Cadeau n°1 réinitialisé (mode test) !');
-                }}
-                className="hover:text-amber-200 flex items-center gap-1 underline transition-colors"
-              >
-                <RotateCcw className="w-3 h-3" /> Réinitialiser
-              </button>
-              <span>•</span>
-              <button
-                onClick={() => {
-                  const nextDay = activeDay === 1 ? 2 : activeDay === 2 ? 25 : 1;
-                  setAdventDayOverride(nextDay);
-                  toast.info(`Test focus : Jour ${nextDay}`);
-                }}
-                className="hover:text-amber-200 underline transition-colors"
-              >
-                Changer jour focus (J{activeDay})
-              </button>
-            </div>
-          )}
-        </div>
+        {/* Subtle Top & Bottom Vignettes */}
+        <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/60 to-transparent pointer-events-none z-20" />
       </div>
 
       {/* Opening Dialog Animation */}
@@ -275,6 +324,7 @@ export default function AdventCalendarPage() {
         isClaiming={isClaiming}
       />
 
+      {/* Bottom Navigation */}
       <Navigation />
     </div>
   );
