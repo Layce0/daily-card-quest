@@ -40,6 +40,25 @@ export const getDefaultHalloweenEvent = (boosters: Booster[] = []): GameEvent =>
   };
 };
 
+export const getDefaultChristmasEvent = (boosters: Booster[] = []): GameEvent => {
+  const xmasBooster = boosters.find(b => 
+    b.name?.toLowerCase().includes('noël') || 
+    b.name?.toLowerCase().includes('noel')
+  ) || boosters[0];
+
+  return {
+    id: 'event-christmas-main',
+    name: '🎄 Événement Noël',
+    description: "Calendrier de l'Avent FLIPZ, boosters festifs, dos de cartes magiques et ambiance hivernale.",
+    type: 'special',
+    is_active: true,
+    booster_id: xmasBooster?.id || null,
+    daily_cycle_hours: 12,
+    theme: 'christmas',
+    created_at: new Date().toISOString(),
+  };
+};
+
 const getLocalEvents = (boosters: Booster[] = []): GameEvent[] => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -133,6 +152,11 @@ export const useEvents = () => {
   // Sauvegarder la liste des événements et synchroniser l'activation du booster quotidien
   const saveEventsList = async (newList: GameEvent[]) => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(newList));
+    const xmasEvt = newList.find(e => e.id === 'event-christmas-main' || e.theme === 'christmas' || e.name?.toLowerCase().includes('noël'));
+    if (xmasEvt) {
+      localStorage.setItem('flipz_christmas_active', xmasEvt.is_active ? 'true' : 'false');
+      window.dispatchEvent(new Event('flipz_christmas_changed'));
+    }
 
     // Mettre à jour app_config
     try {

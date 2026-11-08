@@ -20,9 +20,33 @@ export interface AdventDoor {
 }
 
 /** Returns which December day today is (1–25), or null if not in event window */
+function getEventsConfigChristmasActive(): boolean | null {
+  try {
+    const rawEvents = localStorage.getItem('flipz_game_events_config');
+    if (rawEvents) {
+      const parsed = JSON.parse(rawEvents);
+      if (Array.isArray(parsed)) {
+        const xmasEvt = parsed.find((e: any) => 
+          e.id === 'event-christmas-main' || 
+          e.theme === 'christmas' ||
+          e.name?.toLowerCase().includes('noël') ||
+          e.name?.toLowerCase().includes('noel')
+        );
+        if (xmasEvt && typeof xmasEvt.is_active === 'boolean') {
+          return xmasEvt.is_active;
+        }
+      }
+    }
+  } catch {}
+  return null;
+}
+
 export function getTodayAdventDay(): number | null {
   const activeSetting = localStorage.getItem('flipz_christmas_active');
   if (activeSetting === 'false') return null;
+
+  const cfgActive = getEventsConfigChristmasActive();
+  if (cfgActive === false) return null;
 
   const override = localStorage.getItem('flipz_advent_day_override');
   if (override) return parseInt(override, 10);
@@ -62,6 +86,7 @@ export function setChristmasEventActive(active: boolean) {
   window.dispatchEvent(new Event('flipz_christmas_changed'));
   window.dispatchEvent(new Event('flipz_events_changed'));
   window.dispatchEvent(new Event('flipz_advent_override_changed'));
+  window.dispatchEvent(new Event('flipz_community_event_changed'));
 }
 
 /** True when the Christmas event is active */
@@ -69,6 +94,10 @@ export function isChristmasEventActive(): boolean {
   const activeSetting = localStorage.getItem('flipz_christmas_active');
   if (activeSetting === 'false') return false;
   if (activeSetting === 'true') return true;
+
+  const cfgActive = getEventsConfigChristmasActive();
+  if (cfgActive === false) return false;
+  if (cfgActive === true) return true;
 
   return getTodayAdventDay() !== null;
 }
@@ -144,6 +173,8 @@ export function useAdventCalendar() {
         queryClient.invalidateQueries({ queryKey: ['advent-claims'] });
       };
       window.addEventListener('flipz_advent_override_changed', handler);
+      window.addEventListener('flipz_christmas_changed', handler);
+      window.addEventListener('flipz_events_changed', handler);
       return () => window.removeEventListener('flipz_advent_override_changed', handler);
     },
     staleTime: Infinity,

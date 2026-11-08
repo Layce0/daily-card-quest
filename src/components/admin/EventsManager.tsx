@@ -18,9 +18,21 @@ export const EventsManager = () => {
   const { data: boosters = [] } = useBoosters();
   const [xmasActive, setXmasActive] = useState<boolean>(isChristmasEventActive());
 
-  const handleToggleChristmas = (val: boolean) => {
+  const handleToggleChristmas = async (val: boolean) => {
     setXmasActive(val);
     setChristmasEventActive(val);
+    try {
+      const currentList = events || [];
+      const xmasEvt = currentList.find(e => e.id === 'event-christmas-main' || e.theme === 'christmas' || e.name?.toLowerCase().includes('noël'));
+      if (xmasEvt) {
+        await toggleEventActive.mutateAsync({ eventId: xmasEvt.id, isActive: val });
+      } else {
+        const defaultXmas = getDefaultChristmasEvent(boosters);
+        await saveEvent.mutateAsync({ ...defaultXmas, is_active: val });
+      }
+    } catch (e) {
+      console.warn('Error saving christmas event:', e);
+    }
     toast.success(val ? "🎄 Événement de Noël activé !" : "Événement de Noël désactivé");
   };
 

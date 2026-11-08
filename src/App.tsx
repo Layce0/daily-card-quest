@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useEffect } from "react";
+﻿import { lazy, Suspense, useEffect, useState } from "react";
 const OnboardingTutorial = lazy(() => import("@/components/OnboardingTutorial").then(m => ({ default: m.OnboardingTutorial })));
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -116,8 +116,22 @@ const AppContent = () => {
   const isChallengeView = pathname === '/packs' && new URLSearchParams(search).get('tab') === 'jeu';
   const { data: activeDailyBooster } = useActiveDailyBooster();
   
-  const isChristmasActive = isChristmasEventActive();
+  const [isChristmasActive, setIsChristmasActive] = useState(() => isChristmasEventActive());
   const isHalloweenActive = !isChristmasActive && !!activeDailyBooster?.is_daily_replacement;
+
+  useEffect(() => {
+    const handleUpdate = () => {
+      setIsChristmasActive(isChristmasEventActive());
+    };
+    window.addEventListener('flipz_christmas_changed', handleUpdate);
+    window.addEventListener('flipz_events_changed', handleUpdate);
+    window.addEventListener('storage', handleUpdate);
+    return () => {
+      window.removeEventListener('flipz_christmas_changed', handleUpdate);
+      window.removeEventListener('flipz_events_changed', handleUpdate);
+      window.removeEventListener('storage', handleUpdate);
+    };
+  }, []);
 
   useEffect(() => {
     if (isChristmasActive) {

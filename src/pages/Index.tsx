@@ -111,8 +111,22 @@ const CountdownTimer = ({ lastCollectedAt, timerHours = 1, storedCards = 0 }: { 
 
 const Index = () => {
   const { data: activeDailyBooster } = useActiveDailyBooster();
-  const isChristmas = isChristmasEventActive();
+  const [isChristmas, setIsChristmas] = useState(() => isChristmasEventActive());
   const flipzLogo = isChristmas ? '/flipz-logo-noel.png' : (activeDailyBooster?.is_daily_replacement ? '/flipz-logo-halloween.png' : '/flipz-logo-new.png');
+
+  useEffect(() => {
+    const handleUpdate = () => {
+      setIsChristmas(isChristmasEventActive());
+    };
+    window.addEventListener('flipz_christmas_changed', handleUpdate);
+    window.addEventListener('flipz_events_changed', handleUpdate);
+    window.addEventListener('storage', handleUpdate);
+    return () => {
+      window.removeEventListener('flipz_christmas_changed', handleUpdate);
+      window.removeEventListener('flipz_events_changed', handleUpdate);
+      window.removeEventListener('storage', handleUpdate);
+    };
+  }, []);
   const [isRunning, setIsRunning] = useState(false);
   const [catData, setCatData] = useState<any>(null);
   const [catRunData, setCatRunData] = useState<any>(null);

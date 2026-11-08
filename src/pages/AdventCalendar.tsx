@@ -6,7 +6,8 @@ import { Navigation } from '@/components/Navigation';
 import { AdventOpeningDialog } from '@/components/christmas/AdventOpeningDialog';
 import { PackRevealFlow } from '@/components/shop/PackRevealFlow';
 import { 
-  useAdventCalendar, 
+  useAdventCalendar,
+  isChristmasEventActive, 
   useClaimAdventDoor, 
   resetAdventTestClaims, 
   setAdventDayOverride,
@@ -129,6 +130,13 @@ export default function AdventCalendarPage() {
 
   const [openingDoor, setOpeningDoor] = useState<AdventDoor | null>(null);
   const [isZoomed, setIsZoomed] = useState(true);
+
+  useEffect(() => {
+    if (!isChristmasEventActive()) {
+      toast.info("L'événement de Noël n'est pas actif actuellement.");
+      navigate('/', { replace: true });
+    }
+  }, [navigate]);
 
   // Pack reveal state (opens full booster flow)
   const [packRevealCards, setPackRevealCards] = useState<GameCard[]>([]);

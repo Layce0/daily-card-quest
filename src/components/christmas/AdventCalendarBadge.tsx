@@ -1,7 +1,8 @@
 import { memo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Sparkles } from 'lucide-react';
-import { useAdventCalendar } from '@/hooks/useAdventCalendar';
+import { useAdventCalendar, isChristmasEventActive } from '@/hooks/useAdventCalendar';
+import { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { useSfx } from '@/hooks/useSfx';
 
@@ -9,6 +10,25 @@ export const AdventCalendarBadge = memo(() => {
   const navigate = useNavigate();
   const { doors, todayDay } = useAdventCalendar();
   const { play } = useSfx();
+  const [isActive, setIsActive] = useState(() => isChristmasEventActive());
+
+  useEffect(() => {
+    const handleUpdate = () => {
+      setIsActive(isChristmasEventActive());
+    };
+    window.addEventListener('flipz_christmas_changed', handleUpdate);
+    window.addEventListener('flipz_events_changed', handleUpdate);
+    window.addEventListener('flipz_advent_override_changed', handleUpdate);
+    window.addEventListener('storage', handleUpdate);
+    return () => {
+      window.removeEventListener('flipz_christmas_changed', handleUpdate);
+      window.removeEventListener('flipz_events_changed', handleUpdate);
+      window.removeEventListener('flipz_advent_override_changed', handleUpdate);
+      window.removeEventListener('storage', handleUpdate);
+    };
+  }, []);
+
+  if (!isActive) return null;
 
   const availableDoor = doors.find((d) => d.status === 'available');
   const claimedCount = doors.filter((d) => d.status === 'claimed').length;
