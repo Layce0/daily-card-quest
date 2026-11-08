@@ -68,10 +68,11 @@ export default function AdventCalendarPage() {
     if (!el) return;
 
     const updateSize = () => {
-      if (el.offsetWidth > 0 && el.offsetHeight > 0) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
         setContainerSize({
-          width: el.offsetWidth,
-          height: el.offsetHeight,
+          width: rect.width,
+          height: rect.height,
         });
       }
     };
@@ -101,46 +102,45 @@ export default function AdventCalendarPage() {
   };
   const isDoor1Claimed = door1.status === 'claimed';
 
-  // Compute camera stage size and translation to fill 100% of screen with zoom on active gift
-  const { stageW, stageH, tx, ty } = useMemo(() => {
+  // Compute camera stage transform:
+  // - In Full View (!isZoomed): fit entire 1024x576 scene (contain) so ALL 25 gifts + tree are 100% visible
+  // - In Zoom View (isZoomed): cover entire screen + extra zoom focused on the day's gift
+  const { scale, tx, ty } = useMemo(() => {
     const W = containerSize.width;
     const H = containerSize.height;
 
-    // Minimum scale required to completely cover the screen without letterboxing
-    const baseScale = Math.max(W / 1024, H / 576);
-
-    // Zoom factor: 1.35x when zoomed for close-up view of the gift & tree
-    const zoomFactor = isZoomed ? 1.35 : 1.0;
-    const totalScale = baseScale * zoomFactor;
-
-    const stageW = 1024 * totalScale;
-    const stageH = 576 * totalScale;
-
-    let tx = 0;
-    let ty = 0;
-
-    if (isZoomed) {
-      const targetX = (focus.x / 100) * stageW;
-      const targetY = (focus.y / 100) * stageH;
-
-      // Center gift horizontally in viewport
-      const desiredX = W * 0.5;
-      // Position gift in the lower third (approx 74% of viewport height) so the tree is framed above
-      const desiredY = H * 0.74;
-
-      tx = desiredX - targetX;
-      ty = desiredY - targetY;
-
-      // Clamp so stage edges never reveal empty background
-      tx = Math.min(0, Math.max(W - stageW, tx));
-      ty = Math.min(0, Math.max(H - stageH, ty));
-    } else {
-      // Center stage when zoomed out
-      tx = (W - stageW) / 2;
-      ty = (H - stageH) / 2;
+    if (!isZoomed) {
+      // Full view (contain): fit the entire 1024x576 scene inside the viewport
+      const fullScale = Math.min(W / 1024, H / 576);
+      const renderedW = 1024 * fullScale;
+      const renderedH = 576 * fullScale;
+      const tx = (W - renderedW) / 2;
+      const ty = (H - renderedH) / 2;
+      return { scale: fullScale, tx, ty };
     }
 
-    return { stageW, stageH, tx, ty };
+    // Zoomed view: cover 100% of the screen + 1.35x zoom on the day's gift
+    const coverScale = Math.max(W / 1024, H / 576);
+    const zoomScale = coverScale * 1.35;
+    const renderedW = 1024 * zoomScale;
+    const renderedH = 576 * zoomScale;
+
+    const targetX = (focus.x / 100) * renderedW;
+    const targetY = (focus.y / 100) * renderedH;
+
+    // Center gift horizontally in viewport
+    const desiredX = W * 0.5;
+    // Position gift comfortably in lower area (approx 74% of viewport height) so the tree is framed above
+    const desiredY = H * 0.74;
+
+    let tx = desiredX - targetX;
+    let ty = desiredY - targetY;
+
+    // Clamp so stage edges never reveal empty background when zoomed
+    tx = Math.min(0, Math.max(W - renderedW, tx));
+    ty = Math.min(0, Math.max(H - renderedH, ty));
+
+    return { scale: zoomScale, tx, ty };
   }, [containerSize, isZoomed, focus]);
 
   // Click on Gift #1
@@ -206,7 +206,7 @@ export default function AdventCalendarPage() {
       <div 
         ref={containerRef}
         onClick={handleOtherGiftsClick}
-        className="relative flex-1 w-full h-full overflow-hidden bg-black cursor-pointer"
+        className="relative flex-1 w-full h-full overflow-hidden bg-[#070e1b] cursor-pointer"
       >
         {/* Ambient Falling Snowflakes */}
         <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden">
@@ -227,13 +227,13 @@ export default function AdventCalendarPage() {
           ))}
         </div>
 
-        {/* Zoom & Pan Camera Stage */}
+        {/* Zoom & Pan Camera Stage (1024x576 native, hardware-accelerated transform) */}
         <div
-          className="relative transition-transform duration-700 ease-out origin-top-left"
+          className="absolute top-0 left-0 transition-transform duration-700 ease-out origin-top-left will-change-transform"
           style={{
-            width: `${stageW}px`,
-            height: `${stageH}px`,
-            transform: `translate3d(${tx}px, ${ty}px, 0)`,
+            width: '1024px',
+            height: '576px',
+            transform: `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`,
           }}
         >
           {/* Christmas Tree & Gifts Background Image */}
@@ -268,7 +268,7 @@ export default function AdventCalendarPage() {
             play('navClick');
             setIsZoomed(z => !z);
           }}
-          className="absolute top-16 right-3 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/65 hover:bg-black/85 border border-white/20 backdrop-blur-md text-white text-[11px] font-bold shadow-lg active:scale-95 transition-all"
+          className="absolute top-16 right-3 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 hover:bg-black/90 border border-white/25 backdrop-blur-md text-white text-[11px] font-bold shadow-xl active:scale-95 transition-all"
         >
           {isZoomed ? (
             <>
