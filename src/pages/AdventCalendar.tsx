@@ -13,7 +13,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useSfx } from '@/hooks/useSfx';
 import { toast } from 'sonner';
 import { ChevronLeft, Sparkles, Check, RotateCcw } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import christmasTreeImg from '/christmas-tree-gifts.jpg';
 
 export default function AdventCalendarPage() {
@@ -28,12 +27,16 @@ export default function AdventCalendarPage() {
   // Door #1
   const door1 = doors.find(d => d.day === 1) || {
     day: 1,
-    reward: { booster: { type: 'standard' as const, count: 1, name: 'Booster Standard' }, message: "🎄 Joyeux 1er Décembre ! Le Calendrier de l'Avent FLIPZ est ouvert !" },
+    reward: { 
+      booster: { type: 'standard' as const, count: 1, name: 'Booster Standard' }, 
+      message: "🎄 Joyeux 1er Décembre ! Le Calendrier de l'Avent FLIPZ est ouvert !" 
+    },
     claimed: false,
     status: 'available' as const,
   };
   const isDoor1Claimed = door1.status === 'claimed';
 
+  // Click on Gift #1
   const handleOpenGift1 = () => {
     play('navClick');
     if (isDoor1Claimed) {
@@ -41,6 +44,12 @@ export default function AdventCalendarPage() {
     } else {
       setOpeningDoor(door1);
     }
+  };
+
+  // Click on any other gift in the pile
+  const handleOtherGiftsClick = () => {
+    play('navClick');
+    toast.info("Il faut attendre encore un peu");
   };
 
   const handleClaim = async (day: number) => {
@@ -106,8 +115,11 @@ export default function AdventCalendarPage() {
 
       {/* Main Interactive Scene */}
       <div className="relative z-10 w-full max-w-3xl mx-auto px-2 pt-1 flex-1 flex flex-col items-center">
-        {/* 16:9 Image Container with Hitbox */}
-        <div className="relative w-full aspect-[16/9] rounded-3xl overflow-hidden border-2 border-red-900/60 shadow-[0_0_35px_rgba(220,38,38,0.35)] bg-black">
+        {/* 16:9 Image Container */}
+        <div 
+          onClick={handleOtherGiftsClick}
+          className="relative w-full aspect-[16/9] rounded-3xl overflow-hidden border-2 border-red-900/60 shadow-[0_0_35px_rgba(220,38,38,0.35)] bg-black cursor-pointer"
+        >
           {/* Exact Background with 25 gifts and F on the tree */}
           <img
             src={christmasTreeImg}
@@ -115,42 +127,26 @@ export default function AdventCalendarPage() {
             className="w-full h-full object-cover select-none pointer-events-none"
           />
 
-          {/* Hitbox ONLY on Gift #1 (Bottom Left) */}
+          {/* Completely Invisible Hitbox ONLY on Gift #1 (Bottom Left) */}
           <button
             type="button"
-            onClick={handleOpenGift1}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleOpenGift1();
+            }}
             style={{
               left: '1%',
               top: '72%',
               width: '14.8%',
               height: '22%',
             }}
-            className={cn(
-              'absolute z-20 rounded-2xl transition-all duration-200 select-none cursor-pointer group',
-              !isDoor1Claimed
-                ? 'ring-2 ring-yellow-400 shadow-[0_0_25px_rgba(251,191,36,0.85)] hover:scale-105 active:scale-95 animate-pulse bg-yellow-400/10'
-                : 'hover:bg-white/10'
-            )}
-            title={isDoor1Claimed ? "Cadeau n°1 (Déjà récupéré ✓)" : "Cadeau n°1 : Touche pour ouvrir !"}
+            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-75 transition-opacity"
+            title={isDoor1Claimed ? "Cadeau n°1 (Déjà récupéré ✓)" : "Cadeau n°1"}
             aria-label="Cadeau numéro 1"
-          >
-            {/* Pulsing Star when available */}
-            {!isDoor1Claimed && (
-              <span className="absolute -top-2.5 -right-2.5 text-base sm:text-lg animate-bounce drop-shadow">
-                ⭐
-              </span>
-            )}
-
-            {/* Claimed Checkmark */}
-            {isDoor1Claimed && (
-              <span className="absolute top-1 right-1 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-emerald-500 text-black font-black text-[10px] sm:text-xs flex items-center justify-center shadow-lg border border-white">
-                ✓
-              </span>
-            )}
-          </button>
+          />
         </div>
 
-        {/* Action Button: Click hitbox OR click button */}
+        {/* Action Button: Click hitbox OR click button to claim */}
         <div className="w-full max-w-sm mt-4 flex flex-col items-center gap-2">
           {!isDoor1Claimed ? (
             <button
