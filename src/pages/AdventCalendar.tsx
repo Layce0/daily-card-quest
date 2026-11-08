@@ -25,6 +25,7 @@ import { ChevronLeft, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import christmasTreeImg from '/christmas-tree-gifts.jpg';
 import christmasTreeDay2Img from '/christmas-tree-gifts-day2.jpg';
+import christmasTreeDay3Img from '/christmas-tree-gifts-day3.jpg';
 
 // Pack assets
 import packStandardImg from '@/assets/pack-standard-5.png';
@@ -201,16 +202,38 @@ export default function AdventCalendarPage() {
   };
   const isDoor2Claimed = door2.status === 'claimed';
 
+  // Door #3 data
+  const door3 = doors.find(d => d.day === 3) || {
+    day: 3,
+    reward: { 
+      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.0, name: 'Booster de Noël' },
+      message: "🎄 Cadeau du 3 Décembre : Booster de Noël !" 
+    },
+    claimed: false,
+    status: 'available' as const,
+  };
+  const isDoor3Claimed = door3.status === 'claimed';
+
   // Active day focus:
   // If todayDay is explicitly set > 1, use it.
-  // Otherwise, if Door 1 is already claimed, advance view focus to Day 2!
-  const activeDay = (todayDay && todayDay > 1) 
-    ? todayDay 
-    : (isDoor1Claimed ? 2 : 1);
-  const focus = DAY_FOCUS[activeDay] || (isDoor1Claimed ? { x: 21, y: 83 } : { x: 8.5, y: 83 });
+  // Otherwise, automatically progress based on claimed doors:
+  // - If J2 claimed -> focus on J3
+  // - If J1 claimed -> focus on J2
+  // - Otherwise -> focus on J1
+  const activeDay = (todayDay && todayDay > 1)
+    ? todayDay
+    : (isDoor2Claimed ? 3 : isDoor1Claimed ? 2 : 1);
+  const focus = DAY_FOCUS[activeDay] || (activeDay === 3 ? { x: 31, y: 84 } : activeDay === 2 ? { x: 21, y: 83 } : { x: 8.5, y: 83 });
 
-  // When Day 1 is claimed, the background changes to the new scene where Gift #1 is collected
-  const currentBgImage = isDoor1Claimed ? christmasTreeDay2Img : christmasTreeImg;
+  // Background scene progression:
+  // - After claiming Day 2: christmas-tree-gifts-day3.jpg (gifts 1 and 2 are collected!)
+  // - After claiming Day 1: christmas-tree-gifts-day2.jpg (gift 1 collected)
+  // - Before claiming Day 1: christmas-tree-gifts.jpg (all intact)
+  const currentBgImage = isDoor2Claimed 
+    ? christmasTreeDay3Img 
+    : isDoor1Claimed 
+      ? christmasTreeDay2Img 
+      : christmasTreeImg;
 
   // Compute camera stage transform:
   // - In Full View (!isZoomed): fit entire 1024x576 scene (contain) so ALL 25 gifts + tree are 100% visible
@@ -276,6 +299,21 @@ export default function AdventCalendarPage() {
       toast.info(`Cadeau n°2 déjà récupéré : ${getRewardLabel(door2.reward)} ✓`);
     } else {
       setOpeningDoor(door2);
+    }
+  };
+
+  // Click on Gift #3
+  const handleOpenGift3 = (e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    play('navClick');
+    if (!isDoor1Claimed || !isDoor2Claimed) {
+      toast.info("Ouvre d'abord les cadeaux précédents ! 🎁");
+      return;
+    }
+    if (isDoor3Claimed) {
+      toast.info(`Cadeau n°3 déjà récupéré : ${getRewardLabel(door3.reward)} ✓`);
+    } else {
+      setOpeningDoor(door3);
     }
   };
 
@@ -369,6 +407,7 @@ export default function AdventCalendarPage() {
           <span className="text-yellow-300 font-black">Jour {activeDay}</span>
           {isDoor1Claimed && <span className="text-emerald-400 font-black" title="Jour 1 récupéré">J1✓</span>}
           {isDoor2Claimed && <span className="text-emerald-400 font-black" title="Jour 2 récupéré">J2✓</span>}
+          {isDoor3Claimed && <span className="text-emerald-400 font-black" title="Jour 3 récupéré">J3✓</span>}
         </div>
       </header>
 
@@ -429,19 +468,36 @@ export default function AdventCalendarPage() {
             />
           )}
 
-          {/* Invisible Hitbox on Gift #2 (Blue Box with #2 in front row) */}
+          {/* Invisible Hitbox on Gift #2 (Blue Box with #2 in front row, active when not yet claimed) */}
+          {!isDoor2Claimed && (
+            <button
+              type="button"
+              onClick={handleOpenGift2}
+              style={{
+                left: '15.2%',
+                top: '72.5%',
+                width: '12.2%',
+                height: '21.5%',
+              }}
+              className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
+              title="Cadeau n°2"
+              aria-label="Cadeau numéro 2"
+            />
+          )}
+
+          {/* Invisible Hitbox on Gift #3 (Orange Box with #3 in front row) */}
           <button
             type="button"
-            onClick={handleOpenGift2}
+            onClick={handleOpenGift3}
             style={{
-              left: '15.2%',
-              top: '72.5%',
-              width: '12.2%',
-              height: '21.5%',
+              left: '25.5%',
+              top: '73%',
+              width: '11.8%',
+              height: '21%',
             }}
             className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-            title={isDoor2Claimed ? "Cadeau n°2 (Déjà récupéré ✓)" : "Cadeau n°2"}
-            aria-label="Cadeau numéro 2"
+            title={isDoor3Claimed ? "Cadeau n°3 (Déjà récupéré ✓)" : "Cadeau n°3"}
+            aria-label="Cadeau numéro 3"
           />
         </div>
 
@@ -487,7 +543,7 @@ export default function AdventCalendarPage() {
             <span>•</span>
             <button
               onClick={() => {
-                const nextDay = activeDay === 1 ? 2 : activeDay === 2 ? 25 : 1;
+                const nextDay = activeDay === 1 ? 2 : activeDay === 2 ? 3 : activeDay === 3 ? 25 : 1;
                 setAdventDayOverride(nextDay);
                 toast.info(`Focus : Jour ${nextDay}`);
               }}
