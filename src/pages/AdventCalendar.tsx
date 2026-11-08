@@ -181,7 +181,7 @@ export default function AdventCalendarPage() {
   const door1 = doors.find(d => d.day === 1) || {
     day: 1,
     reward: { 
-      booster: { type: 'standard' as const, count: 1, name: 'Booster Standard' }, 
+      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.0, name: 'Booster de Noël' }, 
       message: "🎄 Joyeux 1er Décembre ! Le Calendrier de l'Avent FLIPZ est ouvert !" 
     },
     claimed: false,
@@ -193,8 +193,8 @@ export default function AdventCalendarPage() {
   const door2 = doors.find(d => d.day === 2) || {
     day: 2,
     reward: { 
-      potion: { type: 'boost_luck' as const, multiplier: 1.2, durationHours: 1, name: 'Potion de Chance' },
-      message: "✨ Potion de Chance débloquée pour vos ouvertures de cartes !"
+      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.2, name: 'Booster de Noël Chanceux' },
+      message: "✨ Booster de Noël Chanceux pour ce 2ème jour !" 
     },
     claimed: false,
     status: 'available' as const,
@@ -298,24 +298,22 @@ export default function AdventCalendarPage() {
       if (isBoosterOrPack) {
         let cardCount = 5;
         let luck = 1;
-        let pType: PackAnimationType = 'standard';
-        let pName = 'Booster Standard';
+        let pType: PackAnimationType = 'noel';
+        let pName = 'Booster de Noël';
         let pImage = packNoelImg;
 
-        if (door?.reward.booster) {
-          cardCount = 5;
-          if (door.reward.booster.type === 'lucky') {
-            luck = 1.5;
-            pType = 'lucky';
-            pName = 'Booster Chanceux';
-            pImage = packLuckyImg;
-          }
-        } else if (door?.reward.pack) {
+        if (door?.reward.pack) {
           cardCount = door.reward.pack.cardCount || 5;
           luck = door.reward.pack.luck || 1;
-          pType = door.reward.pack.type === 'noel_legendary' ? 'ultra' : door.reward.pack.type === 'noel_epic' ? 'lucky' : 'standard';
-          pName = door.reward.pack.name || 'Pack de Noël';
-          pImage = packStandardImg;
+          pName = door.reward.pack.name || 'Booster de Noël';
+          pType = 'noel';
+          pImage = packNoelImg;
+        } else if (door?.reward.booster) {
+          cardCount = 5 * (door.reward.booster.count || 1);
+          luck = door.reward.booster.type === 'lucky' ? 1.5 : 1;
+          pName = door.reward.booster.name || 'Booster de Noël';
+          pType = 'noel';
+          pImage = packNoelImg;
         }
 
         // Generate the 5 cards with proper rarity weights

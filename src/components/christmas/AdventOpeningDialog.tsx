@@ -43,14 +43,9 @@ const STAGE_IMAGES_DAY2 = [
 ] as const;
 
 function getRewardImage(reward: AdventDoor['reward']): string {
-  if (reward.booster) {
-    if (reward.booster.type === 'lucky') return packLuckyImg;
-    return packStandardImg;
-  }
-  if (reward.pack) {
-    if (reward.pack.type === 'noel_legendary') return packUltraImg;
-    if (reward.pack.type === 'noel_epic') return packLuckyImg;
-    return packStandardImg;
+  // All Advent boosters are Christmas Boosters with the Christmas pack artwork!
+  if (reward.pack || reward.booster) {
+    return packNoelImg;
   }
   if (reward.potion) {
     return boostLuckImg;
@@ -61,7 +56,7 @@ function getRewardImage(reward: AdventDoor['reward']): string {
   if (reward.badge) {
     return cardBackImg;
   }
-  return packStandardImg;
+  return packNoelImg;
 }
 
 export const AdventOpeningDialog = ({ door, onClose, onClaim, isClaiming }: AdventOpeningDialogProps) => {
