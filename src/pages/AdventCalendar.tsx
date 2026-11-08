@@ -1,7 +1,10 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { Navigation } from '@/components/Navigation';
 import { AdventOpeningDialog } from '@/components/christmas/AdventOpeningDialog';
+import { PackRevealFlow } from '@/components/shop/PackRevealFlow';
 import { 
   useAdventCalendar, 
   useClaimAdventDoor, 
@@ -12,10 +15,19 @@ import {
 } from '@/hooks/useAdventCalendar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSfx } from '@/hooks/useSfx';
+import { useAllCards } from '@/hooks/useCards';
+import { saveCardsToUserCollection } from '@/hooks/useCollectBoosterDailyCard';
+import type { PackAnimationType } from '@/components/PackOpeningAnimation';
+import type { GameCard } from '@/types/card';
 import { toast } from 'sonner';
 import { ChevronLeft, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import christmasTreeImg from '/christmas-tree-gifts.jpg';
+
+// Pack assets
+import packStandardImg from '@/assets/pack-standard-5.png';
+import packLuckyImg from '@/assets/pack-lucky-5.png';
+import packUltraImg from '@/assets/pack-ultra-5.png';
 
 // Focal coordinates (x%, y%) for each gift in the 1024x576 scene
 const DAY_FOCUS: Record<number, { x: number; y: number }> = {
@@ -46,15 +58,83 @@ const DAY_FOCUS: Record<number, { x: number; y: number }> = {
   25: { x: 50, y: 68 },
 };
 
+// Generates cards with weighted rarities for booster opening
+async function fetchAndGenerateBoosterCards(
+  cachedCards: GameCard[],
+  count = 5,
+  luckMultiplier = 1
+): Promise<GameCard[]> {
+  let pool = cachedCards;
+  if (!pool || pool.length === 0) {
+    const { data } = await supabase.from('cards').select('*');
+    pool = (data || []) as GameCard[];
+  }
+  if (!pool || pool.length === 0) return [];
+
+  const weights: Record<string, number> = {
+    common: 60,
+    rare: Math.round(25 * luckMultiplier),
+    epic: Math.round(12 * luckMultiplier),
+    legendary: Math.round(3 * luckMultiplier),
+  };
+
+  const cardsByRarity: Record<string, GameCard[]> = {
+    common: [],
+    rare: [],
+    epic: [],
+    legendary: [],
+  };
+
+  pool.forEach(c => {
+    const r = (c.rarity || 'common').toLowerCase();
+    if (cardsByRarity[r]) {
+      cardsByRarity[r].push(c);
+    } else {
+      cardsByRarity.common.push(c);
+    }
+  });
+
+  const availableRarities = Object.keys(weights).filter(r => cardsByRarity[r].length > 0);
+  const totalWeight = availableRarities.reduce((sum, r) => sum + (weights[r] || 0), 0);
+
+  const pickRarity = (): string => {
+    let roll = Math.random() * totalWeight;
+    for (const r of availableRarities) {
+      roll -= weights[r];
+      if (roll <= 0) return r;
+    }
+    return availableRarities[0] || 'common';
+  };
+
+  const selected: GameCard[] = [];
+  for (let i = 0; i < count; i++) {
+    const rarity = pickRarity();
+    const subPool = cardsByRarity[rarity];
+    const card = subPool[Math.floor(Math.random() * subPool.length)];
+    selected.push(card);
+  }
+
+  return selected;
+}
+
 export default function AdventCalendarPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { user, isAdmin, isModerator } = useAuth();
   const { play } = useSfx();
   const { doors, todayDay } = useAdventCalendar();
   const { mutateAsync: claimDoor, isPending: isClaiming } = useClaimAdventDoor();
+  const { data: allCards = [] } = useAllCards();
 
   const [openingDoor, setOpeningDoor] = useState<AdventDoor | null>(null);
   const [isZoomed, setIsZoomed] = useState(true);
+
+  // Pack reveal state (opens full booster flow)
+  const [packRevealCards, setPackRevealCards] = useState<GameCard[]>([]);
+  const [isPackRevealing, setIsPackRevealing] = useState(false);
+  const [packRevealType, setPackRevealType] = useState<PackAnimationType>('standard');
+  const [packRevealName, setPackRevealName] = useState<string>('Booster Standard');
+  const [packRevealImage, setPackRevealImage] = useState<string | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerSize, setContainerSize] = useState({
@@ -160,12 +240,58 @@ export default function AdventCalendarPage() {
     toast.info("Il faut attendre encore un peu");
   };
 
+  // Claim reward -> immediately opens the Booster Pack reveal flow!
   const handleClaim = async (day: number) => {
     try {
       await claimDoor(day);
       play('collectSuccess');
       setOpeningDoor(null);
-      toast.success('🎄 Cadeau n°1 récupéré avec succès ! (Booster Standard ajouté)');
+
+      const door = doors.find(d => d.day === day);
+      const isBoosterOrPack = !!(door?.reward.booster || door?.reward.pack);
+
+      if (isBoosterOrPack) {
+        let cardCount = 5;
+        let luck = 1;
+        let pType: PackAnimationType = 'standard';
+        let pName = 'Booster Standard';
+        let pImage = packStandardImg;
+
+        if (door?.reward.booster) {
+          cardCount = 5;
+          if (door.reward.booster.type === 'lucky') {
+            luck = 1.5;
+            pType = 'lucky';
+            pName = 'Booster Chanceux';
+            pImage = packLuckyImg;
+          }
+        } else if (door?.reward.pack) {
+          cardCount = door.reward.pack.cardCount || 5;
+          luck = door.reward.pack.luck || 1;
+          pType = door.reward.pack.type === 'noel_legendary' ? 'ultra' : door.reward.pack.type === 'noel_epic' ? 'lucky' : 'standard';
+          pName = door.reward.pack.name || 'Pack de Noël';
+          pImage = packStandardImg;
+        }
+
+        // Generate the 5 cards with proper rarity weights
+        const generatedCards = await fetchAndGenerateBoosterCards(allCards, cardCount, luck);
+
+        if (generatedCards.length > 0) {
+          if (user) {
+            await saveCardsToUserCollection(user.id, generatedCards, queryClient);
+          }
+          setPackRevealCards(generatedCards);
+          setPackRevealType(pType);
+          setPackRevealName(pName);
+          setPackRevealImage(pImage);
+          setIsPackRevealing(true);
+          play('packTear');
+        } else {
+          toast.success(`🎄 Cadeau n°${day} récupéré avec succès !`);
+        }
+      } else {
+        toast.success(`🎄 Cadeau n°${day} récupéré avec succès !`);
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Impossible de récupérer ce cadeau.');
     }
@@ -213,13 +339,11 @@ export default function AdventCalendarPage() {
           {[...Array(16)].map((_, i) => (
             <span
               key={i}
-              className="absolute text-white/30 animate-bounce select-none pointer-events-none drop-shadow"
+              className="absolute text-white/15 select-none pointer-events-none"
               style={{
                 left: `${(i * 6.5 + 2) % 98}%`,
                 top: `${(i * 8.5 + 3) % 85}%`,
                 fontSize: `${11 + (i % 4) * 4}px`,
-                animationDuration: `${3.0 + (i % 3) * 0.8}s`,
-                animationDelay: `${i * 0.25}s`,
               }}
             >
               ❄
@@ -322,6 +446,19 @@ export default function AdventCalendarPage() {
         onClose={() => setOpeningDoor(null)}
         onClaim={handleClaim}
         isClaiming={isClaiming}
+      />
+
+      {/* Pack Reveal Flow: Sachet tearing + Card-by-card reveal */}
+      <PackRevealFlow
+        cards={packRevealCards}
+        isOpen={isPackRevealing}
+        onClose={() => {
+          setIsPackRevealing(false);
+          setPackRevealCards([]);
+        }}
+        packType={packRevealType}
+        packName={packRevealName}
+        packImageUrl={packRevealImage}
       />
 
       {/* Bottom Navigation */}

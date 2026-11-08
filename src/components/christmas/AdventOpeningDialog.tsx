@@ -262,12 +262,12 @@ export const AdventOpeningDialog = ({ door, onClose, onClaim, isClaiming }: Adve
             {isClaiming ? (
               <span className="relative z-10 flex items-center gap-2 text-[#3a1d00]">
                 <Sparkles className="w-5 h-5 animate-spin fill-current" />
-                <span>RÉCUPÉRATION...</span>
+                <span>OUVERTURE...</span>
               </span>
             ) : (
               <span className="relative z-10 flex items-center gap-2.5 text-[#3a1d00] drop-shadow-[0_1px_1px_rgba(255,255,255,0.6)]">
                 <Gift className="w-5 h-5 fill-[#3a1d00] stroke-none" />
-                <span>RÉCUPÉRER MON CADEAU</span>
+                <span>{(door.reward.booster || door.reward.pack) ? 'OUVRIR MON BOOSTER' : 'RÉCUPÉRER MON CADEAU'}</span>
                 <Sparkles className="w-4 h-4 text-[#8f4e00] fill-current" />
               </span>
             )}
