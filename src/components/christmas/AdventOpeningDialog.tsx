@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, Gift, Sparkles, Check } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { X, Gift, Sparkles } from 'lucide-react';
 import type { AdventDoor } from '@/hooks/useAdventCalendar';
 import { getRewardLabel } from '@/hooks/useAdventCalendar';
 import { useSfx } from '@/hooks/useSfx';
@@ -121,6 +120,13 @@ export const AdventOpeningDialog = ({ door, onClose, onClaim, isClaiming }: Adve
         ))}
       </div>
 
+      {/* Pinned Day Header Badge: Always fully visible at top center, never obstructed */}
+      <div className="absolute top-5 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-5 py-2 rounded-full bg-gradient-to-r from-red-600 via-rose-600 to-red-600 text-white font-black text-xs sm:text-sm uppercase tracking-widest border border-amber-300/50 shadow-[0_4px_20px_rgba(220,38,38,0.5)] backdrop-blur-md">
+        <span className="text-base">🎄</span>
+        <span className="drop-shadow-sm">JOUR {door.day} DE L'AVENT</span>
+        {isGrand && <span className="text-yellow-300 font-bold ml-1">★ GRAND JOUR ★</span>}
+      </div>
+
       {/* Close Button */}
       <button 
         onClick={onClose} 
@@ -130,27 +136,21 @@ export const AdventOpeningDialog = ({ door, onClose, onClaim, isClaiming }: Adve
         <X className="w-5 h-5" />
       </button>
 
-      {/* Day pill header */}
-      <div className="relative z-10 mb-4 flex flex-col items-center gap-1">
-        <div
-          className={cn(
-            'px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest shadow-lg backdrop-blur-md',
-            isGrand 
-              ? 'bg-gradient-to-r from-yellow-400 to-amber-500 text-red-950 border border-yellow-300' 
-              : 'bg-red-950/80 text-yellow-300 border border-red-500/40'
-          )}
-        >
-          {isGrand ? '🎅 25 Décembre' : `🎄 Jour ${door.day} de l'Avent`}
-        </div>
-
-        {step < 3 && (
-          <p className="text-xs font-bold text-white/70">
+      {/* Tap Instruction / Progress Indicator (Steps 0, 1, 2) */}
+      {step < 3 && (
+        <div className="relative z-10 mb-3 flex flex-col items-center gap-1.5 animate-in fade-in duration-300">
+          <p className="text-xs font-black uppercase tracking-wider text-yellow-300 drop-shadow">
             {step === 0 && "Touche le cadeau pour l'ouvrir ! (1/3)"}
             {step === 1 && "Continue d'appuyer ! (2/3)"}
             {step === 2 && "Encore un coup ! (3/3)"}
           </p>
-        )}
-      </div>
+          <div className="flex gap-2">
+            <span className={cn("w-2 h-2 rounded-full transition-all duration-300", step >= 0 ? "bg-yellow-400 scale-125 shadow-[0_0_8px_rgba(250,204,21,0.8)]" : "bg-white/30")} />
+            <span className={cn("w-2 h-2 rounded-full transition-all duration-300", step >= 1 ? "bg-yellow-400 scale-125 shadow-[0_0_8px_rgba(250,204,21,0.8)]" : "bg-white/30")} />
+            <span className={cn("w-2 h-2 rounded-full transition-all duration-300", step >= 2 ? "bg-yellow-400 scale-125 shadow-[0_0_8px_rgba(250,204,21,0.8)]" : "bg-white/30")} />
+          </div>
+        </div>
+      )}
 
       {/* Main Interactive Gift Stage */}
       <div 
@@ -169,7 +169,7 @@ export const AdventOpeningDialog = ({ door, onClose, onClaim, isClaiming }: Adve
       >
         {/* Step 3: Emerging Reward Object floating UP out of the box */}
         {step === 3 && (
-          <div className="absolute -top-20 sm:-top-24 left-1/2 -translate-x-1/2 flex flex-col items-center animate-in zoom-in-90 slide-in-from-bottom-8 duration-500 ease-out z-30 pointer-events-none">
+          <div className="absolute -top-16 sm:-top-20 left-1/2 -translate-x-1/2 flex flex-col items-center animate-in zoom-in-90 slide-in-from-bottom-8 duration-500 ease-out z-30 pointer-events-none">
             {/* Subtle gentle float keyframes */}
             <style>{`
               @keyframes subtleRewardFloat {
@@ -198,27 +198,14 @@ export const AdventOpeningDialog = ({ door, onClose, onClaim, isClaiming }: Adve
             draggable={false}
           />
         </div>
-
-        {/* Tap Pulse Indicator (Steps 0, 1, 2) */}
-        {step < 3 && (
-          <div className="flex items-center gap-2 mt-2 px-3 py-1 rounded-full bg-black/60 border border-white/10 text-xs font-bold text-yellow-300 animate-pulse">
-            <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
-            <span>Touche le paquet</span>
-            <div className="flex gap-1 ml-1">
-              <span className={cn("w-1.5 h-1.5 rounded-full", step >= 0 ? "bg-yellow-400" : "bg-white/30")} />
-              <span className={cn("w-1.5 h-1.5 rounded-full", step >= 1 ? "bg-yellow-400" : "bg-white/30")} />
-              <span className={cn("w-1.5 h-1.5 rounded-full", step >= 2 ? "bg-yellow-400" : "bg-white/30")} />
-            </div>
-          </div>
-        )}
       </div>
 
-      {/* Step 3: Reward Reveal Info & Claim Button */}
+      {/* Step 3: Reward Reveal Info & Beautiful Gaming Claim Button */}
       {step === 3 && (
-        <div className="relative z-10 w-full max-w-xs mt-6 flex flex-col items-center gap-3 text-center animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className="relative z-10 w-full max-w-xs mt-4 flex flex-col items-center gap-3 text-center animate-in fade-in slide-in-from-bottom-4 duration-500">
           <div>
             <p className="text-[11px] font-black uppercase tracking-widest text-amber-300">Récompense Débloquée !</p>
-            <h2 className="text-xl sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 drop-shadow-md">
+            <h2 className="text-xl sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-yellow-400 to-amber-300 drop-shadow-md">
               {rewardLabel}
             </h2>
           </div>
@@ -251,27 +238,40 @@ export const AdventOpeningDialog = ({ door, onClose, onClaim, isClaiming }: Adve
             )}
           </div>
 
-          {/* Claim Action Button */}
-          <Button
+          {/* Premium Holiday 3D Claim Button */}
+          <button
+            type="button"
             onClick={() => onClaim(door.day)}
             disabled={isClaiming}
             className={cn(
-              'w-full h-12 font-black text-sm uppercase tracking-wider rounded-2xl select-none shadow-xl active:scale-95 transition-all mt-2',
-              'bg-gradient-to-b from-[#ffea38] via-[#ffd000] to-[#f59e0b] hover:brightness-110 text-black border-2 border-black border-b-[5px] border-b-amber-700 shadow-[0_8px_25px_rgba(245,158,11,0.5)]'
+              "group relative w-full h-14 rounded-2xl select-none font-black text-sm uppercase tracking-wider",
+              "bg-gradient-to-b from-[#ffe053] via-[#ffb800] to-[#e68a00]",
+              "border-t-2 border-white/70 border-x border-amber-300/40 border-b-[5px] border-b-[#8f4e00]",
+              "text-[#3a1d00] shadow-[0_10px_25px_rgba(245,158,11,0.45)]",
+              "hover:brightness-105 active:translate-y-1 active:border-b-2 active:shadow-md",
+              "transition-all duration-150 flex items-center justify-center gap-2.5 overflow-hidden",
+              "disabled:opacity-60 disabled:cursor-not-allowed mt-1"
             )}
           >
+            {/* Glassy top shine reflection */}
+            <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/40 to-transparent pointer-events-none rounded-t-xl" />
+
+            {/* Shimmer light sweep */}
+            <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
+
             {isClaiming ? (
-              <span className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 animate-spin fill-black" />
+              <span className="relative z-10 flex items-center gap-2 text-[#3a1d00]">
+                <Sparkles className="w-5 h-5 animate-spin fill-current" />
                 <span>RÉCUPÉRATION...</span>
               </span>
             ) : (
-              <span className="flex items-center gap-2">
-                <Gift className="w-4 h-4" />
-                <span>RÉCUPÉRER MON CADEAU !</span>
+              <span className="relative z-10 flex items-center gap-2.5 text-[#3a1d00] drop-shadow-[0_1px_1px_rgba(255,255,255,0.6)]">
+                <Gift className="w-5 h-5 fill-[#3a1d00] stroke-none" />
+                <span>RÉCUPÉRER MON CADEAU</span>
+                <Sparkles className="w-4 h-4 text-[#8f4e00] fill-current" />
               </span>
             )}
-          </Button>
+          </button>
         </div>
       )}
     </div>
