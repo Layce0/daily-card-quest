@@ -95,7 +95,7 @@ export const SceneNumberedGift = memo(({ door, onClick, isZooming }: SceneNumber
         className={cn(
           'relative flex flex-col items-center justify-center rounded-xl font-black shadow-md border transition-all active:scale-95 group',
           sizeClasses,
-          isGrandPrize && !isClaimed && 'rounded-2xl border-2 border-yellow-300 bg-gradient-to-br from-amber-500 via-red-600 to-yellow-500 shadow-[0_0_20px_rgba(251,191,36,0.8)] animate-pulse',
+          isGrandPrize && !isClaimed && 'rounded-2xl border-2 border-yellow-300 bg-gradient-to-br from-amber-500 via-red-600 to-yellow-500 shadow-[0_0_20px_rgba(251,191,36,0.8)]',
           isGrandPrize && isClaimed && 'rounded-2xl border-2 border-emerald-400 bg-gradient-to-br from-emerald-600 to-green-700',
           !isGrandPrize && isAvailable && `bg-gradient-to-br ${palette.box} ${palette.border} border-2 shadow-[0_0_15px_rgba(251,191,36,0.9)] animate-bounce`,
           !isGrandPrize && isClaimed && 'bg-gradient-to-br from-slate-800 to-emerald-900/80 border-emerald-500/60 opacity-80',

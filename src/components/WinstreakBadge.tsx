@@ -81,7 +81,7 @@ export const WinstreakBadge = memo(({ streak }: WinstreakBadgeProps) => {
         {/* Flame with glow */}
         <div className="relative">
           <Flame className="w-4 h-4 text-orange-400 drop-shadow-[0_0_6px_hsl(25_100%_50%_/_0.9)] group-hover:scale-110 transition-transform" />
-          <Flame className="absolute inset-0 w-4 h-4 text-orange-300/40 blur-[2px] animate-pulse pointer-events-none" />
+          <Flame className="absolute inset-0 w-4 h-4 text-orange-300/40 blur-[2px] pointer-events-none" />
         </div>
 
         <span className="text-sm font-bold text-orange-200 font-mono tabular-nums drop-shadow-[0_0_4px_hsl(25_100%_50%_/_0.5)] relative z-10">

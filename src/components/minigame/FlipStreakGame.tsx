@@ -378,7 +378,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
         {/* Top header row: Streak count & Target Jackpot */}
         <div className="flex items-center justify-between text-xs px-0.5">
           <div className="flex items-center gap-1.5 font-black text-muted-foreground">
-            <Flame className="w-4 h-4 text-orange-400 fill-orange-400 animate-pulse" />
+            <Flame className="w-4 h-4 text-orange-400 fill-orange-400" />
             <span>Série <b className="text-foreground text-sm">{streak}/10</b></span>
           </div>
 
@@ -503,7 +503,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
 
       {/* Compact Feedback text when guess is happening */}
       {busy && selectedGuess ? (
-        <div className="h-5 flex items-center justify-center text-xs font-black text-amber-400 animate-pulse gap-1.5">
+        <div className="h-5 flex items-center justify-center text-xs font-black text-amber-400 gap-1.5">
           <Sparkles className="w-3.5 h-3.5" />
           {selectedGuess === 'higher' ? 'Pari en cours : PLUS FORTE...' : 'Pari en cours : MOINS FORTE OU ÉGALE...'}
         </div>
@@ -589,7 +589,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                   <div className="p-3.5 sm:p-4 rounded-2xl bg-card border border-amber-500/30 text-center space-y-3 w-full shadow-2xl animate-in zoom-in-95">
                     {/* Header Seconde chance */}
                     <div className="flex items-center justify-center gap-1.5 text-amber-400 font-black text-base">
-                      <Sparkles className="w-5 h-5 text-amber-400 fill-amber-400 animate-pulse" />
+                      <Sparkles className="w-5 h-5 text-amber-400 fill-amber-400" />
                       <span>Seconde Chance !</span>
                     </div>
 
@@ -733,7 +733,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                           setJokerRarity(claimedReward.cardRarity || 'epic');
                           setJokerOpen(true);
                         }}
-                        className="w-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 hover:from-amber-400 hover:to-orange-400 text-black font-black text-xs h-10 rounded-xl shadow-lg flex items-center justify-center gap-1.5 animate-pulse"
+                        className="w-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 hover:from-amber-400 hover:to-orange-400 text-black font-black text-xs h-10 rounded-xl shadow-lg flex items-center justify-center gap-1.5"
                       >
                         <Crown className="w-4 h-4 fill-black" />
                         <span>👑 Choisir ma Carte {rarityLabelFr(claimedReward.cardRarity)} (Joker) !</span>
@@ -778,19 +778,21 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
         )}
       </div>
 
-      {/* Joker Card Selector Dialog */}
+      {/* Joker Card Selector Dialog (Strict single pick) */}
       <CardSelectorDialog
-        open={jokerOpen}
+        open={jokerOpen && !chosenJokerCard}
         onOpenChange={setJokerOpen}
         targetRarity={jokerRarity}
         title={`Joker Palier ${streak} : Choisissez votre Carte ${rarityLabelFr(jokerRarity)}`}
         onCardSelected={async (card) => {
+          if (chosenJokerCard) return; // Strict guard: exactly one joker card per claim
+          setJokerOpen(false);
+          setChosenJokerCard(card);
           try {
             if (user?.id) {
               await supabase.from('user_cards').insert({ user_id: user.id, card_id: card.id });
             }
             saveCardObtainedAt(card.id);
-            setChosenJokerCard(card);
             play('collectSuccess');
             toast.success(`🎉 Carte ${card.title} ajoutée à votre collection !`);
           } catch (e) {

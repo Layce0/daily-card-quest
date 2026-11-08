@@ -93,7 +93,7 @@ const CountdownTimer = ({ lastCollectedAt, timerHours = 1, storedCards = 0 }: { 
       <div className="flex items-center gap-2 bg-card/80 px-5 py-2.5 rounded-full timer-glow-border">
         {isAvailable ? (
           <>
-            <Sparkles className="w-4 h-4 text-green-400 animate-pulse" />
+            <Sparkles className="w-4 h-4 text-green-400" />
             <span className="font-semibold text-green-400">{t('home.cardAvailable', 'Carte prÃªte Ã  retourner !')}</span>
           </>
         ) : (

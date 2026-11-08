@@ -36,11 +36,11 @@ const SNOWFLAKES: SnowflakeConfig[] = [
 // Étoiles scintillantes
 const SPARKLES = [
   { id: 1, left: '15%', top: '20%', char: '✦', size: '14px', delay: '0s',    anim: 'animate-ping',  opacity: 0.85 },
-  { id: 2, left: '75%', top: '35%', char: '✧', size: '11px', delay: '0.6s',  anim: 'animate-pulse', opacity: 0.75 },
+  { id: 2, left: '75%', top: '35%', char: '✧', size: '11px', delay: '0.6s',  anim: '', opacity: 0.75 },
   { id: 3, left: '50%', top: '60%', char: '✦', size: '16px', delay: '1.2s',  anim: 'animate-ping',  opacity: 0.8  },
-  { id: 4, left: '85%', top: '75%', char: '✧', size: '12px', delay: '0.3s',  anim: 'animate-pulse', opacity: 0.7  },
+  { id: 4, left: '85%', top: '75%', char: '✧', size: '12px', delay: '0.3s',  anim: '', opacity: 0.7  },
   { id: 5, left: '25%', top: '80%', char: '✦', size: '13px', delay: '1.8s',  anim: 'animate-ping',  opacity: 0.78 },
-  { id: 6, left: '60%', top: '15%', char: '★', size: '10px', delay: '0.9s',  anim: 'animate-pulse', opacity: 0.72 },
+  { id: 6, left: '60%', top: '15%', char: '★', size: '10px', delay: '0.9s',  anim: '', opacity: 0.72 },
 ];
 
 interface Props {

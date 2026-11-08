@@ -76,7 +76,7 @@ export const Navigation = memo(() => {
               />
               <span className="text-xs font-medium">{t(labelKey)}</span>
               {badge && (
-                <span className="absolute top-1 right-2 w-4 h-4 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-black text-[10px] font-black flex items-center justify-center shadow-[0_0_8px_rgba(255,119,0,0.8)] animate-pulse">
+                <span className="absolute top-1 right-2 w-4 h-4 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-black text-[10px] font-black flex items-center justify-center shadow-[0_0_8px_rgba(255,119,0,0.8)]">
                   !
                 </span>
               )}

@@ -85,14 +85,14 @@ const CountdownTimer = ({
       <div className="flex items-center gap-2 bg-black/60 px-5 py-2.5 rounded-full border border-orange-500/40 shadow-[0_0_15px_rgba(255,102,0,0.25)] backdrop-blur-md">
         {isAvailable ? (
           <>
-            <Sparkles className="w-4 h-4 text-green-400 animate-pulse" />
+            <Sparkles className="w-4 h-4 text-green-400" />
             <span className="font-semibold text-green-400 drop-shadow-[0_0_8px_rgba(74,222,128,0.5)]">
               {t('home.cardAvailable', 'Pack disponible !')}
             </span>
           </>
         ) : (
           <>
-            <Clock className="w-4 h-4 text-orange-400 animate-pulse" />
+            <Clock className="w-4 h-4 text-orange-400" />
             <span className="text-sm text-orange-200/90">{t('home.nextCard', 'Prochain pack')}</span>
             <span ref={timerRef} className="font-mono text-orange-400 font-bold drop-shadow-[0_0_6px_rgba(255,119,0,0.5)]">
               00:00:00
@@ -248,7 +248,7 @@ export const IndexHalloween = () => {
         ) : (
           <div className="relative mb-6 flex flex-col items-center gap-4">
             {/* Ambient Halo */}
-            <div className="absolute -inset-10 bg-gradient-radial from-orange-500/35 via-purple-700/25 to-transparent blur-3xl animate-pulse pointer-events-none" />
+            <div className="absolute -inset-10 bg-gradient-radial from-orange-500/35 via-purple-700/25 to-transparent blur-3xl pointer-events-none" />
 
             {/* VISUEL MAJESTUEUX DU PACK DE BOOSTER */}
             <div className="flex flex-col items-center gap-4 animate-in fade-in zoom-in-95 duration-300">

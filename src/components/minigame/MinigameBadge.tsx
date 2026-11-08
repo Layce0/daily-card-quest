@@ -20,7 +20,7 @@ export const MinigameBadge = memo(() => {
       title="Accéder au Défi Plus ou Moins & au Marché"
     >
       <div className="relative">
-        <Flame className="w-4 h-4 text-orange-400 fill-orange-400 animate-pulse" />
+        <Flame className="w-4 h-4 text-orange-400 fill-orange-400" />
       </div>
       <div className="flex flex-col items-start leading-none">
         <span className="text-[11px] font-bold bg-gradient-to-r from-amber-300 via-orange-300 to-yellow-200 bg-clip-text text-transparent">
@@ -33,7 +33,7 @@ export const MinigameBadge = memo(() => {
         )}
       </div>
       <span className="relative flex h-2 w-2">
-        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+        <span className="absolute inline-flex h-full w-full rounded-full bg-amber-400/40"></span>
         <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
       </span>
     </button>
