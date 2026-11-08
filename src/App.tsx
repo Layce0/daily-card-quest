@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+﻿import { lazy, Suspense, useEffect } from "react";
 const OnboardingTutorial = lazy(() => import("@/components/OnboardingTutorial").then(m => ({ default: m.OnboardingTutorial })));
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -38,11 +38,12 @@ const OAuthConsent = lazy(() => import("./pages/OAuthConsent"));
 const StreakRestored = lazy(() => import("./pages/StreakRestored"));
 const CanvasStudio = lazy(() => import("./pages/CanvasStudio"));
 const NativeAuth = lazy(() => import('./pages/NativeAuth'));
+const AdventCalendar = lazy(() => import('./pages/AdventCalendar'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 5 * 60 * 1000, // 5 min — avoid refetching on every mount
+      staleTime: 5 * 60 * 1000, // 5 min â€” avoid refetching on every mount
       gcTime: 10 * 60 * 1000,   // 10 min garbage collection
       refetchOnWindowFocus: false,
       retry: 1,
@@ -52,32 +53,32 @@ const queryClient = new QueryClient({
 
 const ROUTE_SEO: Record<string, { title: string; description: string }> = {
   "/": {
-    title: "FLIPZ — Cartes Mystères à collectionner",
-    description: "Découvrez une nouvelle carte mystère toutes les 12 heures et bâtissez votre collection légendaire sur FLIPZ.",
+    title: "FLIPZ â€” Cartes MystÃ¨res Ã  collectionner",
+    description: "DÃ©couvrez une nouvelle carte mystÃ¨re toutes les 12 heures et bÃ¢tissez votre collection lÃ©gendaire sur FLIPZ.",
   },
   "/collection": {
-    title: "Ma Collection — FLIPZ",
-    description: "Parcourez vos cartes par rareté et complétez votre collection FLIPZ.",
+    title: "Ma Collection â€” FLIPZ",
+    description: "Parcourez vos cartes par raretÃ© et complÃ©tez votre collection FLIPZ.",
   },
   "/packs": {
-    title: "Boosters & Packs — FLIPZ",
-    description: "Ouvrez des boosters gratuits et premium pour révéler de nouvelles cartes mystères.",
+    title: "Boosters & Packs â€” FLIPZ",
+    description: "Ouvrez des boosters gratuits et premium pour rÃ©vÃ©ler de nouvelles cartes mystÃ¨res.",
   },
   "/shop": {
-    title: "Boutique FLIPZ — Packs & échanges",
-    description: "Achetez des packs, échangez vos doublons et utilisez vos codes promo dans la boutique FLIPZ.",
+    title: "Boutique FLIPZ â€” Packs & Ã©changes",
+    description: "Achetez des packs, Ã©changez vos doublons et utilisez vos codes promo dans la boutique FLIPZ.",
   },
   "/profile": {
-    title: "Profil joueur — FLIPZ",
-    description: "Vos statistiques, votre winstreak et vos paramètres de compte FLIPZ.",
+    title: "Profil joueur â€” FLIPZ",
+    description: "Vos statistiques, votre winstreak et vos paramÃ¨tres de compte FLIPZ.",
   },
   "/auth": {
-    title: "Connexion — FLIPZ",
-    description: "Connectez-vous ou créez un compte FLIPZ pour commencer votre collection.",
+    title: "Connexion â€” FLIPZ",
+    description: "Connectez-vous ou crÃ©ez un compte FLIPZ pour commencer votre collection.",
   },
   "/reset-password": {
-    title: "Réinitialiser le mot de passe — FLIPZ",
-    description: "Définissez un nouveau mot de passe pour votre compte FLIPZ.",
+    title: "RÃ©initialiser le mot de passe â€” FLIPZ",
+    description: "DÃ©finissez un nouveau mot de passe pour votre compte FLIPZ.",
   },
 };
 
@@ -106,7 +107,7 @@ const AppContent = () => {
     return () => { disposed = true; cleanup?.(); };
   }, [navigate]);
   useGlobalClickSfx();
-  useAdMob(); // Préchargement global immédiat des pubs AdMob dès le lancement
+  useAdMob(); // PrÃ©chargement global immÃ©diat des pubs AdMob dÃ¨s le lancement
   const { updateRequired, storeUrl } = useForceUpdate();
   const { isLoading: isAuthLoading } = useAuth();
   const { pathname, search } = useLocation();
@@ -159,7 +160,7 @@ const AppContent = () => {
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
-            <Route path="/streak-restored" element={<StreakRestored />} />
+            <Route path="/streak-restored" element={<StreakRestored />} />`r`n            <Route path="/noel" element={<AdventCalendar />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

@@ -8,6 +8,7 @@ import { Navigation } from '@/components/Navigation';
 
 import { WinstreakBadge } from '@/components/WinstreakBadge';
 import { CommunityEventBadge } from '@/components/CommunityEventBadge';
+import { AdventCalendarBadge } from '@/components/christmas/AdventCalendarBadge';
 import { Clock, Loader2, Sparkles, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
@@ -92,7 +93,7 @@ const CountdownTimer = ({ lastCollectedAt, timerHours = 1, storedCards = 0 }: { 
         {isAvailable ? (
           <>
             <Sparkles className="w-4 h-4 text-green-400 animate-pulse" />
-            <span className="font-semibold text-green-400">{t('home.cardAvailable', 'Carte prête à retourner !')}</span>
+            <span className="font-semibold text-green-400">{t('home.cardAvailable', 'Carte prÃªte Ã  retourner !')}</span>
           </>
         ) : (
           <>
@@ -144,8 +145,8 @@ const Index = () => {
   const hasUpdatedStreakToday = streakData?.last_streak_date === new Date().toISOString().split('T')[0];
   useNotifications(hasCollected, hasUpdatedStreakToday);
 
-  // Si des tirages sont disponibles et qu'aucun tirage n'a Ã©tÃ© fait dans cette session,
-  // la carte mystÃ¨re doit Ãªtre de dos prÃªte Ã  Ãªtre rÃ©vÃ©lÃ©e (aucune ancienne carte ne doit persister)
+  // Si des tirages sont disponibles et qu'aucun tirage n'a ÃƒÂ©tÃƒÂ© fait dans cette session,
+  // la carte mystÃƒÂ¨re doit ÃƒÂªtre de dos prÃƒÂªte ÃƒÂ  ÃƒÂªtre rÃƒÂ©vÃƒÂ©lÃƒÂ©e (aucune ancienne carte ne doit persister)
   const shownCard = revealedCard ?? (storedCards === 0 ? readLastDrawn(user?.id) : null);
   const displayedCard = shownCard || MYSTERY_PLACEHOLDER;
   const isRevealed = !!shownCard;
@@ -216,7 +217,7 @@ const Index = () => {
       }
       setRevealedCard(null);
       setCardNonce((n) => n + 1);
-      // Pause pour laisser la carte se remettre de dos avec fluiditÃ© avant le prochain tirage
+      // Pause pour laisser la carte se remettre de dos avec fluiditÃƒÂ© avant le prochain tirage
       await new Promise((r) => setTimeout(r, 220));
       await handleReveal();
     } finally {
@@ -248,6 +249,7 @@ const Index = () => {
         <div className="absolute top-20 right-4 z-20 flex flex-col items-end gap-2">
           {streakData && <WinstreakBadge streak={streakData.current_streak} />}
           <CommunityEventBadge />
+          <AdventCalendarBadge />
         </div>
         <div className="translate-y-[10px]" data-tour="logo">
           <img src={flipzLogo} alt="FLIPZ" className="w-[calc(42rem+125px)] sm:w-[calc(50rem+125px)] mx-auto" />

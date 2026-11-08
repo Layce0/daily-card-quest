@@ -7,6 +7,7 @@ import { Navigation } from '@/components/Navigation';
 import { PackRevealFlow } from '@/components/shop/PackRevealFlow';
 import { WinstreakBadge } from '@/components/WinstreakBadge';
 import { CommunityEventBadge } from '@/components/CommunityEventBadge';
+import { AdventCalendarBadge } from '@/components/christmas/AdventCalendarBadge';
 import { Clock, Loader2, Sparkles, Flame, Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -153,7 +154,7 @@ export const IndexHalloween = () => {
     if (isClaiming) return;
 
     if (storedCards <= 0) {
-      toast.info("Le prochain booster n'est pas encore prêt !");
+      toast.info("Le prochain booster n'est pas encore prÃªt !");
       return;
     }
 
@@ -176,12 +177,12 @@ export const IndexHalloween = () => {
       // Enregistrer directement les cartes dans la collection du joueur
       await saveCardsToUserCollection(user.id, result.cards, queryClient);
 
-      // Déclencher immédiatement l'animation d'ouverture et de révélation du booster
+      // DÃ©clencher immÃ©diatement l'animation d'ouverture et de rÃ©vÃ©lation du booster
       setRevealCards(result.cards);
       setShowPackReveal(true);
       play('packTear');
     } catch (error: any) {
-      toast.error(error.message || t('common.error', 'Erreur lors de la récupération'));
+      toast.error(error.message || t('common.error', 'Erreur lors de la rÃ©cupÃ©ration'));
     } finally {
       setIsClaiming(false);
     }
@@ -218,6 +219,7 @@ export const IndexHalloween = () => {
         <div className="absolute top-20 right-4 z-20 flex flex-col items-end gap-2">
           {streakData && <WinstreakBadge streak={streakData.current_streak} />}
           <CommunityEventBadge isHalloween={true} />
+          <AdventCalendarBadge />
         </div>
         <div className="translate-y-[10px]" data-tour="logo">
           <img 
@@ -261,10 +263,10 @@ export const IndexHalloween = () => {
                 />
               </div>
 
-              {/* Pastille de stock et cycle déplacée en bas */}
+              {/* Pastille de stock et cycle dÃ©placÃ©e en bas */}
               <div className="mt-1 mb-1">
                 <span className="text-[11px] text-amber-300/90 font-medium bg-orange-950/60 px-3.5 py-1 rounded-full border border-orange-500/40 shadow-md">
-                  {t('home.storedStock', { current: storedCards, max: 2, defaultValue: `${storedCards}/2 en réserve` })} • Cycle {cycleHours}h
+                  {t('home.storedStock', { current: storedCards, max: 2, defaultValue: `${storedCards}/2 en rÃ©serve` })} â€¢ Cycle {cycleHours}h
                 </span>
               </div>
 
@@ -278,12 +280,12 @@ export const IndexHalloween = () => {
                   {isClaiming ? (
                     <>
                       <Loader2 className="w-3.5 h-3.5 animate-spin text-orange-400" />
-                      <span>Préparation...</span>
+                      <span>PrÃ©paration...</span>
                     </>
                   ) : (
                     <>
                       <Package className="w-3.5 h-3.5 text-orange-400" />
-                      <span>Récupérer mon pack</span>
+                      <span>RÃ©cupÃ©rer mon pack</span>
                       <span className="ml-1 px-1.5 py-0.5 rounded-full bg-orange-500/20 border border-orange-500/40 text-[10px] text-orange-300 font-bold">
                         {storedCards} dispo
                       </span>
@@ -293,7 +295,7 @@ export const IndexHalloween = () => {
               ) : (
                 <div className="text-center mt-2 space-y-2">
                   <p className="text-xs text-orange-300/80 font-medium bg-black/50 px-4 py-1.5 rounded-full border border-orange-500/30 backdrop-blur-sm">
-                    Prochain pack disponible à la fin du compte à rebours
+                    Prochain pack disponible Ã  la fin du compte Ã  rebours
                   </p>
                 </div>
               )}
@@ -302,7 +304,7 @@ export const IndexHalloween = () => {
         )}
       </main>
 
-      {/* FLUX D'OUVERTURE DE PACK COMPLET (SACHET + DÉCOUVERTE CARTE PAR CARTE) */}
+      {/* FLUX D'OUVERTURE DE PACK COMPLET (SACHET + DÃ‰COUVERTE CARTE PAR CARTE) */}
       <PackRevealFlow
         cards={revealCards}
         isOpen={showPackReveal}
