@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Navigation } from '@/components/Navigation';
 import { AdventOpeningDialog } from '@/components/christmas/AdventOpeningDialog';
@@ -6,23 +6,58 @@ import {
   useAdventCalendar, 
   useClaimAdventDoor, 
   resetAdventTestClaims, 
+  setAdventDayOverride,
   getRewardLabel,
   type AdventDoor 
 } from '@/hooks/useAdventCalendar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSfx } from '@/hooks/useSfx';
 import { toast } from 'sonner';
-import { ChevronLeft, Sparkles, Check, RotateCcw } from 'lucide-react';
+import { ChevronLeft, Sparkles, Check, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import christmasTreeImg from '/christmas-tree-gifts.jpg';
+
+// Focal coordinates (x%, y%) for each gift in the 1024x576 scene
+const DAY_FOCUS: Record<number, { x: number; y: number }> = {
+  1:  { x: 10, y: 82 },
+  2:  { x: 22, y: 82 },
+  3:  { x: 33, y: 82 },
+  4:  { x: 44, y: 82 },
+  5:  { x: 55, y: 82 },
+  6:  { x: 67, y: 82 },
+  7:  { x: 12, y: 70 },
+  8:  { x: 21, y: 68 },
+  9:  { x: 30, y: 70 },
+  10: { x: 39, y: 68 },
+  11: { x: 27, y: 56 },
+  12: { x: 37, y: 56 },
+  13: { x: 50, y: 60 },
+  14: { x: 75, y: 82 },
+  15: { x: 84, y: 82 },
+  16: { x: 93, y: 82 },
+  17: { x: 84, y: 72 },
+  18: { x: 91, y: 70 },
+  19: { x: 71, y: 70 },
+  20: { x: 70, y: 56 },
+  21: { x: 80, y: 58 },
+  22: { x: 78, y: 70 },
+  23: { x: 62, y: 66 },
+  24: { x: 61, y: 56 },
+  25: { x: 50, y: 68 },
+};
 
 export default function AdventCalendarPage() {
   const navigate = useNavigate();
   const { user, isAdmin, isModerator } = useAuth();
   const { play } = useSfx();
-  const { doors } = useAdventCalendar();
+  const { doors, todayDay } = useAdventCalendar();
   const { mutateAsync: claimDoor, isPending: isClaiming } = useClaimAdventDoor();
 
   const [openingDoor, setOpeningDoor] = useState<AdventDoor | null>(null);
+  const [isZoomed, setIsZoomed] = useState(true);
+
+  const activeDay = todayDay || 1;
+  const currentFocus = DAY_FOCUS[activeDay] || { x: 10, y: 82 };
 
   // Door #1
   const door1 = doors.find(d => d.day === 1) || {
@@ -66,7 +101,7 @@ export default function AdventCalendarPage() {
   const isDevOrMod = import.meta.env.DEV || isAdmin || isModerator;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0a1628] text-white overflow-x-hidden pb-24 select-none">
+    <div className="min-h-screen flex flex-col bg-[#0a1628] text-white overflow-x-hidden pb-20 select-none">
       {/* Snowflake ambient particles */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         {[...Array(14)].map((_, i) => (
@@ -87,7 +122,7 @@ export default function AdventCalendarPage() {
       </div>
 
       {/* Top Header */}
-      <header className="relative z-10 flex items-center justify-between px-4 pt-4 pb-2">
+      <header className="relative z-10 flex items-center justify-between px-4 pt-3 pb-2 shrink-0">
         <button
           onClick={() => {
             play('navClick');
@@ -100,7 +135,7 @@ export default function AdventCalendarPage() {
         </button>
 
         <div className="flex flex-col items-center">
-          <h1 className="text-sm sm:text-base font-black uppercase tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 drop-shadow-md">
+          <h1 className="text-sm font-black uppercase tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 drop-shadow-md">
             🎄 Calendrier de l'Avent
           </h1>
           <p className="text-[10px] text-red-200 font-bold tracking-wide">FLIPZ Noël 2024</p>
@@ -108,46 +143,82 @@ export default function AdventCalendarPage() {
 
         {/* Claimed badge */}
         <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 border border-slate-700/60 text-[11px] font-bold">
-          <span className="text-yellow-300 font-black">Jour 1</span>
+          <span className="text-yellow-300 font-black">Jour {activeDay}</span>
           {isDoor1Claimed && <span className="text-emerald-400 font-black">✓</span>}
         </div>
       </header>
 
-      {/* Main Interactive Scene */}
-      <div className="relative z-10 w-full max-w-3xl mx-auto px-2 pt-1 flex-1 flex flex-col items-center">
-        {/* 16:9 Image Container */}
+      {/* Main Interactive Scene: fills portrait phone screen dynamically */}
+      <div className="relative z-10 w-full max-w-md mx-auto px-2 flex-1 flex flex-col justify-center">
+        {/* Immersive Viewport */}
         <div 
           onClick={handleOtherGiftsClick}
-          className="relative w-full aspect-[16/9] rounded-3xl overflow-hidden border-2 border-red-900/60 shadow-[0_0_35px_rgba(220,38,38,0.35)] bg-black cursor-pointer"
+          className="relative w-full h-[52vh] sm:h-[58vh] max-h-[520px] rounded-3xl overflow-hidden border-2 border-red-900/60 shadow-[0_0_40px_rgba(220,38,38,0.4)] bg-black cursor-pointer"
         >
-          {/* Exact Background with 25 gifts and F on the tree */}
-          <img
-            src={christmasTreeImg}
-            alt="Sapin de Noël FLIPZ avec tous les cadeaux"
-            className="w-full h-full object-cover select-none pointer-events-none"
-          />
+          {/* Zoom & Pan Camera Stage */}
+          <div
+            className="w-full h-full relative transition-all duration-700 ease-out"
+            style={{
+              transform: isZoomed ? 'scale(1.9)' : 'scale(1)',
+              transformOrigin: isZoomed ? `${currentFocus.x}% ${currentFocus.y}%` : '50% 50%',
+            }}
+          >
+            {/* Background image */}
+            <img
+              src={christmasTreeImg}
+              alt="Sapin de Noël FLIPZ avec tous les cadeaux"
+              className="w-full h-full object-cover select-none pointer-events-none"
+            />
 
-          {/* Completely Invisible Hitbox ONLY on Gift #1 (Bottom Left) */}
+            {/* Completely Invisible Hitbox ONLY on Gift #1 (Bottom Left) */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleOpenGift1();
+              }}
+              style={{
+                left: '1%',
+                top: '72%',
+                width: '14.8%',
+                height: '22%',
+              }}
+              className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-70 transition-opacity"
+              title={isDoor1Claimed ? "Cadeau n°1 (Déjà récupéré ✓)" : "Cadeau n°1"}
+              aria-label="Cadeau numéro 1"
+            />
+          </div>
+
+          {/* Zoom Toggle Pill (Top-Right of Scene) */}
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              handleOpenGift1();
+              play('navClick');
+              setIsZoomed(z => !z);
             }}
-            style={{
-              left: '1%',
-              top: '72%',
-              width: '14.8%',
-              height: '22%',
-            }}
-            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-75 transition-opacity"
-            title={isDoor1Claimed ? "Cadeau n°1 (Déjà récupéré ✓)" : "Cadeau n°1"}
-            aria-label="Cadeau numéro 1"
-          />
+            className="absolute top-3 right-3 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 hover:bg-black/90 border border-white/20 backdrop-blur-md text-white text-[11px] font-bold shadow-lg active:scale-95 transition-all"
+          >
+            {isZoomed ? (
+              <>
+                <ZoomOut className="w-3.5 h-3.5 text-yellow-300" />
+                <span>Dézoomer</span>
+              </>
+            ) : (
+              <>
+                <ZoomIn className="w-3.5 h-3.5 text-yellow-300" />
+                <span>Zoom Jour {activeDay}</span>
+              </>
+            )}
+          </button>
+
+          {/* Vignette Gradients */}
+          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/50 to-transparent pointer-events-none" />
+          <div className="absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-black/40 to-transparent pointer-events-none" />
         </div>
 
-        {/* Action Button: Click hitbox OR click button to claim */}
-        <div className="w-full max-w-sm mt-4 flex flex-col items-center gap-2">
+        {/* Action Button & Instructions: docked cleanly below the scene */}
+        <div className="w-full mt-3 flex flex-col items-center gap-1.5 shrink-0">
           {!isDoor1Claimed ? (
             <button
               type="button"
@@ -165,20 +236,33 @@ export default function AdventCalendarPage() {
           )}
 
           <p className="text-[11px] text-red-200/80 font-semibold text-center">
-            Touche le cadeau n°1 sur l'image ou clique sur le bouton pour récupérer ta récompense !
+            Touche le cadeau n°1 ou clique sur le bouton pour récupérer ta récompense !
           </p>
 
           {/* Test / Reset Button for dev */}
           {isDevOrMod && (
-            <button
-              onClick={() => {
-                resetAdventTestClaims(user?.id);
-                toast.info('Cadeau n°1 réinitialisé (mode test) !');
-              }}
-              className="mt-2 text-[11px] text-amber-300/80 hover:text-amber-200 flex items-center gap-1 underline transition-colors"
-            >
-              <RotateCcw className="w-3 h-3" /> Réinitialiser le cadeau n°1 pour re-tester
-            </button>
+            <div className="flex items-center gap-3 mt-1 text-[11px] text-amber-300/80">
+              <button
+                onClick={() => {
+                  resetAdventTestClaims(user?.id);
+                  toast.info('Cadeau n°1 réinitialisé (mode test) !');
+                }}
+                className="hover:text-amber-200 flex items-center gap-1 underline transition-colors"
+              >
+                <RotateCcw className="w-3 h-3" /> Réinitialiser
+              </button>
+              <span>•</span>
+              <button
+                onClick={() => {
+                  const nextDay = activeDay === 1 ? 2 : activeDay === 2 ? 25 : 1;
+                  setAdventDayOverride(nextDay);
+                  toast.info(`Test focus : Jour ${nextDay}`);
+                }}
+                className="hover:text-amber-200 underline transition-colors"
+              >
+                Changer jour focus (J{activeDay})
+              </button>
+            </div>
           )}
         </div>
       </div>
