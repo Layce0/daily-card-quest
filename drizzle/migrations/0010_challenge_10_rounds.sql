@@ -1,7 +1,10 @@
--- Migration 0010: extend challenge to 10 rounds + fix daily_reset item bug
--- Replaces challenge_commit with new win condition (new_streak=10 instead of 7)
--- Also fixes: daily_reset silently absorbs when reserve already full (no exception)
+-- Migration 0010: 10 rounds, revive run RPC, and streak constraint update
 
+-- 1. Permettre un streak jusqu'à 10 dans challenge_runs
+ALTER TABLE public.challenge_runs DROP CONSTRAINT IF EXISTS challenge_runs_streak_check;
+ALTER TABLE public.challenge_runs ADD CONSTRAINT challenge_runs_streak_check CHECK (streak >= 0 AND streak <= 10);
+
+-- 2. Fonction challenge_commit (10 manches + correctif réserve pleine)
 CREATE OR REPLACE FUNCTION public.challenge_commit(_user_id uuid,_request_id uuid,_action text,_input jsonb,_delivery jsonb) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE r public.challenge_runs; cached jsonb; balance integer; result jsonb; p jsonb; entry jsonb; inv public.challenge_inventory; last_at timestamptz; recharge integer; new_at timestamptz; win boolean; new_streak integer; ids jsonb := '[]'::jsonb;
 BEGIN
@@ -53,7 +56,6 @@ BEGIN
   recharge:=COALESCE((_delivery->>'dailyRecharges')::integer,0);
   IF recharge>0 THEN
    SELECT last_daily_card_at INTO last_at FROM public.profiles WHERE id=_user_id FOR UPDATE;
-   -- FIX: si reserve déjà pleine (last_at NULL ou vieux de 2h+), on recule quand même de 1h par recharge banquée
    IF last_at IS NULL OR last_at<=now()-interval '2 hours' THEN
     UPDATE public.profiles SET last_daily_card_at=now()-interval '1 hour'*recharge WHERE id=_user_id;
    ELSE
@@ -67,3 +69,44 @@ BEGIN
 END; $$;
 REVOKE ALL ON FUNCTION public.challenge_commit(uuid,uuid,text,jsonb,jsonb) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.challenge_commit(uuid,uuid,text,jsonb,jsonb) TO service_role;
+
+-- 3. Fonction challenge_revive_run pour reprendre d'où on était (par pub ou 0.99 €)
+CREATE OR REPLACE FUNCTION public.challenge_revive_run(_run_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=public AS $$
+DECLARE
+  r public.challenge_runs;
+  uid uuid := auth.uid();
+BEGIN
+  IF uid IS NULL THEN
+    RAISE EXCEPTION 'Connexion requise.';
+  END IF;
+
+  SELECT * INTO r FROM public.challenge_runs
+  WHERE id = _run_id AND user_id = uid FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Partie introuvable.';
+  END IF;
+
+  IF r.status <> 'lost' THEN
+    RAISE EXCEPTION 'Cette partie ne peut pas être reprise.';
+  END IF;
+
+  UPDATE public.challenge_runs
+  SET status = 'active', finished_at = NULL, updated_at = now()
+  WHERE id = r.id
+  RETURNING * INTO r;
+
+  RETURN jsonb_build_object(
+    'id', r.id,
+    'streak', r.streak,
+    'status', r.status,
+    'current_card_id', r.current_card_id
+  );
+END;
+$$;
+REVOKE ALL ON FUNCTION public.challenge_revive_run(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.challenge_revive_run(uuid) TO authenticated, service_role;

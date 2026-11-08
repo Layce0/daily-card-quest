@@ -11,10 +11,16 @@ import { ChallengeCoin } from './ChallengeCoin';
 import { Button } from '@/components/ui/button';
 import { 
   ArrowUp, ArrowDown, ShieldCheck, Sparkles, Trophy, 
-  RotateCcw, Package, Zap, Check, X, Flame, ShoppingBag, Crown
+  RotateCcw, Package, Zap, Check, X, Flame, ShoppingBag, Crown, Play, Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { useAdMob } from '@/hooks/useAdMob';
+import { useAuth } from '@/contexts/AuthContext';
+import { useGoogleBilling } from '@/hooks/useGoogleBilling';
+import { useAppleBilling } from '@/hooks/useAppleBilling';
+import { invokeEdgeFunction } from '@/lib/edgeFunctions';
+import { supabase } from '@/integrations/supabase/client';
 
 export const TIERS = CHALLENGE_TIERS;
 
@@ -22,6 +28,11 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
   const game = useMinigame();
   const { play } = useSfx();
   const navigate = useNavigate();
+  const { user, isModerator } = useAuth();
+  const { showRewardedAd, showFakeAd, fakeAdCountdown, dismissFakeAd, isLoading: isAdLoading } = useAdMob();
+  const googleBilling = useGoogleBilling();
+  const appleBilling = useAppleBilling();
+  const [isReviving, setIsReviving] = useState(false);
 
   const [run, setRun] = useState<ChallengeRun | null>(null);
   const [currentCard, setCurrentCard] = useState<GameCard | null>(null);
@@ -75,6 +86,111 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
   useEffect(() => {
     void initGame();
   }, [initGame]);
+
+  // Relancer une partie avec gestion de la pub tous les 10 essais
+  const handleReplay = useCallback(async () => {
+    const ATTEMPTS_KEY = 'flipz_challenge_attempts_count';
+    const currentAttempts = parseInt(localStorage.getItem(ATTEMPTS_KEY) || '0', 10) + 1;
+    localStorage.setItem(ATTEMPTS_KEY, currentAttempts.toString());
+
+    // Pub obligatoire tous les 10 essais (même ad unit que pour les packs)
+    if (currentAttempts % 10 === 0) {
+      toast.info('Petite pause pub (tous les 10 essais) !');
+      await showRewardedAd();
+    }
+
+    await initGame();
+  }, [initGame, showRewardedAd]);
+
+  // Action atomique de reprise (restauration du streak)
+  const doRevive = useCallback(async () => {
+    if (!run?.id) return;
+    setIsReviving(true);
+    setBusy(true);
+    try {
+      const { error } = await supabase.rpc('challenge_revive_run', { _run_id: run.id });
+      if (error) throw error;
+
+      const fresh = await game.action({ action: 'state' });
+      if (fresh.run) {
+        setRun(fresh.run);
+        setCurrentCard(fresh.run.currentCard);
+        setNextCard(null);
+        setIsFlipping(false);
+        setIsRevealed(false);
+        setLastGuessResult(null);
+        setSelectedGuess(null);
+        setClaimedReward(null);
+        play('collectSuccess');
+        toast.success("Série restaurée au Palier " + fresh.run.streak + " !");
+      } else {
+        throw new Error('Impossible de recharger la partie.');
+      }
+    } catch (err: any) {
+      toast.error(err.message || 'Erreur lors de la reprise');
+    } finally {
+      setIsReviving(false);
+      setBusy(false);
+    }
+  }, [run?.id, game.action, play]);
+
+  // Option 1 : Reprendre en regardant une pub
+  const handleAdRevive = useCallback(async () => {
+    if (!run?.id || isReviving) return;
+    setIsReviving(true);
+    try {
+      const watched = await showRewardedAd();
+      if (!watched) {
+        toast.error('Regarde la vidéo jusqu’au bout pour reprendre !');
+        return;
+      }
+      await doRevive();
+    } catch (err: any) {
+      toast.error('Erreur lors de la publicité');
+    } finally {
+      setIsReviving(false);
+    }
+  }, [run?.id, isReviving, showRewardedAd, doRevive]);
+
+  // Option 2 : Reprendre pour 0,99 € (même ID que le Pack Standard 5 cartes)
+  const handlePayRevive = useCallback(async () => {
+    if (!run?.id || isReviving) return;
+    if (!user) {
+      toast.error('Connexion requise.');
+      return;
+    }
+    setIsReviving(true);
+    const packId = 'standard_5'; // ID du pack 0.99 €
+    try {
+      if (appleBilling.isNativeIOS) {
+        await appleBilling.purchase(packId, async () => {
+          await doRevive();
+        });
+        return;
+      }
+      if (googleBilling.isNative) {
+        await googleBilling.purchase(packId, async () => {
+          await doRevive();
+        });
+        return;
+      }
+      if (isModerator) {
+        await invokeEdgeFunction('simulate-payment', { body: { packId } });
+        await doRevive();
+        return;
+      }
+      const res = await invokeEdgeFunction('create-pack-checkout', { body: { packId } });
+      if (res.data?.url) {
+        window.location.href = res.data.url;
+      } else {
+        await doRevive();
+      }
+    } catch (err: any) {
+      toast.error(err.message || 'Paiement annulé');
+    } finally {
+      setIsReviving(false);
+    }
+  }, [run?.id, isReviving, user, appleBilling, googleBilling, isModerator, doRevive]);
 
   // Resync with server state if desynchronized
   const resync = useCallback(async () => {
@@ -449,41 +565,116 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
           <div className="p-4 rounded-2xl bg-card border border-border text-center space-y-2.5 w-full shadow-xl animate-in zoom-in-95">
             {gameOver ? (
               <>
-                <div className="text-base font-black text-foreground">
-                  Série terminée !
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Le butin de cette série a été perdu. L'accès est gratuit et illimité !
-                </p>
+                {streak >= 1 ? (
+                  <div className="p-3.5 sm:p-4 rounded-2xl bg-card border border-amber-500/30 text-center space-y-3 w-full shadow-2xl animate-in zoom-in-95">
+                    {/* Header Seconde chance */}
+                    <div className="flex items-center justify-center gap-1.5 text-amber-400 font-black text-base">
+                      <Sparkles className="w-5 h-5 text-amber-400 fill-amber-400 animate-pulse" />
+                      <span>Seconde Chance !</span>
+                    </div>
 
-                <div className="flex flex-col items-center gap-2 pt-1">
-                  <Button
-                    size="lg"
-                    disabled={busy}
-                    onClick={initGame}
-                    className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-black text-sm rounded-xl shadow-md flex items-center justify-center gap-2"
-                  >
-                    <RotateCcw className="w-4 h-4" /> Rejouer (Accès Illimité)
-                  </Button>
+                    <p className="text-xs text-muted-foreground">
+                      Ne perds pas ta série ! Reprends directement au <b className="text-foreground">Palier {streak}</b> ({loot.toLocaleString('fr-FR')} pièces en jeu).
+                    </p>
 
-                  <div className="flex items-center gap-4 text-xs text-muted-foreground pt-0.5 font-semibold">
-                    <button
-                      type="button"
-                      onClick={onMarket}
-                      className="hover:text-foreground transition-colors flex items-center gap-1"
-                    >
-                      <ShoppingBag className="w-3.5 h-3.5" /> Aller au Marché
-                    </button>
-                    <span>•</span>
-                    <button
-                      type="button"
-                      onClick={() => navigate('/packs')}
-                      className="hover:text-foreground transition-colors"
-                    >
-                      Quitter
-                    </button>
+                    {/* Options de reprise */}
+                    <div className="flex flex-col gap-2 pt-1">
+                      {/* Option 1 : Regarder une pub (Gratuit) */}
+                      <Button
+                        size="lg"
+                        disabled={busy || isReviving || isAdLoading}
+                        onClick={handleAdRevive}
+                        className="w-full h-12 bg-gradient-to-r from-emerald-600 via-green-600 to-emerald-600 hover:from-emerald-500 hover:to-green-500 text-white font-black text-sm rounded-xl shadow-lg border border-emerald-400/40 flex items-center justify-center gap-2"
+                      >
+                        {isReviving ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Play className="w-4 h-4 fill-white" />
+                        )}
+                        <span>Reprendre avec une Pub (Gratuit)</span>
+                      </Button>
+
+                      {/* Option 2 : 0,99 € */}
+                      <Button
+                        size="lg"
+                        disabled={busy || isReviving}
+                        onClick={handlePayRevive}
+                        className="w-full h-12 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 hover:from-amber-400 hover:to-orange-400 text-white font-black text-sm rounded-xl shadow-lg border border-amber-400/40 flex items-center justify-center gap-2"
+                      >
+                        <ShieldCheck className="w-4 h-4" />
+                        <span>Reprendre pour 0,99 €</span>
+                      </Button>
+
+                      {/* Option 3 : Recommencer à zéro */}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={busy || isReviving}
+                        onClick={handleReplay}
+                        className="w-full text-muted-foreground hover:text-foreground text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 mt-1"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Recommencer à zéro (Palier 1)</span>
+                      </Button>
+                    </div>
+
+                    <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground pt-1 font-semibold border-t border-border/50">
+                      <button
+                        type="button"
+                        onClick={onMarket}
+                        className="hover:text-foreground transition-colors flex items-center gap-1"
+                      >
+                        <ShoppingBag className="w-3.5 h-3.5" /> Aller au Marché
+                      </button>
+                      <span>•</span>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/packs')}
+                        className="hover:text-foreground transition-colors"
+                      >
+                        Quitter
+                      </button>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <>
+                    <div className="text-base font-black text-foreground">
+                      Série terminée !
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Le butin de cette série a été perdu. L'accès est gratuit et illimité !
+                    </p>
+
+                    <div className="flex flex-col items-center gap-2 pt-1">
+                      <Button
+                        size="lg"
+                        disabled={busy}
+                        onClick={handleReplay}
+                        className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-black text-sm rounded-xl shadow-md flex items-center justify-center gap-2"
+                      >
+                        <RotateCcw className="w-4 h-4" /> Rejouer (Accès Illimité)
+                      </Button>
+
+                      <div className="flex items-center gap-4 text-xs text-muted-foreground pt-0.5 font-semibold">
+                        <button
+                          type="button"
+                          onClick={onMarket}
+                          className="hover:text-foreground transition-colors flex items-center gap-1"
+                        >
+                          <ShoppingBag className="w-3.5 h-3.5" /> Aller au Marché
+                        </button>
+                        <span>•</span>
+                        <button
+                          type="button"
+                          onClick={() => navigate('/packs')}
+                          className="hover:text-foreground transition-colors"
+                        >
+                          Quitter
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
               </>
             ) : (
               <>
@@ -533,6 +724,34 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
           </div>
         )}
       </div>
+
+      {/* Fake Ad Overlay for Web Testing */}
+      {showFakeAd && (
+        <div className="fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center">
+          <div className="absolute top-4 right-4 flex items-center gap-2">
+            {fakeAdCountdown <= 0 ? (
+              <Button variant="ghost" size="icon" onClick={dismissFakeAd} className="text-white border border-white/30">
+                <X className="w-5 h-5" />
+              </Button>
+            ) : (
+              <span className="text-white/60 text-sm font-mono bg-white/10 rounded-full w-8 h-8 flex items-center justify-center">
+                {fakeAdCountdown}
+              </span>
+            )}
+          </div>
+          <div className="border-2 border-dashed border-white/20 rounded-2xl p-12 flex flex-col items-center gap-4 max-w-sm mx-4">
+            <Play className="w-16 h-16 text-primary" />
+            <p className="text-white text-xl font-display text-center">Visionnage de la pub...</p>
+            <p className="text-white/50 text-sm text-center">Votre série sera restaurée à la fin.</p>
+            <div className="w-full bg-white/10 rounded-full h-2 mt-4">
+              <div 
+                className="bg-primary h-2 rounded-full transition-all duration-1000 ease-linear" 
+                style={{ width: ((5 - fakeAdCountdown) / 5) * 100 + "%" }} 
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       <ChallengeRewardDialog result={prize} onClose={() => setPrize(null)} />
     </section>
