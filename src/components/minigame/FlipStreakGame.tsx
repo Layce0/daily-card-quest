@@ -578,6 +578,92 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                 </Button>
               </div>
             )}
+
+            {/* ── ODDS LIVE ── */}
+            {run?.odds && !isRevealed && (
+              <div className="w-full rounded-2xl bg-card border border-border p-3 flex flex-col gap-2">
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground text-center">Probabilités en direct</p>
+                <div className="flex gap-2">
+                  {/* Plus Forte */}
+                  <div className="flex-1 flex flex-col gap-1">
+                    <div className="flex items-center justify-between text-[11px] font-bold">
+                      <span className="flex items-center gap-1 text-emerald-400"><ArrowUp className="w-3 h-3 stroke-[3]"/>Plus forte</span>
+                      <span className="text-emerald-300 font-black">{Math.round(run.odds.higher * 100)}%</span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-secondary overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                        style={{ width: `${Math.round(run.odds.higher * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                  {/* Moins forte */}
+                  <div className="flex-1 flex flex-col gap-1">
+                    <div className="flex items-center justify-between text-[11px] font-bold">
+                      <span className="flex items-center gap-1 text-blue-400"><ArrowDown className="w-3 h-3 stroke-[3]"/>Moins / =</span>
+                      <span className="text-blue-300 font-black">{Math.round(run.odds.lowerOrEqual * 100)}%</span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-secondary overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-blue-500 transition-all duration-500"
+                        style={{ width: `${Math.round(run.odds.lowerOrEqual * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ── UPCOMING REWARDS ── */}
+            <div className="w-full rounded-2xl bg-card border border-border p-3 flex flex-col gap-2">
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground text-center">Prochaines récompenses</p>
+              <div className="grid grid-cols-5 gap-1">
+                {TIERS.filter(t => t.level > streak && t.level <= Math.min(streak + 5, CHALLENGE_MAX_STREAK)).map((tier) => (
+                  <div
+                    key={tier.level}
+                    className={cn(
+                      "flex flex-col items-center gap-1 p-1.5 rounded-xl border text-center transition-all",
+                      tier.level === streak + 1
+                        ? "bg-amber-500/15 border-amber-500/50 shadow-[0_0_8px_rgba(245,158,11,0.2)]"
+                        : "bg-secondary/30 border-border/40"
+                    )}
+                  >
+                    <span className={cn(
+                      "text-[9px] font-black uppercase",
+                      tier.level === streak + 1 ? "text-amber-300" : "text-muted-foreground"
+                    )}>P{tier.level}</span>
+                    <span className={cn(
+                      "text-[10px] font-black tabular-nums",
+                      tier.level === streak + 1 ? "text-amber-200" : "text-foreground/70"
+                    )}>
+                      {tier.coins >= 1000 ? `${(tier.coins / 1000).toFixed(0)}k` : tier.coins}
+                    </span>
+                    <div className="flex flex-col items-center gap-0.5">
+                      {tier.cardRarity && (
+                        <span className={cn(
+                          "text-[8px] font-bold px-1 py-0.5 rounded-md leading-none",
+                          tier.cardRarity === 'legendary'
+                            ? "bg-amber-500/20 text-amber-300"
+                            : "bg-purple-500/20 text-purple-300"
+                        )}>
+                          {tier.cardRarity === 'legendary' ? '👑 Légen.' : '✨ Épique'}
+                        </span>
+                      )}
+                      {tier.pack && (
+                        <span className="text-[8px] font-bold px-1 py-0.5 rounded-md bg-blue-500/15 text-blue-300 leading-none flex items-center gap-0.5">
+                          <Package className="w-2 h-2"/>Pack
+                        </span>
+                      )}
+                      {tier.potion && (
+                        <span className="text-[8px] font-bold px-1 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 leading-none flex items-center gap-0.5">
+                          <Zap className="w-2 h-2"/>Potion
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </>
         ) : (
           /* Result Card */
