@@ -202,6 +202,15 @@ export const MarketplaceView = memo(() => {
                     </div>
                   )}
 
+                  {item.reward.cards && item.reward.cards.length > 0 && !sold && (
+                    <div className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-center pointer-events-none">
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/90 text-white text-[9px] font-black uppercase tracking-wide shadow-md flex items-center gap-1 backdrop-blur-xs">
+                        <Sparkles className="w-2.5 h-2.5" />
+                        <span>{item.reward.cards[0].count} {item.reward.cards[0].rarity === 'common' ? 'Commune' : item.reward.cards[0].rarity === 'rare' ? 'Rare' : item.reward.cards[0].rarity === 'epic' ? 'Épique' : 'Légendaire'}{item.reward.cards[0].count > 1 ? 's' : ''} garantie{item.reward.cards[0].count > 1 ? 's' : ''}</span>
+                      </span>
+                    </div>
+                  )}
+
                   {sold && (
                     <div className="absolute inset-0 bg-background/80 backdrop-blur-xs flex items-center justify-center">
                       <span className="text-xs font-bold text-destructive tracking-wider uppercase border border-destructive/40 px-2 py-0.5 rounded bg-destructive/10 flex items-center gap-1">

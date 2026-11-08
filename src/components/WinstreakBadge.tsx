@@ -1,5 +1,6 @@
 import { useState, lazy, Suspense, memo } from 'react';
-import { Flame, FlameKindling, Loader2 } from 'lucide-react';
+import { Flame, FlameKindling, Loader2, Shield } from 'lucide-react';
+import { useUserStreak } from '@/hooks/useWinstreak';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRestoreStreak } from '@/hooks/useWinstreak';
@@ -15,6 +16,8 @@ export const WinstreakBadge = memo(({ streak }: WinstreakBadgeProps) => {
   const [open, setOpen] = useState(false);
   const { user } = useAuth();
   const restoreStreak = useRestoreStreak();
+  const { data: streakData } = useUserStreak(user?.id);
+  const shields = streakData?.streak_shields || 0;
   
   const previousStreak = user?.user_metadata?.previous_streak;
   const restoreExpiresAt = user?.user_metadata?.restore_expires_at;
@@ -84,6 +87,13 @@ export const WinstreakBadge = memo(({ streak }: WinstreakBadgeProps) => {
         <span className="text-sm font-bold text-orange-200 font-mono tabular-nums drop-shadow-[0_0_4px_hsl(25_100%_50%_/_0.5)] relative z-10">
           {streak}
         </span>
+
+        {shields > 0 && (
+          <div className="flex items-center gap-0.5 ml-1 pl-1.5 border-l border-orange-400/40 text-emerald-400 text-xs font-black z-10" title={shields + " bouclier(s) actif(s)"}>
+            <Shield className="w-3.5 h-3.5 fill-emerald-400 text-emerald-400" />
+            <span className="text-[11px] font-mono font-bold">{shields}</span>
+          </div>
+        )}
       </button>
 
       <Suspense fallback={null}>

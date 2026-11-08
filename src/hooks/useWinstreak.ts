@@ -17,7 +17,9 @@ export interface UserStreak {
   user_id: string;
   current_streak: number;
   streak_progress: number;
+  streak_shields?: number;
   last_streak_date: string | null;
+  last_collection_at?: string | null;
   updated_at: string;
 }
 
