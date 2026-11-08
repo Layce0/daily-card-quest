@@ -22,6 +22,8 @@ import { BoostersManager } from '@/components/admin/BoostersManager';
 import { GlobalStatsPanel } from '@/components/admin/GlobalStatsPanel';
 import { MarketCatalogManager } from '@/components/admin/MarketCatalogManager';
 import { Rarity, RARITY_CONFIG, GameCard } from '@/types/card';
+import { autoTranslateCard } from '@/utils/translateCard';
+import { Languages } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAllCards, useCreateCard, useDeleteCard, useUploadCardImage, useGiveCard, useAllProfiles } from '@/hooks/useCards';
@@ -53,6 +55,54 @@ const Admin = () => {
     release_date: '',
   });
   const editFileInputRef = useRef<HTMLInputElement>(null);
+  const [isTranslatingCreate, setIsTranslatingCreate] = useState(false);
+  const [isTranslatingEdit, setIsTranslatingEdit] = useState(false);
+
+  const handleTranslateCreate = async () => {
+    if (!formData.title?.trim() && !formData.description?.trim()) {
+      toast.error('Remplissez au moins le titre ou la description en français.');
+      return;
+    }
+    setIsTranslatingCreate(true);
+    try {
+      const translated = await autoTranslateCard(formData.title, formData.description);
+      setFormData(prev => ({
+        ...prev,
+        title_en: translated.title_en || prev.title_en,
+        title_es: translated.title_es || prev.title_es,
+        description_en: translated.description_en || prev.description_en,
+        description_es: translated.description_es || prev.description_es,
+      }));
+      toast.success('✨ Traduction IA effectuée en anglais et espagnol !');
+    } catch (err: any) {
+      toast.error(err?.message || 'Erreur lors de la traduction.');
+    } finally {
+      setIsTranslatingCreate(false);
+    }
+  };
+
+  const handleTranslateEdit = async () => {
+    if (!editFormData.title?.trim() && !editFormData.description?.trim()) {
+      toast.error('Remplissez au moins le titre ou la description en français.');
+      return;
+    }
+    setIsTranslatingEdit(true);
+    try {
+      const translated = await autoTranslateCard(editFormData.title, editFormData.description);
+      setEditFormData(prev => ({
+        ...prev,
+        title_en: translated.title_en || prev.title_en,
+        title_es: translated.title_es || prev.title_es,
+        description_en: translated.description_en || prev.description_en,
+        description_es: translated.description_es || prev.description_es,
+      }));
+      toast.success('✨ Traduction IA effectuée en anglais et espagnol !');
+    } catch (err: any) {
+      toast.error(err?.message || 'Erreur lors de la traduction.');
+    } finally {
+      setIsTranslatingEdit(false);
+    }
+  };
 
   const [giveFormData, setGiveFormData] = useState({
     userId: '',
@@ -296,7 +346,25 @@ const Admin = () => {
           <TabsContent value="cards" className="mt-0 space-y-8 focus-visible:outline-none">
             {/* Create card form */}
             <section className="bg-card/40 border border-border p-5 rounded-2xl">
-              <h2 className="font-display text-lg mb-4 text-foreground">Créer une carte</h2>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="font-display text-lg text-foreground">Créer une carte</h2>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleTranslateCreate}
+                  disabled={isTranslatingCreate}
+                  className="gap-1.5 text-xs font-bold bg-primary/10 border-primary/30 text-primary hover:bg-primary/20 shadow-sm"
+                  title="Traduit automatiquement le titre et la description français vers l'anglais et l'espagnol"
+                >
+                  {isTranslatingCreate ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Languages className="w-3.5 h-3.5 text-primary" />
+                  )}
+                  <span>{isTranslatingCreate ? 'Traduction IA...' : 'Traduire par IA (EN/ES)'}</span>
+                </Button>
+              </div>
               <form onSubmit={handleSubmit} className="space-y-4">
                 {/* Title FR */}
                 <div className="space-y-2">
@@ -685,7 +753,25 @@ const Admin = () => {
       <Dialog open={!!editingCard} onOpenChange={() => setEditingCard(null)}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
+            <div className="flex items-center justify-between w-full pr-6">
             <DialogTitle>Modifier la carte</DialogTitle>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleTranslateEdit}
+              disabled={isTranslatingEdit}
+              className="gap-1.5 text-xs font-bold bg-primary/10 border-primary/30 text-primary hover:bg-primary/20 shadow-sm"
+              title="Traduit automatiquement le titre et la description français vers l'anglais et l'espagnol"
+            >
+              {isTranslatingEdit ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Languages className="w-3.5 h-3.5 text-primary" />
+              )}
+              <span>{isTranslatingEdit ? 'Traduction IA...' : 'Traduire par IA (EN/ES)'}</span>
+            </Button>
+          </div>
           </DialogHeader>
 
           <div className="space-y-4">
