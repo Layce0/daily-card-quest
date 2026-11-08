@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CHALLENGE_TIERS, tierForStreak, CHALLENGE_MAX_STREAK, type ChallengeTier } from '../../../supabase/functions/_shared/challenge/rules';
+import { CHALLENGE_TIERS, tierForStreak, CHALLENGE_MAX_STREAK, type ChallengeTier, rarityLabelFr } from '../../../supabase/functions/_shared/challenge/rules';
 import { useMinigame, type ChallengeRun, type ChallengeState } from '@/hooks/useMinigame';
 import { useSfx } from '@/hooks/useSfx';
 import { GameCard } from '@/types/card';
