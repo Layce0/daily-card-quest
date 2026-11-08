@@ -1,7 +1,7 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Navigation } from '@/components/Navigation';
-import { AdventDoorCard } from '@/components/christmas/AdventDoorCard';
+import { SceneNumberedGift } from '@/components/christmas/SceneNumberedGift';
 import { AdventOpeningDialog } from '@/components/christmas/AdventOpeningDialog';
 import { 
   useAdventCalendar, 
@@ -9,14 +9,15 @@ import {
   getTodayAdventDay, 
   setAdventDayOverride, 
   resetAdventTestClaims, 
+  getRewardLabel,
   type AdventDoor 
 } from '@/hooks/useAdventCalendar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSfx } from '@/hooks/useSfx';
 import { toast } from 'sonner';
-import { ChevronLeft, Snowflake, Sparkles, Check, RotateCcw } from 'lucide-react';
+import { ChevronLeft, Sparkles, Check, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import christmasTreeImg from '/christmas-tree-scene.jpg';
+import christmasTreeImg from '/christmas-tree-scene-f.jpg';
 
 export default function AdventCalendarPage() {
   const navigate = useNavigate();
@@ -24,6 +25,7 @@ export default function AdventCalendarPage() {
   const { play } = useSfx();
   const { doors, isLoading, todayDay } = useAdventCalendar();
   const { mutateAsync: claimDoor, isPending: isClaiming } = useClaimAdventDoor();
+  
   const [openingDoor, setOpeningDoor] = useState<AdventDoor | null>(null);
 
   const daysLeft = todayDay ? 25 - todayDay : null;
@@ -32,10 +34,17 @@ export default function AdventCalendarPage() {
   const todayDoor = todayDay ? doors.find(d => d.day === todayDay) : null;
   const isTodayClaimed = todayDoor?.status === 'claimed';
 
-  const handleDoorOpen = (door: AdventDoor) => {
-    if (door.status !== 'available') return;
-    play('navClick');
-    setOpeningDoor(door);
+  const handleGiftClick = (door: AdventDoor) => {
+    if (door.status === 'available') {
+      play('navClick');
+      setOpeningDoor(door);
+    } else if (door.status === 'claimed') {
+      play('navClick');
+      toast.info(`Cadeau n°${door.day} déjà récupéré : ${getRewardLabel(door.reward)} ✓`);
+    } else {
+      play('navClick');
+      toast(`Patience ! Ce cadeau s'ouvrira le ${door.day} décembre 🎄`);
+    }
   };
 
   const handleClaim = async (day: number) => {
@@ -52,13 +61,13 @@ export default function AdventCalendarPage() {
   const isDevOrMod = import.meta.env.DEV || isAdmin || isModerator;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0a1628] text-white overflow-x-hidden pb-20 select-none">
+    <div className="min-h-screen flex flex-col bg-[#0a1628] text-white overflow-x-hidden pb-24 select-none">
       {/* Snowflake ambient particles */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         {[...Array(14)].map((_, i) => (
           <span
             key={i}
-            className="absolute text-white/25 animate-bounce select-none pointer-events-none"
+            className="absolute text-white/20 animate-bounce select-none pointer-events-none"
             style={{
               left: `${(i * 7.5 + 3) % 100}%`,
               top: `${(i * 9 + 4) % 80}%`,
@@ -72,7 +81,7 @@ export default function AdventCalendarPage() {
         ))}
       </div>
 
-      {/* Header */}
+      {/* Top Header */}
       <header className="relative z-10 flex items-center justify-between px-4 pt-4 pb-2">
         <button
           onClick={() => {
@@ -110,132 +119,100 @@ export default function AdventCalendarPage() {
         </div>
       </header>
 
-      {/* Tree Scene with Cartoon 3D Look */}
-      <div className="relative z-10 w-full px-4 pt-1">
-        <div className="relative rounded-3xl overflow-hidden border-2 border-red-900/60 shadow-[0_0_35px_rgba(220,38,38,0.3)] bg-gradient-to-b from-red-950 to-[#0a1628]">
+      {/* Main Interactive Scene: Tree with Golden 'F' & 25 Numbered Gifts */}
+      <div className="relative z-10 w-full max-w-lg mx-auto px-2 pt-1 flex-1 flex flex-col items-center">
+        <div className="relative w-full aspect-[4/5] sm:aspect-[3/4] max-h-[580px] rounded-3xl overflow-hidden border-2 border-red-900/60 shadow-[0_0_35px_rgba(220,38,38,0.35)] bg-gradient-to-b from-red-950 via-[#0a1628] to-[#060e1a]">
+          {/* Background Illustration with Tree & Golden F */}
           <img
             src={christmasTreeImg}
-            alt="Sapin de Noël FLIPZ"
-            className="w-full object-cover select-none"
-            style={{ maxHeight: '250px', objectPosition: 'center 20%' }}
+            alt="Sapin de Noël FLIPZ avec logo F doré"
+            className="absolute inset-0 w-full h-full object-cover object-top select-none pointer-events-none"
           />
 
-          {/* Vignette / Bottom fade */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0a1628] via-transparent to-transparent pointer-events-none" />
+          {/* Vignette Gradients */}
+          <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0a1628] via-[#0a1628]/60 to-transparent pointer-events-none" />
+          <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/40 to-transparent pointer-events-none" />
 
-          {/* Big Cartoon "OPEN GIFTS!" style button (matching user reference) */}
-          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-full max-w-xs px-4 flex justify-center">
+          {/* 25 Numbered Gifts positioned directly in the scene */}
+          {doors.map((door) => (
+            <SceneNumberedGift
+              key={door.day}
+              door={door}
+              onClick={handleGiftClick}
+              isZooming={openingDoor?.day === door.day}
+            />
+          ))}
+
+          {/* Large Arcade "OPEN GIFTS!" Button anchored at bottom of scene */}
+          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-full max-w-xs px-3 z-30 flex justify-center">
             {availableDoor ? (
               <button
                 type="button"
-                onClick={() => handleDoorOpen(availableDoor)}
-                className="w-full bg-gradient-to-b from-[#ffea38] via-[#ffd000] to-[#f59e0b] hover:brightness-110 active:translate-y-1 text-black font-black text-sm uppercase px-6 py-3 rounded-2xl border-2 border-black border-b-[6px] border-b-amber-700 shadow-[0_8px_25px_rgba(245,158,11,0.6)] tracking-wide flex items-center justify-center gap-2 select-none transition-all active:border-b-2"
+                onClick={() => handleGiftClick(availableDoor)}
+                className="w-full bg-gradient-to-b from-[#ffea38] via-[#ffd000] to-[#f59e0b] hover:brightness-110 active:translate-y-1 text-black font-black text-xs sm:text-sm uppercase px-5 py-3 rounded-2xl border-2 border-black border-b-[6px] border-b-amber-700 shadow-[0_8px_25px_rgba(245,158,11,0.6)] tracking-wide flex items-center justify-center gap-2 select-none transition-all active:border-b-2"
               >
-                <Sparkles className="w-5 h-5 fill-black stroke-black animate-pulse" />
-                <span>OUVRIR MES CADEAUX !</span>
+                <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 fill-black stroke-black animate-pulse" />
+                <span>OUVRIR LE CADEAU DU JOUR #{availableDoor.day} !</span>
               </button>
             ) : isTodayClaimed ? (
-              <div className="w-full bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 font-black text-xs uppercase px-4 py-2.5 rounded-2xl flex items-center justify-center gap-2 backdrop-blur-md">
+              <div className="w-full bg-emerald-950/85 border border-emerald-500/50 text-emerald-300 font-black text-xs uppercase px-4 py-2.5 rounded-2xl flex items-center justify-center gap-2 backdrop-blur-md shadow-lg">
                 <Check className="w-4 h-4 text-emerald-400 stroke-[3]" />
-                <span>Cadeau d'aujourd'hui déjà récupéré !</span>
+                <span>Cadeau #{todayDay} déjà récupéré !</span>
               </div>
             ) : (
-              <div className="w-full bg-slate-900/80 border border-slate-700/50 text-slate-400 font-bold text-xs uppercase px-4 py-2.5 rounded-2xl flex items-center justify-center gap-1.5 backdrop-blur-md">
+              <div className="w-full bg-slate-900/85 border border-slate-700/50 text-slate-300 font-bold text-xs uppercase px-4 py-2.5 rounded-2xl flex items-center justify-center gap-1.5 backdrop-blur-md shadow-lg">
                 <span>Rendez-vous demain pour le prochain cadeau !</span>
               </div>
             )}
           </div>
         </div>
-      </div>
 
-      {/* Dev / Moderator Quick Day Switcher */}
-      {isDevOrMod && (
-        <div className="relative z-10 mx-4 mt-3 p-2.5 rounded-2xl bg-slate-900/90 border border-amber-500/40 text-xs">
-          <div className="flex items-center justify-between gap-2 mb-1.5 text-[11px] font-bold text-amber-300">
-            <span className="flex items-center gap-1">
-              🛠️ <b>Mode Test Calendrier</b> (Actuel : Jour {todayDay})
-            </span>
-            <button
-              onClick={() => {
-                resetAdventTestClaims(user?.id);
-                toast.info('Réinitialisation des ouvertures de test effectuée !');
-              }}
-              className="text-[10px] text-muted-foreground hover:text-white flex items-center gap-1 underline"
-            >
-              <RotateCcw className="w-3 h-3" /> Réinitialiser
-            </button>
-          </div>
-          <div className="flex flex-wrap gap-1">
-            {[1, 5, 10, 12, 17, 21, 23, 24, 25].map((d) => (
+        {/* Small hint label */}
+        <p className="text-[11px] text-red-200/70 font-semibold text-center mt-2">
+          🎁 Touche un cadeau numéroté pour l'ouvrir selon l'ordre des jours !
+        </p>
+
+        {/* Dev / Moderator Quick Day Switcher */}
+        {isDevOrMod && (
+          <div className="w-full mt-3 p-2.5 rounded-2xl bg-slate-900/90 border border-amber-500/40 text-xs">
+            <div className="flex items-center justify-between gap-2 mb-1.5 text-[11px] font-bold text-amber-300">
+              <span className="flex items-center gap-1">
+                🛠️ <b>Mode Test</b> (Jour simulé : J{todayDay})
+              </span>
               <button
-                key={d}
                 onClick={() => {
-                  setAdventDayOverride(d);
-                  toast.success(`Simulé : ${d} Décembre`);
+                  resetAdventTestClaims(user?.id);
+                  toast.info('Réinitialisation des ouvertures de test effectuée !');
                 }}
-                className={cn(
-                  'px-2 py-0.5 rounded-md font-mono text-[10px] font-black border transition-all',
-                  todayDay === d
-                    ? 'bg-amber-400 text-black border-amber-300 font-black shadow-sm'
-                    : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
-                )}
+                className="text-[10px] text-muted-foreground hover:text-white flex items-center gap-1 underline"
               >
-                J{d}
+                <RotateCcw className="w-3 h-3" /> Réinitialiser
               </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Grid of 25 Doors */}
-      <div className="relative z-10 flex-1 px-4 pb-20 pt-4">
-        {isLoading ? (
-          <div className="flex items-center justify-center py-12 gap-2 text-red-300">
-            <Snowflake className="w-5 h-5 animate-spin" />
-            <span className="text-sm font-bold">Chargement du calendrier...</span>
-          </div>
-        ) : (
-          <>
-            {/* Legend */}
-            <div className="flex items-center justify-center gap-3 mb-3 text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block shadow-[0_0_8px_rgba(239,68,68,0.8)]" />
-                Disponible
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
-                Ouvert
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-slate-700 inline-block" />
-                Fermé
-              </span>
             </div>
-
-            <div className="grid grid-cols-5 gap-2">
-              {doors.slice(0, 24).map((door) => (
-                <AdventDoorCard
-                  key={door.day}
-                  door={door}
-                  onOpen={handleDoorOpen}
-                />
+            <div className="flex flex-wrap gap-1">
+              {[1, 5, 10, 12, 17, 21, 23, 24, 25].map((d) => (
+                <button
+                  key={d}
+                  onClick={() => {
+                    setAdventDayOverride(d);
+                    toast.success(`Jour simulé : ${d} Décembre`);
+                  }}
+                  className={cn(
+                    'px-2 py-0.5 rounded-md font-mono text-[10px] font-black border transition-all',
+                    todayDay === d
+                      ? 'bg-amber-400 text-black border-amber-300 font-black shadow-sm'
+                      : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                  )}
+                >
+                  J{d}
+                </button>
               ))}
-
-              {/* Day 25 — Grand Cadeau de Noël */}
-              {doors[24] && (
-                <AdventDoorCard
-                  key={25}
-                  door={doors[24]}
-                  onOpen={handleDoorOpen}
-                  isGrandPrize
-                />
-              )}
             </div>
-          </>
+          </div>
         )}
       </div>
 
-      {/* Opening animation dialog */}
+      {/* Opening Animation Dialog (Gift zooms in to center and reveals reward!) */}
       <AdventOpeningDialog
         door={openingDoor}
         onClose={() => setOpeningDoor(null)}
