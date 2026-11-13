@@ -1009,6 +1009,7 @@ export type Database = {
         Args: { _cycle_id: number; _item_id: string; _user_id: string }
         Returns: undefined
       }
+      challenge_revive_run: { Args: { _run_id: string }; Returns: Json }
       claim_daily_card_cooldown: {
         Args: {
           _claimed_at: string
