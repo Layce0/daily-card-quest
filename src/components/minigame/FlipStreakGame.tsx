@@ -23,10 +23,12 @@ import { invokeEdgeFunction } from '@/lib/edgeFunctions';
 import { supabase } from '@/integrations/supabase/client';
 import { CardSelectorDialog } from './CardSelectorDialog';
 import { saveCardObtainedAt } from '@/hooks/useCards';
+import { useTranslation } from 'react-i18next';
 
 export const TIERS = CHALLENGE_TIERS;
 
 export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
+  const { t } = useTranslation();
   const game = useMinigame();
   const { play } = useSfx();
   const navigate = useNavigate();
@@ -96,20 +98,10 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
     void initGame();
   }, [initGame]);
 
-  // Relancer une partie avec gestion de la pub tous les 10 essais
+  // Relancer une partie
   const handleReplay = useCallback(async () => {
-    const ATTEMPTS_KEY = 'flipz_challenge_attempts_count';
-    const currentAttempts = parseInt(localStorage.getItem(ATTEMPTS_KEY) || '0', 10) + 1;
-    localStorage.setItem(ATTEMPTS_KEY, currentAttempts.toString());
-
-    // Pub obligatoire tous les 10 essais (même ad unit que pour les packs)
-    if (currentAttempts % 10 === 0) {
-      toast.info('Petite pause pub (tous les 10 essais) !');
-      await showRewardedAd();
-    }
-
     await initGame();
-  }, [initGame, showRewardedAd]);
+  }, [initGame]);
 
   // Action atomique de reprise (restauration du streak)
   const doRevive = useCallback(async () => {
@@ -156,7 +148,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
     try {
       const watched = await showRewardedAd();
       if (!watched) {
-        toast.error('Regarde la vidéo jusqu’au bout pour reprendre !');
+        toast.error(t('minigame.watchAdFullError'));
         return;
       }
       setAdReviveUsed(true);
@@ -165,7 +157,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
       }
       await doRevive();
     } catch (err: any) {
-      toast.error('Erreur lors de la publicité');
+      toast.error(t('minigame.adError'));
     } finally {
       setIsReviving(false);
     }
@@ -202,7 +194,8 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
       if (res.data?.url) {
         window.location.href = res.data.url;
       } else {
-        await doRevive();
+        // Pas d'URL de checkout : le paiement n'a PAS démarré, aucune reprise gratuite
+        throw new Error(res.error?.message || t('minigame.paymentUnavailable'));
       }
     } catch (err: any) {
       toast.error(err.message || 'Paiement annulé');
@@ -363,7 +356,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-3 text-center p-4">
         <Sparkles className="w-6 h-6 text-primary animate-spin" />
-        <p className="text-xs font-semibold text-muted-foreground">Préparation de la partie...</p>
+        <p className="text-xs font-semibold text-muted-foreground">{t('minigame.preparing')}</p>
       </div>
     );
   }
@@ -379,12 +372,12 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
         <div className="flex items-center justify-between text-xs px-0.5">
           <div className="flex items-center gap-1.5 font-black text-muted-foreground">
             <Flame className="w-4 h-4 text-orange-400 fill-orange-400" />
-            <span>Série <b className="text-foreground text-sm">{streak}/10</b></span>
+            <span>{t('minigame.streak')} <b className="text-foreground text-sm">{streak}/10</b></span>
           </div>
 
           <div className="flex items-center gap-1 font-black text-amber-400 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded-full text-[11px]">
             <Trophy className="w-3.5 h-3.5" />
-            <span>Objectif : 50 000</span>
+            <span>{t('minigame.targetCoins')}</span>
             <ChallengeCoin className="h-3.5 w-3.5" />
           </div>
         </div>
@@ -472,12 +465,12 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
       {!finished && (
         <div className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-card border border-border shadow-sm text-xs">
           <div className="flex items-center gap-1.5 font-bold text-muted-foreground">
-            <span className="text-[11px] uppercase tracking-wider">Objectif :</span>
-            <span className="text-foreground font-black">Palier {streak + 1}</span>
+            <span className="text-[11px] uppercase tracking-wider">{t('minigame.target')}</span>
+            <span className="text-foreground font-black">{t('minigame.tier')} {streak + 1}</span>
           </div>
 
           <div className="flex items-center gap-1.5">
-            <span className="text-muted-foreground font-semibold">Si tu réussis :</span>
+            <span className="text-muted-foreground font-semibold">{t('minigame.ifYouSucceed')}</span>
             <div className="flex items-center gap-1 font-black text-amber-300 text-sm">
               <span>+{nextTier?.coins.toLocaleString('fr-FR')}</span>
               <ChallengeCoin className="h-4 w-4" />
@@ -533,10 +526,10 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
               >
                 <div className="flex items-center gap-1.5 text-xs sm:text-sm font-black tracking-wide">
                   <ArrowUp className="w-4 h-4 stroke-[3]" />
-                  <span>PLUS FORTE</span>
+                  <span>{t('minigame.higher')}</span>
                 </div>
                 <span className="text-[10px] sm:text-[11px] font-semibold text-emerald-100/90 leading-tight mt-0.5">
-                  Rareté supérieure
+                  {t('minigame.higherDesc')}
                 </span>
               </button>
 
@@ -553,10 +546,10 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
               >
                 <div className="flex items-center gap-1.5 text-xs sm:text-sm font-black tracking-wide">
                   <ArrowDown className="w-4 h-4 stroke-[3]" />
-                  <span>MOINS FORTE</span>
+                  <span>{t('minigame.lowerOrEqual')}</span>
                 </div>
                 <span className="text-[10px] sm:text-[11px] font-bold text-amber-300 leading-tight mt-0.5">
-                  ≤ Ou égale (victoire !)
+                  {t('minigame.lowerOrEqualDesc')}
                 </span>
               </button>
             </div>
@@ -573,7 +566,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                   )}
                 >
                   <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-primary-foreground" />
-                  <span>Sécuriser mon butin : <b className="text-primary-foreground ml-0.5 font-black">{loot.toLocaleString('fr-FR')}</b> pièces</span>
+                  <span>{t('minigame.secureLoot')} <b className="text-primary-foreground ml-0.5 font-black">{loot.toLocaleString('fr-FR')}</b> {t('minigame.coins')}</span>
                   <ChallengeCoin className="h-4 w-4 drop-shadow-sm" />
                 </Button>
               </div>
@@ -590,11 +583,11 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                     {/* Header Seconde chance */}
                     <div className="flex items-center justify-center gap-1.5 text-amber-400 font-black text-base">
                       <Sparkles className="w-5 h-5 text-amber-400 fill-amber-400" />
-                      <span>Seconde Chance !</span>
+                      <span>{t('minigame.secondChance')}</span>
                     </div>
 
                     <p className="text-xs text-muted-foreground">
-                      Ne perds pas ta série ! Reprends directement au <b className="text-foreground">Palier {streak}</b> ({loot.toLocaleString('fr-FR')} pièces en jeu).
+                      {t('minigame.dontLoseStreak')} <b className="text-foreground">{t('minigame.tier')} {streak}</b> ({loot.toLocaleString('fr-FR')} {t('minigame.coinsAtStake')}).
                     </p>
 
                     {/* Options de reprise */}
@@ -603,7 +596,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                       {isAdAlreadyUsed ? (
                         <div className="w-full py-2.5 px-3 rounded-xl bg-secondary/50 border border-border text-muted-foreground text-xs flex items-center justify-center gap-1.5 font-bold">
                           <Check className="w-4 h-4 text-emerald-400 stroke-[3]" />
-                          <span>Pub déjà utilisée pour cette partie (1 max)</span>
+                          <span>{t('minigame.adAlreadyUsed')}</span>
                         </div>
                       ) : (
                         <Button
@@ -617,7 +610,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                           ) : (
                             <Play className="w-4 h-4 fill-white" />
                           )}
-                          <span>Reprendre avec une Pub (Gratuit • 1 fois max)</span>
+                          <span>{t('minigame.reviveWithAd')}</span>
                         </Button>
                       )}
 
@@ -629,7 +622,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                         className="w-full h-12 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 hover:from-amber-400 hover:to-orange-400 text-white font-black text-sm rounded-xl shadow-lg border border-amber-400/40 flex items-center justify-center gap-2"
                       >
                         <ShieldCheck className="w-4 h-4" />
-                        <span>Reprendre pour 0,99 € (Illimité)</span>
+                        <span>{t('minigame.reviveWithMoney')}</span>
                       </Button>
 
                       {/* Option 3 : Recommencer à zéro */}
@@ -641,7 +634,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                         className="w-full text-muted-foreground hover:text-foreground text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 mt-1"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        <span>Recommencer à zéro (Palier 1)</span>
+                        <span>{t('minigame.restartFromZero')}</span>
                       </Button>
                     </div>
 
@@ -651,7 +644,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                         onClick={onMarket}
                         className="hover:text-foreground transition-colors flex items-center gap-1"
                       >
-                        <ShoppingBag className="w-3.5 h-3.5" /> Aller au Marché
+                        <ShoppingBag className="w-3.5 h-3.5" /> {t('minigame.goToMarket')}
                       </button>
                       <span>•</span>
                       <button
@@ -666,10 +659,10 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                 ) : (
                   <>
                     <div className="text-base font-black text-foreground">
-                      Série terminée !
+                      {t('minigame.streakOver')}
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Le butin de cette série a été perdu. L'accès est gratuit et illimité !
+                      {t('minigame.streakOverDesc')}
                     </p>
 
                     <div className="flex flex-col items-center gap-2 pt-1">
@@ -688,7 +681,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                           onClick={onMarket}
                           className="hover:text-foreground transition-colors flex items-center gap-1"
                         >
-                          <ShoppingBag className="w-3.5 h-3.5" /> Aller au Marché
+                          <ShoppingBag className="w-3.5 h-3.5" /> {t('minigame.goToMarket')}
                         </button>
                         <span>•</span>
                         <button
@@ -713,7 +706,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                 <div className="flex items-center justify-center gap-1.5 text-sm text-foreground font-black">
                   <span>+{(claimedReward?.coins || loot).toLocaleString('fr-FR')}</span>
                   <ChallengeCoin className="h-4 w-4" />
-                  <span className="text-muted-foreground font-normal">ajoutées à votre cagnotte</span>
+                  <span className="text-muted-foreground font-normal">{t('minigame.lootAdded')}</span>
                 </div>
 
                 {claimedReward?.cardRarity && (
@@ -769,7 +762,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                     onClick={onMarket}
                     className="flex-1 h-11 font-black text-xs sm:text-sm rounded-xl border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
                   >
-                    <ShoppingBag className="w-4 h-4 mr-1.5" /> Marché
+                    <ShoppingBag className="w-4 h-4 mr-1.5" /> {t('tradeOverview.marketplaceTab')}
                   </Button>
                 </div>
               </>
@@ -792,9 +785,9 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
             if (user?.id) {
               await supabase.from('user_cards').insert({ user_id: user.id, card_id: card.id });
             }
-            saveCardObtainedAt(card.id);
+            saveCardObtainedAt(user?.id, card.id);
             play('collectSuccess');
-            toast.success(`🎉 Carte ${card.title} ajoutée à votre collection !`);
+            toast.success(t('minigame.cardAddedToCollection', { title: card.title }));
           } catch (e) {
             console.warn('Failed to insert user card', e);
           }
@@ -817,8 +810,8 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
           </div>
           <div className="border-2 border-dashed border-white/20 rounded-2xl p-12 flex flex-col items-center gap-4 max-w-sm mx-4">
             <Play className="w-16 h-16 text-primary" />
-            <p className="text-white text-xl font-display text-center">Visionnage de la pub...</p>
-            <p className="text-white/50 text-sm text-center">Votre série sera restaurée à la fin.</p>
+            <p className="text-white text-xl font-display text-center">{t('minigame.watchingAd')}</p>
+            <p className="text-white/50 text-sm text-center">{t('minigame.streakRestoredAfter')}</p>
             <div className="w-full bg-white/10 rounded-full h-2 mt-4">
               <div 
                 className="bg-primary h-2 rounded-full transition-all duration-1000 ease-linear" 

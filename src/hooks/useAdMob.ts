@@ -11,7 +11,7 @@ import { useAuth } from '@/contexts/AuthContext';
 // ---------------------------------------------------------------------------
 const ADMOB_APP_ID = 'ca-app-pub-6710624405927150~1172824240';
 const REWARDED_AD_UNIT_IOS = 'ca-app-pub-6710624405927150/1387023183';
-const REWARDED_AD_UNIT_ANDROID = 'ca-app-pub-6710624405927150/1193855607';
+const REWARDED_AD_UNIT_ANDROID = 'ca-app-pub-6710624405927150/1148212433';
 
 // Unités de test officielles Google (mode test admin / dev uniquement)
 const TEST_REWARDED_AD_UNIT_IOS = 'ca-app-pub-3940256099942544/1712485313';
@@ -50,9 +50,16 @@ const ensureAdMobInitialized = (isTesting: boolean): Promise<boolean> => {
         }
       }
 
-      // 3. Initialisation du SDK AdMob
+      // 3. Initialisation du SDK AdMob avec restriction stricte du contenu publicitaire
+      // Conforme aux règles Google Play / Content Rating & Families Policy
       await AdMob.initialize({
         initializeForTesting: isTesting,
+        maxAdContentRating: MaxAdContentRating.General, // Limite strictement aux pubs Tout Public (G / PEGI 3)
+        // App déclarée "Conçu pour les familles" sur Google Play : les requêtes doivent
+        // être marquées child-directed pour que AdMob ne serve que des créatives
+        // certifiées Families (bouton de fermeture visible dès les 5 premières secondes).
+        tagForChildDirectedTreatment: true,
+        tagForUnderAgeOfConsent: false,
       });
       console.log('[AdMob] Initialized');
       return true;
@@ -85,6 +92,8 @@ export const useAdMob = () => {
 
   // État de préchargement de la vidéo récompensée
   const isAdReadyRef = useRef<boolean>(false);
+  // État miroir pour les consommateurs React : une ref seule ne re-déclenche pas de rendu
+  const [isAdReady, setIsAdReady] = useState<boolean>(false);
   const isPreloadingRef = useRef<boolean>(false);
   const preloadRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -112,10 +121,12 @@ export const useAdMob = () => {
         'preloadRewardVideoAd'
       );
       isAdReadyRef.current = true;
+      setIsAdReady(true);
       console.log('[AdMob] Rewarded video successfully preloaded & ready!');
     } catch (error) {
       console.warn('[AdMob] Preload failed (retrying in 20s):', error);
       isAdReadyRef.current = false;
+      setIsAdReady(false);
       // Retente discrètement dans 20 secondes si le réseau ou AdMob était temporairement indisponible
       if (preloadRetryTimerRef.current) clearTimeout(preloadRetryTimerRef.current);
       preloadRetryTimerRef.current = setTimeout(() => {
@@ -199,14 +210,17 @@ export const useAdMob = () => {
         setIsLoading(false);
         // Marque l'annonce comme consommée et lance immédiatement le préchargement de la suivante
         isAdReadyRef.current = false;
+        setIsAdReady(false);
         preloadRewardedAd();
         resolve(result);
       };
 
-      // Timer de sécurité : si la pub se bloque, débloque après 30s
+      // Timer de sécurité : si la pub se bloque, débloque après 30s.
+      // La récompense n'est créditée que si l'événement Rewarded a été reçu —
+      // jamais en cas de simple blocage, sinon la récompense serait gratuite.
       const safetyTimer = setTimeout(() => {
-        console.warn('[AdMob] show safety timeout — graceful pass');
-        settle(true);
+        console.warn('[AdMob] show safety timeout — settle with earned reward:', rewardEarned);
+        settle(rewardEarned);
       }, 30_000);
 
       // 1. Enregistrement de tous les listeners
@@ -276,9 +290,9 @@ export const useAdMob = () => {
     try {
       return await showNativeRewardedAd();
     } catch (error) {
-      console.warn('[AdMob] unexpected error — graceful pass:', error);
+      console.warn('[AdMob] unexpected error — no reward granted:', error);
       setIsLoading(false);
-      return true;
+      return false;
     }
   }, [isLoading, isNative, showFakeRewardedAd, showNativeRewardedAd]);
 
@@ -286,9 +300,9 @@ export const useAdMob = () => {
     showRewardedAd, 
     isLoading, 
     isNative, 
-    showFakeAd, 
-    fakeAdCountdown, 
+    showFakeAd,
+    fakeAdCountdown,
     dismissFakeAd,
-    isAdReady: isAdReadyRef.current 
+    isAdReady
   };
 };
