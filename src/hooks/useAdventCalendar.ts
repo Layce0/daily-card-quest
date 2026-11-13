@@ -146,7 +146,7 @@ export function getRewardLabel(reward: AdventDoorReward): string {
 }
 
 export function getRewardEmoji(reward: AdventDoorReward): string {
-  if (reward.day === 25) return '🎅';
+  if (reward.badge) return '🎅';
   if (reward.pack?.type === 'noel_legendary') return '👑';
   if (reward.pack?.type === 'noel_epic') return '✨';
   if (reward.pack?.type === 'noel_rare') return '💎';
@@ -185,7 +185,7 @@ export function useAdventCalendar() {
       let remoteClaims: number[] = [];
       if (user) {
         try {
-          const { data, error } = await supabase
+          const { data, error } = await (supabase as any)
             .from('advent_claims')
             .select('day')
             .eq('user_id', user.id);

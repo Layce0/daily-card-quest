@@ -792,7 +792,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
             if (user?.id) {
               await supabase.from('user_cards').insert({ user_id: user.id, card_id: card.id });
             }
-            saveCardObtainedAt(card.id);
+            saveCardObtainedAt(user?.id, card.id);
             play('collectSuccess');
             toast.success(`🎉 Carte ${card.title} ajoutée à votre collection !`);
           } catch (e) {

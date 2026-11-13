@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useEvents, GameEvent, getDefaultHalloweenEvent } from '@/hooks/useEvents';
+import { useEvents, GameEvent, getDefaultHalloweenEvent, getDefaultChristmasEvent } from '@/hooks/useEvents';
 import { isChristmasEventActive, setChristmasEventActive } from '@/hooks/useAdventCalendar';
 import { useBoosters, Booster } from '@/hooks/useBoosters';
 import { Button } from '@/components/ui/button';
