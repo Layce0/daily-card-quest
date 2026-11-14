@@ -14,6 +14,7 @@
 - Jokers : on choisit la carte avant de payer
 
 ## Phase 1 — Défi finalisé et vérifié
+- [ ] Prix du marché modifiables dans Catalogue Défi : stockage protégé, affichage et achat au même prix, tests et vérification réelle.
 - [x] Balayage des jokers effectué : éligibilité fournie par le serveur, annulation/renouvellement et clics répétés protégés, deuxième récompense locale supprimée en fin de partie ; trio acheté après annulation/reprise, trois exemplaires choisis lus dans la collection et débit exact de 20 500 vérifié. 9 tests réussis, compilation OK ; achats terminés inchangés. Audit détaillé dans docs/joker-flow-audit.md.
 - [x] Validation des jokers corrigée et déployée : index fixe par choix, 9 tests ciblés réussis ; achat réel du Coffret des Maîtres avec deux choix accepté, débit exact vérifié, achat enregistré et marché toujours visible. Le test historique des sept paliers échoue déjà car les règles contiennent dix paliers ; laissé inchangé hors périmètre.
 - [x] Règles partagées étendues à vingt paliers, maximum 20 et palier final 500 000 pièces ; challenge redéployée, 19 tests ciblés réussis. Paliers 11–19 ajoutés progressivement faute de montants fournis.

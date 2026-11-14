@@ -205,6 +205,24 @@ export type Database = {
         }
         Relationships: []
       }
+      challenge_market_prices: {
+        Row: {
+          item_id: string
+          price: number
+          updated_at: string
+        }
+        Insert: {
+          item_id: string
+          price: number
+          updated_at?: string
+        }
+        Update: {
+          item_id?: string
+          price?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       challenge_purchases: {
         Row: {
           created_at: string

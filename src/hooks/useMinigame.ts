@@ -5,11 +5,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { getCycleMarketItems, MARKET_CYCLE_DURATION_MS, type ShopCatalogItem } from '@/lib/minigameShopCatalog';
 import type { GameCard } from '@/types/card';
 import type { StoredPack } from '@/types/inventory';
+import { marketItemPrice } from '../../supabase/functions/_shared/challenge/prices';
 
 export { MARKET_CYCLE_DURATION_MS };
 export interface ChallengeRun { id: string; streak: number; status: string; currentCard: GameCard; odds: { higher: number; lowerOrEqual: number } }
 export interface ChallengeInventoryEntry { id: string; kind: 'pack' | 'potion'; payload: any; consumed_at: string | null; expires_at: string | null; created_at: string }
-export interface ChallengeState { coins: number; cycleId: number; serverTime: number; halloween: boolean; jokerCardIds?: Record<string, string[]>; purchasedSlots: string[]; inventory: ChallengeInventoryEntry[]; deliveredIds?: string[]; run: ChallengeRun | null; revealedCard?: GameCard; win?: boolean; stale?: boolean; cards?: GameCard[]; opened?: StoredPack; lastDailyCardAt: string | null }
+export interface ChallengeState { coins: number; cycleId: number; serverTime: number; halloween: boolean; marketPrices?: Record<string,number>; jokerCardIds?: Record<string, string[]>; purchasedSlots: string[]; inventory: ChallengeInventoryEntry[]; deliveredIds?: string[]; run: ChallengeRun | null; revealedCard?: GameCard; win?: boolean; stale?: boolean; cards?: GameCard[]; opened?: StoredPack; lastDailyCardAt: string | null }
 export async function challengeRequest(body: Record<string, unknown>): Promise<ChallengeState> {
   const { data, error } = await supabase.functions.invoke('challenge', { body });
   if (error) {
@@ -31,12 +32,13 @@ export const useMinigame = () => {
   useEffect(() => { if (state.data && state.data.cycleId !== cycleId) void state.refetch(); }, [cycleId, state.data?.cycleId]);
   const secondsRemaining = Math.max(0, Math.ceil(((cycleId + 1) * MARKET_CYCLE_DURATION_MS - now - offset) / 1000));
   const { data: itemImages = {} } = useQuery({ queryKey: ['market-item-images'], queryFn: async () => { const { data, error } = await supabase.from('market_item_images').select('item_id,image_url'); if (error) throw error; return Object.fromEntries((data || []).map(r => [r.item_id, r.image_url])); }, staleTime: 60000 });
-  const marketItems = useMemo(() => getCycleMarketItems(cycleId, state.data?.halloween || false).map(item => itemImages[item.id] ? { ...item, imageUrl: itemImages[item.id] } : item), [cycleId, state.data?.halloween, itemImages]);
+  const marketItems = useMemo(() => getCycleMarketItems(cycleId, state.data?.halloween || false).map(item => ({ ...item, price: marketItemPrice(item,state.data?.marketPrices ?? {}), imageUrl: itemImages[item.id] ?? item.imageUrl })), [cycleId, state.data?.halloween, state.data?.marketPrices, itemImages]);
   const action = useCallback(async (body: Record<string, unknown>) => {
     const request = { requestId: crypto.randomUUID(), ...body };
     let result: ChallengeState;
     try { result = await challengeRequest(request); }
     catch (error) {
+      if (error instanceof Error && error.message.startsWith('Le prix a changé')) void qc.invalidateQueries({queryKey:['challenge-state',user?.id]});
       if (!(error instanceof Error) || error.message !== 'Action impossible. Réessayez.') throw error;
       result = await challengeRequest(request);
     }
@@ -49,6 +51,6 @@ export const useMinigame = () => {
     window.dispatchEvent(new CustomEvent('flipz:inventory-updated'));
     return result;
   }, [qc, user]);
-  const buyMarketItem = (item: ShopCatalogItem, selectedCardIds: string[] = [], purchaseCycleId = cycleId) => action({ action: 'buy', itemId: item.id, cycleId: purchaseCycleId, selectedCardIds });
+  const buyMarketItem = (item: ShopCatalogItem, selectedCardIds: string[] = [], purchaseCycleId = cycleId) => action({ action: 'buy', itemId: item.id, cycleId: purchaseCycleId, selectedCardIds, expectedPrice:item.price });
   return { coins: state.data?.coins || 0, data: state.data, isLoading: state.isLoading, error: state.error, refresh: state.refetch, action, marketItems, purchasedSlots: state.data?.cycleId === cycleId ? state.data.purchasedSlots : [], buyMarketItem, secondsRemaining, countdown: `${Math.floor(secondsRemaining / 60).toString().padStart(2, '0')}:${(secondsRemaining % 60).toString().padStart(2, '0')}` };
 };

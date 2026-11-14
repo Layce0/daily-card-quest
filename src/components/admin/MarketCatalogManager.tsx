@@ -6,8 +6,9 @@ import { useUploadCardImage } from '@/hooks/useCards';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { Search, Upload, Trash2, Coins, Loader2, ImageIcon } from 'lucide-react';
+import { Search, Upload, Trash2, Coins, Loader2, ImageIcon, Save, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { isValidMarketPrice, marketItemPrice, MAX_MARKET_PRICE } from '../../../supabase/functions/_shared/challenge/prices';
 
 const TIER_LABELS: Record<number, string> = {
   1: 'Tier 1 · 50-250',
@@ -45,6 +46,31 @@ export const MarketCatalogManager = () => {
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const upload = useUploadCardImage();
+  const [priceDrafts, setPriceDrafts] = useState<Record<string,string>>({});
+  const { data: prices = {} } = useQuery({
+    queryKey: ['challenge-market-prices'],
+    queryFn: async () => {
+      const {data,error} = await supabase.from('challenge_market_prices').select('item_id,price');
+      if(error) throw error;
+      return Object.fromEntries((data ?? []).map(row => [row.item_id,row.price])) as Record<string,number>;
+    },
+  });
+  const savePrice = useMutation({
+    mutationFn: async ({itemId,price}:{itemId:string;price:number|null}) => {
+      if(price !== null && !isValidMarketPrice(price)) throw new Error('Saisissez un prix entier positif ou nul.');
+      const {error} = price === null
+        ? await supabase.from('challenge_market_prices').delete().eq('item_id',itemId)
+        : await supabase.from('challenge_market_prices').upsert({item_id:itemId,price,updated_at:new Date().toISOString()});
+      if(error) throw error;
+    },
+    onSuccess: (_, {itemId}) => {
+      setPriceDrafts(previous => { const next={...previous}; delete next[itemId]; return next; });
+      void queryClient.invalidateQueries({queryKey:['challenge-market-prices']});
+      void queryClient.invalidateQueries({queryKey:['challenge-state']});
+      toast.success('Prix enregistré.');
+    },
+    onError: error => toast.error(error.message),
+  });
 
   const { data: images = {}, isLoading } = useQuery({
     queryKey: ['market-item-images'],
@@ -183,9 +209,26 @@ export const MarketCatalogManager = () => {
                       <td className="px-3 py-2 text-xs whitespace-nowrap">{TYPE_LABELS[item.type] || item.type}</td>
                       <td className="px-3 py-2 text-xs whitespace-nowrap">{RARITY_LABELS[item.rarity]}</td>
                       <td className="px-3 py-2 text-xs whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1 text-amber-300 font-semibold">
-                          <Coins className="w-3 h-3" />{item.price.toLocaleString()}
-                        </span>
+                        <div className="flex items-center gap-1">
+                          <Coins className="w-3 h-3 text-primary" />
+                          <Input type="number" min={0} max={MAX_MARKET_PRICE} step={1}
+                            aria-label={`Prix de ${item.title}`}
+                            className="w-28 h-8 text-xs"
+                            value={priceDrafts[item.id] ?? marketItemPrice(item,prices)}
+                            onChange={event => setPriceDrafts(previous => ({...previous,[item.id]:event.target.value}))} />
+                          <Button size="icon" variant="ghost" className="h-8 w-8" title="Enregistrer le prix"
+                            aria-label={`Enregistrer le prix de ${item.title}`}
+                            disabled={savePrice.isPending || priceDrafts[item.id] === undefined || priceDrafts[item.id]?.trim() === '' || !isValidMarketPrice(Number(priceDrafts[item.id]))}
+                            onClick={() => savePrice.mutate({itemId:item.id,price:Number(priceDrafts[item.id])})}>
+                            <Save className="w-4 h-4" />
+                          </Button>
+                          <Button size="icon" variant="ghost" className="h-8 w-8" title="Rétablir le prix initial"
+                            aria-label={`Rétablir le prix de ${item.title}`}
+                            disabled={savePrice.isPending || prices[item.id] === undefined}
+                            onClick={() => savePrice.mutate({itemId:item.id,price:null})}>
+                            <RotateCcw className="w-4 h-4" />
+                          </Button>
+                        </div>
                       </td>
                       <td className="px-3 py-2">
                         <div className="flex items-center justify-end gap-1.5">

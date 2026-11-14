@@ -11,6 +11,7 @@
  - Challenge mutations use authenticated Edge Functions and a service-only transactional commit with request IDs; wallet locks, run versions and persistent inventory prevent duplicate payouts or partial purchases.
  - Resolve joker selections by fixed selection index in the shared joker resolver, never by incrementing inside a pool search; candidate order must not skip choices or reject valid purchases.
  - Joker selectors use server-provided eligible card IDs and retain the originating market cycle; terminal challenge rewards display the delivered receipt, never a second client-side claim.
+ - Market price overrides live in an admin-write/player-read table and use shared price validation; challenge loads authoritative prices and rejects changed quotes before charging, leaving settled receipts unchanged.
  - Challenge potions are activated server-side and their boosts use interpolated administrator probability tables; never trust phone-local values for server rewards.
  - Daily streak expiry uses last_collection_at rather than updated_at because inventory/shield updates must not restart the collection window.
  - Scope player app_config reads to allowlisted shared display settings and the caller's referral-history key; unknown settings and referral-code mappings remain admin-only to prevent cross-player disclosure.
