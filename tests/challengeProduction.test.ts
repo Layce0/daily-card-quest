@@ -1,13 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHALLENGE_TIERS, guessOdds, winsRarityGuess } from '../supabase/functions/_shared/challenge/rules';
+import { CHALLENGE_TIERS, CHALLENGE_MAX_STREAK, tierForStreak, guessOdds, winsRarityGuess } from '../supabase/functions/_shared/challenge/rules';
 import { interpolateWeights } from '../supabase/functions/_shared/challenge/probabilities';
 import { getCycleId, MARKET_CYCLE_DURATION_MS, MINIGAME_SHOP_CATALOG } from '../supabase/functions/_shared/challenge/catalog';
 
-test('seven cashout tiers pay 15, 40, 100, 250, 600, 1400 and 3500 coins', () => {
-  assert.deepEqual(CHALLENGE_TIERS.map(t => t.coins), [15, 40, 100, 250, 600, 1400, 3500]);
+test('challenge has twenty consecutive cashout tiers and ends at streak 20', () => {
+  assert.equal(CHALLENGE_MAX_STREAK, 20);
+  assert.deepEqual(CHALLENGE_TIERS.map(t => t.level), Array.from({ length: 20 }, (_, index) => index + 1));
+  assert.deepEqual(CHALLENGE_TIERS.map(t => t.coins), [15, 40, 100, 250, 600, 1400, 3500, 8000, 20000, 50000, 65000, 85000, 110000, 140000, 180000, 225000, 280000, 340000, 415000, 500000]);
 });
-test('jackpot delivers five ultra cards and one guaranteed legendary', () => {
+test('tier 20 pays 500000 coins rather than 50000', () => {
+  assert.equal(tierForStreak(20)?.coins, 500000);
+});
+test('tier seven keeps its five ultra cards and guaranteed legendary', () => {
   assert.equal(CHALLENGE_TIERS[6].pack?.cardCount, 5);
   assert.equal(CHALLENGE_TIERS[6].pack?.type, 'ultra');
   assert.equal(CHALLENGE_TIERS[6].cardRarity, 'legendary');
