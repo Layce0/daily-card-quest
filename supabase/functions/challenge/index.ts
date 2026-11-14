@@ -43,6 +43,9 @@ Deno.serve(async req => {
     const halloween = !!eventBooster || events.some((e: {name:string}) => /halloween/i.test(e.name));
     const all: Card[] = await checked(db.from('cards').select('*').lte('release_date',new Date(now).toISOString().slice(0,10)));
     const base = all.filter(c => !c.booster_id);
+    const eventPool = all.filter(c => !!c.booster_id && halloween && (eventBooster ? c.booster_id===eventBooster.id : boosters.some((b:any)=>b.id===c.booster_id && b.is_active && /halloween/i.test(b.name))));
+    const poolFor=(rarity:string) => rarity==='event' ? eventPool : base.filter(c=>c.rarity===rarity);
+    const jokerCardIds = Object.fromEntries(['rare','epic','legendary','event'].map(rarity => [rarity,poolFor(rarity).map(card => card.id)]));
     const counts = Object.fromEntries(CHALLENGE_RARITIES.map(r => [r,base.filter(c => c.rarity===r).length])) as Record<typeof CHALLENGE_RARITIES[number],number>;
     const safeRun = (r: any) => r ? { id:r.id, streak:r.streak, status:r.status, currentCard:all.find(c => c.id===r.current_card_id), odds:guessOdds(all.find(c => c.id===r.current_card_id)?.rarity || 'common',counts) } : null;
     const state = async () => {
@@ -51,7 +54,7 @@ Deno.serve(async req => {
       const inventory = await checked(db.from('challenge_inventory').select('*').eq('user_id',user.id).order('created_at',{ascending:false}));
       const run = await checked(db.from('challenge_runs').select('*').eq('user_id',user.id).eq('status','active').maybeSingle());
       const profile = await checked(db.from('profiles').select('last_daily_card_at').eq('id',user.id).maybeSingle());
-      return { coins:wallet?.coins || 0, cycleId, serverTime:Date.now(), halloween, purchasedSlots:purchases.map((p:any)=>p.item_id), inventory, run:safeRun(run), lastDailyCardAt:profile?.last_daily_card_at };
+      return { coins:wallet?.coins || 0, cycleId, serverTime:Date.now(), halloween, jokerCardIds, purchasedSlots:purchases.map((p:any)=>p.item_id), inventory, run:safeRun(run), lastDailyCardAt:profile?.last_daily_card_at };
     };
     if (body.action==='state') return reply(await state());
     if (!body.requestId) return reply({ error:'Identifiant de demande manquant.' },400);
@@ -82,8 +85,6 @@ Deno.serve(async req => {
       input={itemId:item.id,cycleId,price:item.price}; reward=item.reward;
     } else { if(!body.inventoryId) return reply({error:'Objet manquant.'},400); input={inventoryId:body.inventoryId}; }
     const cards: Card[]=[]; const inventory: {kind:string;payload:unknown}[]=[];
-    const eventPool = all.filter(c => !!c.booster_id && halloween && (eventBooster ? c.booster_id===eventBooster.id : boosters.some((b:any)=>b.id===c.booster_id && b.is_active && /halloween/i.test(b.name))));
-    const poolFor=(rarity:string) => rarity==='event' ? eventPool : base.filter(c=>c.rarity===rarity);
     for(const r of reward.cards || []) for(let i=0;i<r.count;i++) cards.push(pick(poolFor(r.rarity)));
     try { cards.push(...resolveJokerCards(reward,body.selectedCardIds,poolFor)); }
     catch(error) { return reply({error:error instanceof Error ? error.message : 'Sélection de cartes invalide.'},400); }

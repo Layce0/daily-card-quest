@@ -21,8 +21,6 @@ import { useGoogleBilling } from '@/hooks/useGoogleBilling';
 import { useAppleBilling } from '@/hooks/useAppleBilling';
 import { invokeEdgeFunction } from '@/lib/edgeFunctions';
 import { supabase } from '@/integrations/supabase/client';
-import { CardSelectorDialog } from './CardSelectorDialog';
-import { saveCardObtainedAt } from '@/hooks/useCards';
 
 export const TIERS = CHALLENGE_TIERS;
 
@@ -36,9 +34,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
   const appleBilling = useAppleBilling();
   const [isReviving, setIsReviving] = useState(false);
   const [adReviveUsed, setAdReviveUsed] = useState(false);
-  const [jokerOpen, setJokerOpen] = useState(false);
-  const [jokerRarity, setJokerRarity] = useState<'rare' | 'epic' | 'legendary' | 'event'>('epic');
-  const [chosenJokerCard, setChosenJokerCard] = useState<GameCard | null>(null);
+  const [rewardCards, setRewardCards] = useState<GameCard[]>([]);
 
   const [run, setRun] = useState<ChallengeRun | null>(null);
   const [currentCard, setCurrentCard] = useState<GameCard | null>(null);
@@ -81,8 +77,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
       setSelectedGuess(null);
       setClaimedReward(null);
       setAdReviveUsed(false);
-      setChosenJokerCard(null);
-      setJokerOpen(false);
+      setRewardCards([]);
       setRound(r => r + 1);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Partie indisponible.');
@@ -290,6 +285,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
     if (result.run.status === 'won') {
       setClaimedReward(tierForStreak(result.run.streak || CHALLENGE_MAX_STREAK));
       setPrize(result);
+      setRewardCards(result.cards ?? []);
     }
     actionLock.current = false;
   }, [play]);
@@ -327,6 +323,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
       setRun(result.run);
       setClaimedReward(tierForStreak(streak));
       setPrize(result);
+      setRewardCards(result.cards ?? []);
       play('collectSuccess');
     } catch (e) {
       if (isStale(e)) {
@@ -716,31 +713,13 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                   <span className="text-muted-foreground font-normal">ajoutées à votre cagnotte</span>
                 </div>
 
-                {claimedReward?.cardRarity && (
-                  <div className="pt-1">
-                    {chosenJokerCard ? (
-                      <div className="flex items-center gap-2 p-2 rounded-xl bg-purple-500/15 border border-purple-400/40 text-purple-200 text-xs font-bold">
-                        <img src={chosenJokerCard.image_url} alt={chosenJokerCard.title} className="w-8 h-10 object-cover rounded-md border border-purple-400/50" />
-                        <div className="flex flex-col text-left">
-                          <span className="text-[10px] text-purple-400 uppercase">Joker {rarityLabelFr(claimedReward.cardRarity)} Choisi</span>
-                          <span className="font-extrabold text-foreground">{chosenJokerCard.title}</span>
-                        </div>
-                      </div>
-                    ) : (
-                      <Button
-                        size="sm"
-                        onClick={() => {
-                          setJokerRarity(claimedReward.cardRarity || 'epic');
-                          setJokerOpen(true);
-                        }}
-                        className="w-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 hover:from-amber-400 hover:to-orange-400 text-black font-black text-xs h-10 rounded-xl shadow-lg flex items-center justify-center gap-1.5"
-                      >
-                        <Crown className="w-4 h-4 fill-black" />
-                        <span>👑 Choisir ma Carte {rarityLabelFr(claimedReward.cardRarity)} (Joker) !</span>
-                      </Button>
-                    )}
+                {rewardCards.map((card, index) => (
+                  <div key={`${card.id}:${index}`} className="flex items-center gap-2 pt-1 text-xs font-bold text-foreground">
+                    <img src={card.image_url} alt={card.title} className="w-8 h-10 object-contain rounded-md" />
+                    <span>{card.title} · {rarityLabelFr(card.rarity)}</span>
+                    <Check className="w-4 h-4 text-primary" />
                   </div>
-                )}
+                ))}
 
                 {claimedReward && (claimedReward.potion || claimedReward.pack) && (
                   <div className="flex flex-wrap justify-center gap-1.5 text-[11px] pt-0.5">
@@ -777,29 +756,6 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
           </div>
         )}
       </div>
-
-      {/* Joker Card Selector Dialog (Strict single pick) */}
-      <CardSelectorDialog
-        open={jokerOpen && !chosenJokerCard}
-        onOpenChange={setJokerOpen}
-        targetRarity={jokerRarity}
-        title={`Joker Palier ${streak} : Choisissez votre Carte ${rarityLabelFr(jokerRarity)}`}
-        onCardSelected={async (card) => {
-          if (chosenJokerCard) return; // Strict guard: exactly one joker card per claim
-          setJokerOpen(false);
-          setChosenJokerCard(card);
-          try {
-            if (user?.id) {
-              await supabase.from('user_cards').insert({ user_id: user.id, card_id: card.id });
-            }
-            saveCardObtainedAt(user?.id, card.id);
-            play('collectSuccess');
-            toast.success(`🎉 Carte ${card.title} ajoutée à votre collection !`);
-          } catch (e) {
-            console.warn('Failed to insert user card', e);
-          }
-        }}
-      />
 
       {/* Fake Ad Overlay for Web Testing */}
       {showFakeAd && (

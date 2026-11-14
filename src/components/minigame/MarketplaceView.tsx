@@ -1,4 +1,4 @@
-import { memo, useState, useMemo } from 'react';
+import { memo, useState, useMemo, useRef, useEffect } from 'react';
 import { useMinigame } from '@/hooks/useMinigame';
 import { ShopCatalogItem } from '@/lib/minigameShopCatalog';
 import { Clock, ShoppingBag, Check, Sparkles, Zap, Package, Shield, Crown, RefreshCw } from 'lucide-react';
@@ -40,7 +40,7 @@ const TYPE_CONFIG: Record<string, { label: string; icon: any; color: string }> =
 };
 
 export const MarketplaceView = memo(() => {
-  const { coins, marketItems, purchasedSlots, buyMarketItem, countdown } = useMinigame();
+  const { coins, data, marketItems, purchasedSlots, buyMarketItem, countdown } = useMinigame();
 
   const [filterType, setFilterType] = useState<string>('all');
 
@@ -52,17 +52,35 @@ export const MarketplaceView = memo(() => {
   const [selection, setSelection] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [prize, setPrize] = useState<ChallengeState | null>(null);
+  const purchaseLock = useRef(false);
+  const selectionCycle = useRef<number | null>(null);
+
+  const cancelSelection = () => {
+    setJokerOpen(false);
+    setPendingItem(null);
+    setSelection([]);
+    selectionCycle.current = null;
+  };
+
+  useEffect(() => {
+    if (pendingItem && selectionCycle.current !== data?.cycleId) {
+      cancelSelection();
+      toast.info('Le marché vient de se renouveler. Choisissez un nouvel article.');
+    }
+  }, [data?.cycleId, pendingItem]);
 
   const purchase = async (item: ShopCatalogItem, ids: string[] = []) => {
-    if (busy) return;
+    if (purchaseLock.current) return;
+    purchaseLock.current = true;
     setBusy(item.id);
     try {
-      const result = await buyMarketItem(item, ids);
+      const result = await buyMarketItem(item, ids, selectionCycle.current ?? data?.cycleId);
       setPrize(result);
       toast.success(`${item.title} obtenu !`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Achat impossible.');
     } finally {
+      purchaseLock.current = false;
       setBusy(null);
     }
   };
@@ -83,6 +101,8 @@ export const MarketplaceView = memo(() => {
   };
 
   const handleBuy = (item: ShopCatalogItem) => {
+    if (purchaseLock.current || !data) return;
+    selectionCycle.current = data.cycleId;
     if (item.reward.jokers?.length) choose(item, []);
     else void purchase(item);
   };
@@ -261,10 +281,11 @@ export const MarketplaceView = memo(() => {
       </div>
 
       <CardSelectorDialog 
-        key={selection.length} 
+        key={`${pendingItem?.id}:${selection.length}:${jokerOpen}`} 
         open={jokerOpen} 
-        onOpenChange={setJokerOpen} 
+        onOpenChange={open => { if (!open) cancelSelection(); }} 
         targetRarity={jokerRarity} 
+        eligibleCardIds={data?.jokerCardIds?.[jokerRarity] ?? []}
         title={jokerTitle} 
         onCardSelected={card => { 
           if (pendingItem) choose(pendingItem, [...selection, card.id]); 
