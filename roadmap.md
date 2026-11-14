@@ -14,6 +14,7 @@
 - Jokers : on choisit la carte avant de payer
 
 ## Phase 1 — Défi finalisé et vérifié
+- [x] Validation des jokers corrigée et déployée : index fixe par choix, 9 tests ciblés réussis ; achat réel du Coffret des Maîtres avec deux choix accepté, débit exact vérifié, achat enregistré et marché toujours visible. Le test historique des sept paliers échoue déjà car les règles contiennent dix paliers ; laissé inchangé hors périmètre.
 - [ ] Activer la fin de partie à la dixième manche côté serveur, vérifier la cohérence des règles et conserver les protections existantes.
 - [x] Règles et catalogue partagés client/serveur (paliers, rareté, cycle de 5 min, 100 objets avec récompenses structurées)
 - [x] Catalogue : chaque objet livre exactement ce que dit sa description (bundles, doubles jokers, recharges, boucliers)

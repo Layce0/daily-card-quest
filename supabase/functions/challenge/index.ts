@@ -10,6 +10,7 @@ import { getCycleMarketItems, getCycleId, type ChallengeReward } from '../_share
 import { tierForStreak, winsRarityGuess, guessOdds, CHALLENGE_RARITIES, CHALLENGE_MAX_STREAK } from '../_shared/challenge/rules.ts';
 import { interpolateWeights } from '../_shared/challenge/probabilities.ts';
 import { readChallengeBoosts } from '../_shared/challenge/boosts.ts';
+import { resolveJokerCards } from '../_shared/challenge/jokers.ts';
 
 const Body = z.object({ action: z.enum(['state','start','guess','cashout','buy','open','activate']), requestId: z.uuid().optional(), runId: z.uuid().optional(), streak: z.number().int().min(0).max(20).optional(), guess: z.enum(['higher','lower_or_equal']).optional(), itemId: z.string().max(100).optional(), cycleId: z.number().int().optional(), selectedCardIds: z.array(z.uuid()).max(10).default([]), inventoryId: z.uuid().optional() });
 type Card = { id: string; rarity: string; booster_id: string | null; [key: string]: unknown };
@@ -84,9 +85,8 @@ Deno.serve(async req => {
     const eventPool = all.filter(c => !!c.booster_id && halloween && (eventBooster ? c.booster_id===eventBooster.id : boosters.some((b:any)=>b.id===c.booster_id && b.is_active && /halloween/i.test(b.name))));
     const poolFor=(rarity:string) => rarity==='event' ? eventPool : base.filter(c=>c.rarity===rarity);
     for(const r of reward.cards || []) for(let i=0;i<r.count;i++) cards.push(pick(poolFor(r.rarity)));
-    let selected=0;
-    for(const r of reward.jokers || []) for(let i=0;i<r.count;i++) { const card=poolFor(r.rarity).find(c=>c.id===body.selectedCardIds[selected++]); if(!card) return reply({error:'Choisissez toutes les cartes du joker avant l’achat.'},400); cards.push(card); }
-    if(selected!==body.selectedCardIds.length) return reply({error:'Sélection de cartes invalide.'},400);
+    try { cards.push(...resolveJokerCards(reward,body.selectedCardIds,poolFor)); }
+    catch(error) { return reply({error:error instanceof Error ? error.message : 'Sélection de cartes invalide.'},400); }
     const boosts=await readChallengeBoosts(db,user.id);
     for(const pack of reward.packs || []) {
       const pool=pack.type==='halloween' ? eventPool : base;
