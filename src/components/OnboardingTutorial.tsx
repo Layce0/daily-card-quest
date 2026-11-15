@@ -236,14 +236,14 @@ export const OnboardingTutorial = () => {
         setRevealedCards(res.cards);
         setMinimized(true);
         setIsRevealing(true);
-        toast.success(t('onboarding.packReceived', 'Pack de bienvenue reçu !'));
+        toast.success(t('onboarding.packReceived'));
       } else {
         // No cards? just move on
         advanceStep();
       }
     } catch (e) {
       console.error(e);
-      toast.error(t('onboarding.packError', 'Impossible de récupérer le pack, on continue'));
+      toast.error(t('onboarding.packError'));
       advanceStep();
     } finally {
       setClaimingPack(false);
@@ -477,7 +477,7 @@ export const OnboardingTutorial = () => {
                 {claimingPack ? (
                   <><Loader2 className="w-4 h-4 animate-spin" /> {t('common.loading')}</>
                 ) : (
-                  <><Gift className="w-4 h-4" /> {t('onboarding.openWelcomePack', 'Ouvrir mon pack')}</>
+                  <><Gift className="w-4 h-4" /> {t('onboarding.openWelcomePack')}</>
                 )}
               </Button>
             ) : (

@@ -1,4 +1,5 @@
-import { useState, useRef } from 'react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { PackRevealFlow } from '@/components/shop/PackRevealFlow';
@@ -6,12 +7,13 @@ import { useMinigame, type ChallengeState } from '@/hooks/useMinigame';
 import type { StoredPack } from '@/types/inventory';
 import { Package, Zap, Archive, Sparkles, Layers } from 'lucide-react';
 import { toast } from 'sonner';
+import { localizePackName, localizePotionName } from '@/lib/catalogI18n';
 
 export function ChallengeRewardDialog({ result, onClose }: { result: ChallengeState | null; onClose: () => void }) {
+  const { t } = useTranslation();
   const { action } = useMinigame();
   const [busy, setBusy] = useState<string | null>(null);
   const [opened, setOpened] = useState<StoredPack | null>(null);
-  const useLock = useRef(false);
 
   const entries = result?.inventory.filter(entry => !entry.consumed_at) || [];
   // Show only newly delivered entries, not the player's older inventory.
@@ -19,8 +21,7 @@ export function ChallengeRewardDialog({ result, onClose }: { result: ChallengeSt
   const directCards = (result as any)?.cards || [];
 
   const useItem = async (id: string, kind: 'pack' | 'potion') => {
-    if (useLock.current) return;
-    useLock.current = true;
+    if (busy) return;
     setBusy(id);
     try {
       const reply = await action({ action: kind === 'pack' ? 'open' : 'activate', inventoryId: id });
@@ -28,13 +29,12 @@ export function ChallengeRewardDialog({ result, onClose }: { result: ChallengeSt
         setOpened(reply.opened); 
         onClose(); 
       } else { 
-        toast.success('Potion activée.'); 
+        toast.success(t('minigame.potionActivated')); 
         onClose(); 
       }
     } catch (error) { 
-      toast.error(error instanceof Error ? error.message : 'Action impossible.'); 
+      toast.error(error instanceof Error ? error.message : t('minigame.errorAction')); 
     } finally { 
-      useLock.current = false;
       setBusy(null); 
     }
   };
@@ -44,7 +44,7 @@ export function ChallengeRewardDialog({ result, onClose }: { result: ChallengeSt
       instanceId: 'direct_' + Date.now(),
       packId: 'direct_reward',
       packType: 'standard',
-      name: directCards.length > 1 ? `Lot de ${directCards.length} Cartes Garanties` : 'Carte Mystère Obtenue',
+      name: directCards.length > 1 ? t('minigame.directPackMany', { count: directCards.length }) : t('minigame.directPackOne'),
       cardCount: directCards.length,
       cards: directCards,
       obtainedAt: new Date().toISOString()
@@ -60,7 +60,7 @@ export function ChallengeRewardDialog({ result, onClose }: { result: ChallengeSt
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-primary font-black">
             <Sparkles className="w-5 h-5 text-primary" />
-            <span>Votre butin obtenu !</span>
+            <span>{t('minigame.claimReward')}</span>
           </DialogTitle>
         </DialogHeader>
         
@@ -70,14 +70,14 @@ export function ChallengeRewardDialog({ result, onClose }: { result: ChallengeSt
             <div className="border-b border-border pb-4">
               <p className="font-bold flex items-center gap-2 text-foreground text-sm">
                 <Layers className="h-5 w-5 text-amber-400" />
-                <span>{directCards.length > 1 ? `${directCards.length} Cartes Garanties` : '1 Carte Garantie'}</span>
+                <span>{t('minigame.cardsGuaranteed', { count: directCards.length })}</span>
               </p>
               <Button 
                 className="w-full mt-3 bg-amber-500 hover:bg-amber-400 text-black font-black text-xs gap-1.5" 
                 onClick={handleRevealDirectCards}
               >
                 <Sparkles className="w-4 h-4" />
-                <span>Ouvrir et découvrir mes cartes ({directCards.length})</span>
+                <span>{t('minigame.openAndDiscover', { count: directCards.length })}</span>
               </Button>
             </div>
           )}
@@ -87,7 +87,7 @@ export function ChallengeRewardDialog({ result, onClose }: { result: ChallengeSt
             <div key={entry.id} className="border-b border-border pb-4 last:border-b-0">
               <p className="font-bold flex items-center gap-2 text-foreground text-sm">
                 {entry.kind === 'pack' ? <Package className="h-5 w-5 text-primary" /> : <Zap className="h-5 w-5 text-amber-400" />}
-                <span>{entry.payload.name}</span>
+                <span>{entry.kind === 'pack' ? localizePackName(entry.payload.name, t) : localizePotionName(entry.payload.name, t)}</span>
               </p>
               <Button 
                 className="w-full mt-3 font-bold text-xs gap-1.5" 
@@ -95,7 +95,7 @@ export function ChallengeRewardDialog({ result, onClose }: { result: ChallengeSt
                 onClick={() => useItem(entry.id, entry.kind)}
               >
                 <Sparkles className="w-4 h-4" />
-                <span>{entry.kind === 'pack' ? 'Ouvrir maintenant' : 'Utiliser maintenant'}</span>
+                <span>{entry.kind === 'pack' ? t('inventory.openNow') : t('inventory.useNow')}</span>
               </Button>
             </div>
           ))}
@@ -103,7 +103,7 @@ export function ChallengeRewardDialog({ result, onClose }: { result: ChallengeSt
 
         <Button variant="outline" disabled={!!busy} onClick={onClose} className="w-full text-xs font-semibold">
           <Archive className="w-4 h-4 mr-1.5" />
-          <span>Fermer / Garder en réserve</span>
+          <span>{t('minigame.closeKeepInReserve')}</span>
         </Button>
       </DialogContent>
     </Dialog>

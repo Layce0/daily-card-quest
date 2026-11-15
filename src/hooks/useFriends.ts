@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 
 export interface Friend {
   id: string;
@@ -51,6 +52,7 @@ export const generateFriendCode = (userId: string | undefined): string => {
 };
 
 export const useFriends = () => {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const storageKey = getStorageKey(user?.id);
 
@@ -128,20 +130,20 @@ export const useFriends = () => {
   const addFriend = useCallback(async (codeOrUsername: string, customNickname?: string): Promise<boolean> => {
     const raw = codeOrUsername.trim();
     if (!raw) {
-      toast.error('Veuillez entrer un code ami ou un pseudo.');
+      toast.error(t('friends.enterCodeOrUsername'));
       return false;
     }
     const cleanInput = raw.toUpperCase();
     const myCode = myFriendCode.toUpperCase();
     if (cleanInput === myCode || (user?.id && cleanInput === user.id.toUpperCase())) {
-      toast.error('Vous ne pouvez pas vous ajouter vous-même comme ami !');
+      toast.error(t('friends.cannotAddSelf'));
       return false;
     }
     const alreadyFriend = data.friends.some(
       f => f.friendCode.toUpperCase() === cleanInput || f.username.toLowerCase() === raw.toLowerCase()
     );
     if (alreadyFriend) {
-      toast.info('Cet ami est déjà dans votre liste.');
+      toast.info(t('friends.alreadyInList'));
       return false;
     }
     let foundUsername = customNickname?.trim() || '';
@@ -194,7 +196,7 @@ export const useFriends = () => {
     };
     const nextFriends = [newFriend, ...data.friends];
     saveFriends({ friends: nextFriends });
-    toast.success(foundUsername + ' a été ajouté à vos amis !');
+    toast.success(t('friends.friendAdded', { name: foundUsername }));
     return true;
   }, [data.friends, myFriendCode, saveFriends, user?.id]);
 
@@ -203,14 +205,14 @@ export const useFriends = () => {
     const nextFriends = data.friends.filter(f => f.id !== friendId);
     saveFriends({ friends: nextFriends });
     if (friend) {
-      toast.success(friend.username + ' a été retiré de vos amis.');
+      toast.success(t('friends.friendRemoved', { name: friend.username }));
     }
   }, [data.friends, saveFriends]);
 
   const renameFriend = useCallback((friendId: string, newNickname: string) => {
     const trimmed = newNickname.trim();
     if (!trimmed) {
-      toast.error('Le surnom ne peut pas être vide.');
+      toast.error(t('friends.nicknameEmpty'));
       return false;
     }
     const nextFriends = data.friends.map(f => {
@@ -220,7 +222,7 @@ export const useFriends = () => {
       return f;
     });
     saveFriends({ friends: nextFriends });
-    toast.success('Surnom mis à jour !');
+    toast.success(t('friends.nicknameUpdated'));
     return true;
   }, [data.friends, saveFriends]);
 

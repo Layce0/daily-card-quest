@@ -214,7 +214,7 @@ export const SplashScreen = ({ isAuthReady }: SplashScreenProps) => {
   const progressInt = Math.round(displayProgress);
 
   const statusText = showOfflineHint
-    ? t('splash.offline', 'Pas de connexion internet — en attente…')
+    ? t('splash.offline')
     : progressInt >= 100
       ? t(currentMilestone.labelKey, currentMilestone.defaultLabel)
       : `${t(currentMilestone.labelKey, currentMilestone.defaultLabel)} ${progressInt}%`;
@@ -262,13 +262,13 @@ export const SplashScreen = ({ isAuthReady }: SplashScreenProps) => {
         {/* Offline retry hint */}
         {showOfflineHint && (
           <span className="text-[11px] text-amber-400/60 uppercase tracking-widest font-medium drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)] animate-pulse">
-            {t('splash.retrying', 'Tentative de reconnexion automatique…')}
+            {t('splash.retrying')}
           </span>
         )}
 
         {/* Tiny subtext */}
         <span className="text-[10px] text-white/40 uppercase tracking-widest font-medium drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
-          {t('loading.version', 'Collection Quotidienne v1.4')}
+          {t('loading.version')}
         </span>
 
       </div>

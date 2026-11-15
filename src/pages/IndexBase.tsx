@@ -91,7 +91,7 @@ const CountdownTimer = ({ lastCollectedAt, timerHours = 1, storedCards = 0 }: { 
         {isAvailable ? (
           <>
             <Sparkles className="w-4 h-4 text-green-400 animate-pulse" />
-            <span className="font-semibold text-green-400">{t('home.cardAvailable', 'Carte prête à retourner !')}</span>
+            <span className="font-semibold text-green-400">{t('home.cardAvailable')}</span>
           </>
         ) : (
           <>

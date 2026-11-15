@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, RoundedBox } from '@react-three/drei';
 import { CanvasTexture, Group, SRGBColorSpace } from 'three';
 import type { GameCard } from '@/types/card';
-import { rarityLabel } from '@/lib/minigameRules';
+import i18n from '@/i18n';
 import cardBack from '@/assets/card-back.png';
 
 const FLIP_DURATION_MS = 760;
@@ -47,7 +47,7 @@ function useCardTexture(card: GameCard, back = false) {
         ctx.fillText(card.title, 350, 838, 615);
         ctx.fillStyle = accent;
         ctx.font = '800 28px Nunito, sans-serif';
-        ctx.fillText(rarityLabel(card).toUpperCase(), 350, 898, 610);
+        ctx.fillText((card.custom_rarity || i18n.t(`rarity.${card.rarity}`)).toUpperCase(), 350, 898, 610);
         ctx.fillStyle = cssColor('--muted-foreground');
         ctx.font = '700 16px Nunito, sans-serif';
         ctx.fillText('F L I P Z', 350, 941);
@@ -155,7 +155,7 @@ function TableAccessories({ previous }: { previous: GameCard }) {
 export function CardTableScene({ previous, card, revealed, round, onComplete }: { previous: GameCard; card: GameCard; revealed: boolean; round: number; onComplete: () => void }) {
   const wrapper = useRef<HTMLDivElement>(null);
   return (
-    <div ref={wrapper} className="challenge-scene" role="img" aria-label={revealed ? `Carte retournée : ${card.title}, ${rarityLabel(card)}` : 'Carte mystère à retourner'}>
+    <div ref={wrapper} className="challenge-scene" role="img" aria-label={revealed ? `${i18n.t('minigame.cardFlippedAria')} : ${card.title}, ${card.custom_rarity || i18n.t(`rarity.${card.rarity}`)}` : i18n.t('minigame.mysteryCardAria')}>
       <Canvas orthographic camera={{ position: [0, 0, 8], zoom: 95 }} dpr={[1, 1.5]} gl={{ alpha: true, antialias: true }}>
         <ambientLight intensity={1} />
         <directionalLight position={[3, 5, 5]} intensity={2} />

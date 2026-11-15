@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
 import { Navigation } from '@/components/Navigation';
 import { AdventOpeningDialog } from '@/components/christmas/AdventOpeningDialog';
@@ -11,7 +12,6 @@ import {
   useClaimAdventDoor, 
   resetAdventTestClaims, 
   setAdventDayOverride,
-  getRewardLabel,
   type AdventDoor 
 } from '@/hooks/useAdventCalendar';
 import { useAuth } from '@/contexts/AuthContext';
@@ -26,12 +26,24 @@ import { cn } from '@/lib/utils';
 import christmasTreeImg from '/christmas-tree-gifts.jpg';
 import christmasTreeDay2Img from '/christmas-tree-gifts-day2.jpg';
 import christmasTreeDay3Img from '/christmas-tree-gifts-day3.jpg';
+import christmasTreeDay4Img from '/christmas-tree-gifts-day4.jpg';
+import christmasTreeDay5Img from '/christmas-tree-gifts-day5.jpg';
+import christmasTreeDay6Img from '/christmas-tree-gifts-day6.jpg';
+import christmasTreeDay7Img from '/christmas-tree-gifts-day7.jpg';
+import christmasTreeDay8Img from '/christmas-tree-gifts-day8.jpg';
+import christmasTreeDay9Img from '/christmas-tree-gifts-day9.jpg';
+import christmasTreeDay10Img from '/christmas-tree-gifts-day10.jpg';
+import christmasTreeDay11Img from '/christmas-tree-gifts-day11.jpg';
+import christmasTreeDay12Img from '/christmas-tree-gifts-day12.jpg';
+import christmasTreeDay13Img from '/christmas-tree-gifts-day13.jpg';
 
 // Pack assets
 import packStandardImg from '@/assets/pack-standard-5.png';
 import packLuckyImg from '@/assets/pack-lucky-5.png';
 import packUltraImg from '@/assets/pack-ultra-5.png';
 import packNoelImg from '@/assets/pack-noel.png';
+import { drawChristmasPackCards, CHRISTMAS_BOOSTER_IMAGE_URL } from '@/lib/christmasBooster';
+import { localizePackName, localizePotionName } from '@/lib/catalogI18n';
 
 // Focal coordinates (x%, y%) for each gift in the 1024x576 scene
 const DAY_FOCUS: Record<number, { x: number; y: number }> = {
@@ -45,9 +57,9 @@ const DAY_FOCUS: Record<number, { x: number; y: number }> = {
   8:  { x: 21, y: 68 },
   9:  { x: 30, y: 70 },
   10: { x: 39, y: 68 },
-  11: { x: 27, y: 56 },
-  12: { x: 37, y: 56 },
-  13: { x: 50, y: 60 },
+  11: { x: 21.5, y: 68 },
+  12: { x: 31, y: 68 },
+  13: { x: 37, y: 70 },
   14: { x: 75, y: 83 },
   15: { x: 84, y: 83 },
   16: { x: 93, y: 83 },
@@ -124,6 +136,7 @@ async function fetchAndGenerateBoosterCards(
 export default function AdventCalendarPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const { user, isAdmin, isModerator } = useAuth();
   const { play } = useSfx();
   const { doors, todayDay } = useAdventCalendar();
@@ -135,10 +148,10 @@ export default function AdventCalendarPage() {
 
   useEffect(() => {
     if (!isChristmasEventActive()) {
-      toast.info("L'événement de Noël n'est pas actif actuellement.");
+      toast.info(t('christmas.notActive'));
       navigate('/', { replace: true });
     }
-  }, [navigate]);
+  }, [navigate, t]);
 
   // Pack reveal state (opens full booster flow)
   const [packRevealCards, setPackRevealCards] = useState<GameCard[]>([]);
@@ -182,7 +195,7 @@ export default function AdventCalendarPage() {
   const door1 = doors.find(d => d.day === 1) || {
     day: 1,
     reward: { 
-      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.0, name: 'Booster de Noël' }, 
+      pack: { type: 'noel_common' as const, cardCount: 10, luck: 1.0, name: 'Double Booster de Noël (10 cartes)' }, 
       message: "🎄 Joyeux 1er Décembre ! Le Calendrier de l'Avent FLIPZ est ouvert !" 
     },
     claimed: false,
@@ -206,34 +219,156 @@ export default function AdventCalendarPage() {
   const door3 = doors.find(d => d.day === 3) || {
     day: 3,
     reward: { 
-      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.0, name: 'Booster de Noël' },
-      message: "🎄 Cadeau du 3 Décembre : Booster de Noël !" 
+      pack: { type: 'noel_common' as const, cardCount: 10, luck: 1.0, name: 'Double Booster de Noël (10 cartes)' },
+      message: "🎄 Cadeau du 3 Décembre : Double Booster de Noël (10 cartes) !" 
     },
     claimed: false,
     status: 'available' as const,
   };
   const isDoor3Claimed = door3.status === 'claimed';
 
+  // Door #4 data
+  const door4 = doors.find(d => d.day === 4) || {
+    day: 4,
+    reward: { 
+      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.2, name: 'Booster de Noël Chanceux' },
+      message: "✨ Booster de Noël Chanceux pour ce 4ème jour !" 
+    },
+    claimed: false,
+    status: 'available' as const,
+  };
+  const isDoor4Claimed = door4.status === 'claimed';
+
+  // Door #5 data
+  const door5 = doors.find(d => d.day === 5) || {
+    day: 5,
+    reward: { 
+      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.2, name: 'Booster de Noël Chanceux' },
+      message: "✨ Booster de Noël Chanceux pour ce 5ème jour !" 
+    },
+    claimed: false,
+    status: 'available' as const,
+  };
+  const isDoor5Claimed = door5.status === 'claimed';
+
+  // Door #6 data
+  const door6 = doors.find(d => d.day === 6) || {
+    day: 6,
+    reward: { 
+      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.2, name: 'Booster de Noël Chanceux' },
+      message: "✨ Booster de Noël Chanceux pour ce 6ème jour !" 
+    },
+    claimed: false,
+    status: 'available' as const,
+  };
+  const isDoor6Claimed = door6.status === 'claimed';
+
+  // Door #7 data
+  const door7 = doors.find(d => d.day === 7) || {
+    day: 7,
+    reward: { 
+      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.2, name: 'Booster de Noël Chanceux' },
+      message: "✨ Booster de Noël Chanceux pour ce 7ème jour !" 
+    },
+    claimed: false,
+    status: 'available' as const,
+  };
+  const isDoor7Claimed = door7.status === 'claimed';
+
+  // Door #8 data
+  const door8 = doors.find(d => d.day === 8) || {
+    day: 8,
+    reward: { 
+      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.2, name: 'Booster de Noël Chanceux' },
+      message: "✨ Booster de Noël Chanceux pour ce 8ème jour !" 
+    },
+    claimed: false,
+    status: 'available' as const,
+  };
+  const isDoor8Claimed = door8.status === 'claimed';
+
+  // Door #9 data
+  const door9 = doors.find(d => d.day === 9) || {
+    day: 9,
+    reward: { 
+      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.2, name: 'Booster de Noël Chanceux' },
+      message: "✨ Booster de Noël Chanceux pour ce 9ème jour !" 
+    },
+    claimed: false,
+    status: 'available' as const,
+  };
+  const isDoor9Claimed = door9.status === 'claimed';
+
+  // Door #10 data
+  const door10 = doors.find(d => d.day === 10) || {
+    day: 10,
+    reward: { 
+      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.3, name: 'Booster de Noël Super Chanceux' },
+      message: "🔥 Booster Super Chanceux pour ce 10ème jour !" 
+    },
+    claimed: false,
+    status: 'available' as const,
+  };
+  const isDoor10Claimed = door10.status === 'claimed';
+
+  // Door #11 data
+  const door11 = doors.find(d => d.day === 11) || {
+    day: 11,
+    reward: { 
+      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.3, name: 'Booster de Noël Chanceux' },
+      message: "✨ Booster de Noël Chanceux pour ce 11ème jour !" 
+    },
+    claimed: false,
+    status: 'available' as const,
+  };
+  const isDoor11Claimed = door11.status === 'claimed';
+
+  // Door #12 data
+  const door12 = doors.find(d => d.day === 12) || {
+    day: 12,
+    reward: { 
+      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.4, name: 'Booster de Noël Ultra Chanceux' },
+      message: "🌟 Booster Ultra Chanceux pour ce 12ème jour !" 
+    },
+    claimed: false,
+    status: 'available' as const,
+  };
+  const isDoor12Claimed = door12.status === 'claimed';
+
   // Active day focus:
   // If todayDay is explicitly set > 1, use it.
   // Otherwise, automatically progress based on claimed doors:
-  // - If J2 claimed -> focus on J3
-  // - If J1 claimed -> focus on J2
-  // - Otherwise -> focus on J1
   const activeDay = (todayDay && todayDay > 1)
     ? todayDay
-    : (isDoor2Claimed ? 3 : isDoor1Claimed ? 2 : 1);
-  const focus = DAY_FOCUS[activeDay] || (activeDay === 3 ? { x: 31, y: 84 } : activeDay === 2 ? { x: 21, y: 83 } : { x: 8.5, y: 83 });
+    : (isDoor12Claimed ? 13 : isDoor11Claimed ? 12 : isDoor10Claimed ? 11 : isDoor9Claimed ? 10 : isDoor8Claimed ? 9 : isDoor7Claimed ? 8 : isDoor6Claimed ? 7 : isDoor5Claimed ? 6 : isDoor4Claimed ? 5 : isDoor3Claimed ? 4 : isDoor2Claimed ? 3 : isDoor1Claimed ? 2 : 1);
+  const focus = DAY_FOCUS[activeDay] || (activeDay === 12 ? { x: 31, y: 68 } : activeDay === 11 ? { x: 21.5, y: 68 } : activeDay === 10 ? { x: 39, y: 68 } : activeDay === 9 ? { x: 30, y: 70 } : activeDay === 8 ? { x: 21, y: 68 } : activeDay === 7 ? { x: 12, y: 70 } : activeDay === 6 ? { x: 67, y: 83 } : activeDay === 5 ? { x: 55, y: 84 } : activeDay === 4 ? { x: 43, y: 84 } : activeDay === 3 ? { x: 31, y: 84 } : activeDay === 2 ? { x: 21, y: 83 } : { x: 8.5, y: 83 });
 
   // Background scene progression:
-  // - After claiming Day 2: christmas-tree-gifts-day3.jpg (gifts 1 and 2 are collected!)
-  // - After claiming Day 1: christmas-tree-gifts-day2.jpg (gift 1 collected)
-  // - Before claiming Day 1: christmas-tree-gifts.jpg (all intact)
-  const currentBgImage = isDoor2Claimed 
-    ? christmasTreeDay3Img 
-    : isDoor1Claimed 
-      ? christmasTreeDay2Img 
-      : christmasTreeImg;
+  const currentBgImage = isDoor12Claimed
+    ? christmasTreeDay13Img
+    : isDoor11Claimed
+      ? christmasTreeDay12Img
+      : isDoor10Claimed
+        ? christmasTreeDay11Img
+        : isDoor9Claimed
+          ? christmasTreeDay10Img
+          : isDoor8Claimed
+            ? christmasTreeDay9Img
+            : isDoor7Claimed
+              ? christmasTreeDay8Img
+              : isDoor6Claimed
+                ? christmasTreeDay7Img
+                : isDoor5Claimed
+                  ? christmasTreeDay6Img
+                  : isDoor4Claimed
+                    ? christmasTreeDay5Img
+                    : isDoor3Claimed
+                      ? christmasTreeDay4Img
+                      : isDoor2Claimed 
+                        ? christmasTreeDay3Img 
+                        : isDoor1Claimed 
+                          ? christmasTreeDay2Img 
+                          : christmasTreeImg;
 
   // Compute camera stage transform:
   // - In Full View (!isZoomed): fit entire 1024x576 scene (contain) so ALL 25 gifts + tree are 100% visible
@@ -281,7 +416,7 @@ export default function AdventCalendarPage() {
     if (e) e.stopPropagation();
     play('navClick');
     if (isDoor1Claimed) {
-      toast.info(`Cadeau n°1 déjà récupéré : ${getRewardLabel(door1.reward)} ✓`);
+      toast.info(t('christmas.giftAlreadyClaimed', { day: 1, reward: rewardName(door1.reward) }));
     } else {
       setOpeningDoor(door1);
     }
@@ -292,11 +427,11 @@ export default function AdventCalendarPage() {
     if (e) e.stopPropagation();
     play('navClick');
     if (!isDoor1Claimed) {
-      toast.info("Ouvre d'abord le cadeau du Jour 1 ! 🎁");
+      toast.info(t('christmas.openFirstGift'));
       return;
     }
     if (isDoor2Claimed) {
-      toast.info(`Cadeau n°2 déjà récupéré : ${getRewardLabel(door2.reward)} ✓`);
+      toast.info(t('christmas.giftAlreadyClaimed', { day: 2, reward: rewardName(door2.reward) }));
     } else {
       setOpeningDoor(door2);
     }
@@ -307,20 +442,155 @@ export default function AdventCalendarPage() {
     if (e) e.stopPropagation();
     play('navClick');
     if (!isDoor1Claimed || !isDoor2Claimed) {
-      toast.info("Ouvre d'abord les cadeaux précédents ! 🎁");
+      toast.info(t('christmas.openPreviousGifts'));
       return;
     }
     if (isDoor3Claimed) {
-      toast.info(`Cadeau n°3 déjà récupéré : ${getRewardLabel(door3.reward)} ✓`);
+      toast.info(t('christmas.giftAlreadyClaimed', { day: 3, reward: rewardName(door3.reward) }));
     } else {
       setOpeningDoor(door3);
+    }
+  };
+
+    // Click on Gift #4
+  const handleOpenGift4 = (e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    play('navClick');
+    if (!isDoor1Claimed || !isDoor2Claimed || !isDoor3Claimed) {
+      toast.info(t('christmas.openPreviousGifts'));
+      return;
+    }
+    if (isDoor4Claimed) {
+      toast.info(t('christmas.giftAlreadyClaimed', { day: 4, reward: rewardName(door4.reward) }));
+    } else {
+      setOpeningDoor(door4);
+    }
+  };
+
+  // Click on Gift #5
+  const handleOpenGift5 = (e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    play('navClick');
+    if (!isDoor1Claimed || !isDoor2Claimed || !isDoor3Claimed || !isDoor4Claimed) {
+      toast.info(t('christmas.openPreviousGifts'));
+      return;
+    }
+    if (isDoor5Claimed) {
+      toast.info(t('christmas.giftAlreadyClaimed', { day: 5, reward: rewardName(door5.reward) }));
+    } else {
+      setOpeningDoor(door5);
+    }
+  };
+
+  // Click on Gift #6
+  const handleOpenGift6 = (e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    play('navClick');
+    if (!isDoor1Claimed || !isDoor2Claimed || !isDoor3Claimed || !isDoor4Claimed || !isDoor5Claimed) {
+      toast.info(t('christmas.openPreviousGifts'));
+      return;
+    }
+    if (isDoor6Claimed) {
+      toast.info(t('christmas.giftAlreadyClaimed', { day: 6, reward: rewardName(door6.reward) }));
+    } else {
+      setOpeningDoor(door6);
+    }
+  };
+
+  // Click on Gift #7
+  const handleOpenGift7 = (e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    play('navClick');
+    if (!isDoor1Claimed || !isDoor2Claimed || !isDoor3Claimed || !isDoor4Claimed || !isDoor5Claimed || !isDoor6Claimed) {
+      toast.info(t('christmas.openPreviousGifts'));
+      return;
+    }
+    if (isDoor7Claimed) {
+      toast.info(t('christmas.giftAlreadyClaimed', { day: 7, reward: rewardName(door7.reward) }));
+    } else {
+      setOpeningDoor(door7);
+    }
+  };
+
+  // Click on Gift #8
+  const handleOpenGift8 = (e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    play('navClick');
+    if (!isDoor1Claimed || !isDoor2Claimed || !isDoor3Claimed || !isDoor4Claimed || !isDoor5Claimed || !isDoor6Claimed || !isDoor7Claimed) {
+      toast.info(t('christmas.openPreviousGifts'));
+      return;
+    }
+    if (isDoor8Claimed) {
+      toast.info(t('christmas.giftAlreadyClaimed', { day: 8, reward: rewardName(door8.reward) }));
+    } else {
+      setOpeningDoor(door8);
+    }
+  };
+
+  // Click on Gift #9
+  const handleOpenGift9 = (e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    play('navClick');
+    if (!isDoor1Claimed || !isDoor2Claimed || !isDoor3Claimed || !isDoor4Claimed || !isDoor5Claimed || !isDoor6Claimed || !isDoor7Claimed || !isDoor8Claimed) {
+      toast.info(t('christmas.openPreviousGifts'));
+      return;
+    }
+    if (isDoor9Claimed) {
+      toast.info(t('christmas.giftAlreadyClaimed', { day: 9, reward: rewardName(door9.reward) }));
+    } else {
+      setOpeningDoor(door9);
+    }
+  };
+
+  // Click on Gift #10
+  const handleOpenGift10 = (e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    play('navClick');
+    if (!isDoor1Claimed || !isDoor2Claimed || !isDoor3Claimed || !isDoor4Claimed || !isDoor5Claimed || !isDoor6Claimed || !isDoor7Claimed || !isDoor8Claimed || !isDoor9Claimed) {
+      toast.info(t('christmas.openPreviousGifts'));
+      return;
+    }
+    if (isDoor10Claimed) {
+      toast.info(t('christmas.giftAlreadyClaimed', { day: 10, reward: rewardName(door10.reward) }));
+    } else {
+      setOpeningDoor(door10);
+    }
+  };
+
+  // Click on Gift #11
+  const handleOpenGift11 = (e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    play('navClick');
+    if (!isDoor1Claimed || !isDoor2Claimed || !isDoor3Claimed || !isDoor4Claimed || !isDoor5Claimed || !isDoor6Claimed || !isDoor7Claimed || !isDoor8Claimed || !isDoor9Claimed || !isDoor10Claimed) {
+      toast.info(t('christmas.openPreviousGifts'));
+      return;
+    }
+    if (isDoor11Claimed) {
+      toast.info(t('christmas.giftAlreadyClaimed', { day: 11, reward: rewardName(door11.reward) }));
+    } else {
+      setOpeningDoor(door11);
+    }
+  };
+
+  // Click on Gift #12
+  const handleOpenGift12 = (e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    play('navClick');
+    if (!isDoor1Claimed || !isDoor2Claimed || !isDoor3Claimed || !isDoor4Claimed || !isDoor5Claimed || !isDoor6Claimed || !isDoor7Claimed || !isDoor8Claimed || !isDoor9Claimed || !isDoor10Claimed || !isDoor11Claimed) {
+      toast.info(t('christmas.openPreviousGifts'));
+      return;
+    }
+    if (isDoor12Claimed) {
+      toast.info(t('christmas.giftAlreadyClaimed', { day: 12, reward: rewardName(door12.reward) }));
+    } else {
+      setOpeningDoor(door12);
     }
   };
 
   // Click anywhere else on the scene / other gifts
   const handleOtherGiftsClick = () => {
     play('navClick');
-    toast.info("Il faut attendre encore un peu");
+    toast.info(t('christmas.waitMore'));
   };
 
   // Claim reward -> immediately opens the Booster Pack reveal flow!
@@ -337,45 +607,60 @@ export default function AdventCalendarPage() {
         let cardCount = 5;
         let luck = 1;
         let pType: PackAnimationType = 'noel';
-        let pName = 'Booster de Noël';
+        let pName = t('packNames.noel');
         let pImage = packNoelImg;
 
         if (door?.reward.pack) {
           cardCount = door.reward.pack.cardCount || 5;
           luck = door.reward.pack.luck || 1;
-          pName = door.reward.pack.name || 'Booster de Noël';
+          pName = localizePackName(door.reward.pack.name || t('packNames.noel'), t);
           pType = 'noel';
           pImage = packNoelImg;
         } else if (door?.reward.booster) {
           cardCount = 5 * (door.reward.booster.count || 1);
           luck = door.reward.booster.type === 'lucky' ? 1.5 : 1;
-          pName = door.reward.booster.name || 'Booster de Noël';
+          pName = localizePackName(door.reward.booster.name || t('packNames.noel'), t);
           pType = 'noel';
           pImage = packNoelImg;
         }
 
         // Generate the 5 cards with proper rarity weights
-        const generatedCards = await fetchAndGenerateBoosterCards(allCards, cardCount, luck);
+        // Tirage officiel depuis le booster spécial Noël créé dans l'admin !
+        const generatedCards = await drawChristmasPackCards({
+          count: cardCount,
+          luck,
+          userId: user?.id,
+        });
 
         if (generatedCards.length > 0) {
           if (user) {
-            await saveCardsToUserCollection(user.id, generatedCards, queryClient);
+            queryClient.invalidateQueries({ queryKey: ['user-cards'] });
+            queryClient.invalidateQueries({ queryKey: ['user-card-stats'] });
           }
           setPackRevealCards(generatedCards);
           setPackRevealType(pType);
           setPackRevealName(pName);
-          setPackRevealImage(pImage);
+          setPackRevealImage(CHRISTMAS_BOOSTER_IMAGE_URL || pImage);
           setIsPackRevealing(true);
           play('packTear');
         } else {
-          toast.success(`🎄 Cadeau n°${day} récupéré avec succès !`);
+          toast.success(t('christmas.giftClaimedSuccess', { day }));
         }
       } else {
-        toast.success(`🎄 Cadeau n°${day} récupéré avec succès !`);
+        toast.success(t('christmas.giftClaimedSuccess', { day }));
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Impossible de récupérer ce cadeau.');
+      toast.error(e instanceof Error ? e.message : t('christmas.claimError'));
     }
+  };
+
+  const rewardName = (reward: AdventDoor['reward']) => {
+    if (reward.pack) return localizePackName(reward.pack.name, t);
+    if (reward.booster) return localizePackName(reward.booster.name, t);
+    if (reward.potion) return localizePotionName(reward.potion.name, t);
+    if (reward.shields) return t(reward.shields > 1 ? 'christmas.shieldsCountPlural' : 'christmas.shieldsCount', { count: reward.shields });
+    if (reward.badge) return t('christmas.badgeExclusive');
+    return t('christmas.rewardFallback');
   };
 
   const isDevOrMod = import.meta.env.DEV || isAdmin || isModerator;
@@ -392,22 +677,31 @@ export default function AdventCalendarPage() {
           className="flex items-center gap-1 text-xs font-bold text-red-200 hover:text-white transition-colors bg-red-950/60 border border-red-500/30 px-3 py-1.5 rounded-xl backdrop-blur-md active:scale-95 shadow-md"
         >
           <ChevronLeft className="w-4 h-4" />
-          Retour
+          {t('common.back')}
         </button>
 
         <div className="flex flex-col items-center pointer-events-none">
           <h1 className="text-sm font-black uppercase tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
-            🎄 Calendrier de l'Avent
+            {t('christmas.adventTitle')}
           </h1>
-          <p className="text-[10px] text-red-200 font-bold tracking-wide drop-shadow-md">FLIPZ Noël 2024</p>
+          <p className="text-[10px] text-red-200 font-bold tracking-wide drop-shadow-md">{t('christmas.editionTitle')}</p>
         </div>
 
         {/* Claimed badge */}
         <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/80 border border-slate-700/60 text-[11px] font-bold shadow-md">
-          <span className="text-yellow-300 font-black">Jour {activeDay}</span>
-          {isDoor1Claimed && <span className="text-emerald-400 font-black" title="Jour 1 récupéré">J1✓</span>}
-          {isDoor2Claimed && <span className="text-emerald-400 font-black" title="Jour 2 récupéré">J2✓</span>}
-          {isDoor3Claimed && <span className="text-emerald-400 font-black" title="Jour 3 récupéré">J3✓</span>}
+          <span className="text-yellow-300 font-black">{t('christmas.dayLabel', { day: activeDay })}</span>
+          {isDoor1Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 1 })}>J1✓</span>}
+          {isDoor2Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 2 })}>J2✓</span>}
+          {isDoor3Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 3 })}>J3✓</span>}
+          {isDoor4Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 4 })}>J4✓</span>}
+          {isDoor5Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 5 })}>J5✓</span>}
+          {isDoor6Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 6 })}>J6✓</span>}
+          {isDoor7Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 7 })}>J7✓</span>}
+          {isDoor8Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 8 })}>J8✓</span>}
+          {isDoor9Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 9 })}>J9✓</span>}
+          {isDoor10Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 10 })}>J10✓</span>}
+          {isDoor11Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 11 })}>J11✓</span>}
+          {isDoor12Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 12 })}>J12✓</span>}
         </div>
       </header>
 
@@ -446,7 +740,7 @@ export default function AdventCalendarPage() {
           {/* Christmas Tree & Gifts Background Image (Switches to Day 2 scene after Claiming J1) */}
           <img
             src={currentBgImage}
-            alt="Sapin de Noël FLIPZ avec tous les cadeaux"
+            alt={t('christmas.treeAlt')}
             className="w-full h-full object-fill select-none pointer-events-none transition-opacity duration-500"
             draggable={false}
           />
@@ -463,8 +757,8 @@ export default function AdventCalendarPage() {
                 height: '22%',
               }}
               className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-              title="Cadeau n°1"
-              aria-label="Cadeau numéro 1"
+              title={t('christmas.giftNumber', { day: 1 })}
+              aria-label={t('christmas.giftAria', { day: 1 })}
             />
           )}
 
@@ -480,8 +774,8 @@ export default function AdventCalendarPage() {
                 height: '21.5%',
               }}
               className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-              title="Cadeau n°2"
-              aria-label="Cadeau numéro 2"
+              title={t('christmas.giftNumber', { day: 2 })}
+              aria-label={t('christmas.giftAria', { day: 2 })}
             />
           )}
 
@@ -496,8 +790,143 @@ export default function AdventCalendarPage() {
               height: '21%',
             }}
             className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-            title={isDoor3Claimed ? "Cadeau n°3 (Déjà récupéré ✓)" : "Cadeau n°3"}
-            aria-label="Cadeau numéro 3"
+            title={isDoor3Claimed ? t('christmas.giftClaimedTitle', { day: 3 }) : t('christmas.giftNumber', { day: 3 })}
+            aria-label={t('christmas.giftAria', { day: 3 })}
+          />
+
+          {/* Invisible Hitbox on Gift #4 (Green Box with #4 in front row) */}
+          <button
+            type="button"
+            onClick={handleOpenGift4}
+            style={{
+              left: '36.5%',
+              top: '73%',
+              width: '12%',
+              height: '21%',
+            }}
+            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
+            title={isDoor4Claimed ? t('christmas.giftClaimedTitle', { day: 4 }) : t('christmas.giftNumber', { day: 4 })}
+            aria-label={t('christmas.giftAria', { day: 4 })}
+          />
+
+          {/* Invisible Hitbox on Gift #5 (Purple Box with #5 in front row) */}
+          <button
+            type="button"
+            onClick={handleOpenGift5}
+            style={{
+              left: '48.5%',
+              top: '73%',
+              width: '12%',
+              height: '21%',
+            }}
+            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
+            title={isDoor5Claimed ? t('christmas.giftClaimedTitle', { day: 5 }) : t('christmas.giftNumber', { day: 5 })}
+            aria-label={t('christmas.giftAria', { day: 5 })}
+          />
+
+          {/* Invisible Hitbox on Gift #6 (Cyan Box with #6 in front row) */}
+          <button
+            type="button"
+            onClick={handleOpenGift6}
+            style={{
+              left: '60.5%',
+              top: '73%',
+              width: '12%',
+              height: '21%',
+            }}
+            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
+            title={isDoor6Claimed ? t('christmas.giftClaimedTitle', { day: 6 }) : t('christmas.giftNumber', { day: 6 })}
+            aria-label={t('christmas.giftAria', { day: 6 })}
+          />
+
+          {/* Invisible Hitbox on Gift #7 (Blue Box with #7 on middle row left) */}
+          <button
+            type="button"
+            onClick={handleOpenGift7}
+            style={{
+              left: '6.8%',
+              top: '63%',
+              width: '10.5%',
+              height: '16%',
+            }}
+            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
+            title={isDoor7Claimed ? t('christmas.giftClaimedTitle', { day: 7 }) : t('christmas.giftNumber', { day: 7 })}
+            aria-label={t('christmas.giftAria', { day: 7 })}
+          />
+
+          {/* Invisible Hitbox on Gift #8 (Purple Box with #8 on middle row left) */}
+          <button
+            type="button"
+            onClick={handleOpenGift8}
+            style={{
+              left: '15%',
+              top: '61.5%',
+              width: '10.5%',
+              height: '16.5%',
+            }}
+            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
+            title={isDoor8Claimed ? t('christmas.giftClaimedTitle', { day: 8 }) : t('christmas.giftNumber', { day: 8 })}
+            aria-label={t('christmas.giftAria', { day: 8 })}
+          />
+
+          {/* Invisible Hitbox on Gift #9 (Green Box with #9) */}
+          <button
+            type="button"
+            onClick={handleOpenGift9}
+            style={{
+              left: '24%',
+              top: '61.5%',
+              width: '10.5%',
+              height: '16.5%',
+            }}
+            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
+            title={isDoor9Claimed ? t('christmas.giftClaimedTitle', { day: 9 }) : t('christmas.giftNumber', { day: 9 })}
+            aria-label={t('christmas.giftAria', { day: 9 })}
+          />
+
+          {/* Invisible Hitbox on Gift #10 (Orange/Red Box with #10) */}
+          <button
+            type="button"
+            onClick={handleOpenGift10}
+            style={{
+              left: '34%',
+              top: '60.5%',
+              width: '10.5%',
+              height: '17%',
+            }}
+            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
+            title={isDoor10Claimed ? t('christmas.giftClaimedTitle', { day: 10 }) : t('christmas.giftNumber', { day: 10 })}
+            aria-label={t('christmas.giftAria', { day: 10 })}
+          />
+
+          {/* Invisible Hitbox on Gift #11 (Green Box with #11) */}
+          <button
+            type="button"
+            onClick={handleOpenGift11}
+            style={{
+              left: '15%',
+              top: '58%',
+              width: '12.5%',
+              height: '18.5%',
+            }}
+            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
+            title={isDoor11Claimed ? t('christmas.giftClaimedTitle', { day: 11 }) : t('christmas.giftNumber', { day: 11 })}
+            aria-label={t('christmas.giftAria', { day: 11 })}
+          />
+
+          {/* Invisible Hitbox on Gift #12 (Blue Box with #12) */}
+          <button
+            type="button"
+            onClick={handleOpenGift12}
+            style={{
+              left: '25%',
+              top: '57%',
+              width: '11.5%',
+              height: '19%',
+            }}
+            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
+            title={isDoor12Claimed ? t('christmas.giftClaimedTitle', { day: 12 }) : t('christmas.giftNumber', { day: 12 })}
+            aria-label={t('christmas.giftAria', { day: 12 })}
           />
         </div>
 
@@ -514,12 +943,12 @@ export default function AdventCalendarPage() {
           {isZoomed ? (
             <>
               <ZoomOut className="w-3.5 h-3.5 text-yellow-300" />
-              <span>Vue complète</span>
+              <span>{t('christmas.fullView')}</span>
             </>
           ) : (
             <>
               <ZoomIn className="w-3.5 h-3.5 text-yellow-300" />
-              <span>Zoom J{activeDay}</span>
+              <span>{t('christmas.zoomDay', { day: activeDay })}</span>
             </>
           )}
         </button>
@@ -534,22 +963,22 @@ export default function AdventCalendarPage() {
               onClick={() => {
                 resetAdventTestClaims(user?.id);
                 setAdventDayOverride(null);
-                toast.info('Récompenses de test réinitialisées !');
+                toast.info(t('christmas.testResetDone'));
               }}
               className="hover:text-amber-100 flex items-center gap-1 underline transition-colors"
             >
-              <RotateCcw className="w-3 h-3" /> Reset Tests
+              <RotateCcw className="w-3 h-3" /> {t('christmas.resetTests')}
             </button>
             <span>•</span>
             <button
               onClick={() => {
                 const nextDay = activeDay === 1 ? 2 : activeDay === 2 ? 3 : activeDay === 3 ? 25 : 1;
                 setAdventDayOverride(nextDay);
-                toast.info(`Focus : Jour ${nextDay}`);
+                toast.info(t('christmas.focusDay', { day: nextDay }));
               }}
               className="hover:text-amber-100 underline transition-colors"
             >
-              Focus J{activeDay}
+              {t('christmas.focusDayShort', { day: activeDay })}
             </button>
           </div>
         )}

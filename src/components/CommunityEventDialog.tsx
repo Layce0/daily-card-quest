@@ -1,9 +1,11 @@
 import { memo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Download, Trophy, Lock, CheckCircle2, X, Users, Copy, Check, ArrowRight } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { CommunityEventConfig } from '@/hooks/useCommunityEvent';
 import { cn } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
+import { localizeEventDescription, localizeEventName, localizeMilestoneReward, localizeMilestoneTitle } from '@/lib/catalogI18n';
 import { toast } from 'sonner';
 
 interface CommunityEventDialogProps {
@@ -14,23 +16,27 @@ interface CommunityEventDialogProps {
   isChristmas?: boolean;
 }
 
-function formatDownloads(n: number): string {
+function formatDownloads(n: number, locale: string): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return n.toLocaleString('fr-FR');
+  return n.toLocaleString(locale);
 }
 
 export const CommunityEventDialog = memo(({
+
   open,
   onClose,
   config,
   isHalloween = false,
   isChristmas = false,
 }: CommunityEventDialogProps) => {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   const milestones = [...(config.milestones ?? [])].sort((a, b) => a.downloads - b.downloads);
+  const eventName = localizeEventName(config.name, t);
+  const eventDescription = localizeEventDescription(config.description, t);
   const downloads = config.current_downloads ?? 0;
 
   const nextMilestone = milestones.find(m => m.downloads > downloads);
@@ -41,7 +47,7 @@ export const CommunityEventDialog = memo(({
   const handleCopyCode = (code: string) => {
     navigator.clipboard.writeText(code);
     setCopiedCode(code);
-    toast.success(`Code ${code} copié dans le presse-papier !`);
+    toast.success(t('communityEvent.codeCopied', { code }));
     setTimeout(() => setCopiedCode(null), 2500);
   };
 
@@ -63,7 +69,7 @@ export const CommunityEventDialog = memo(({
             ? 'bg-gradient-to-b from-[#1d0738] via-[#120324] to-[#090014] border border-yellow-400/40 shadow-[0_0_35px_rgba(168,85,247,0.35)]'
             : 'bg-gradient-to-b from-card to-background'
       )}>
-        <DialogTitle className="sr-only">{config.name}</DialogTitle>
+        <DialogTitle className="sr-only">{eventName}</DialogTitle>
 
         {/* Header */}
         <div className={cn(
@@ -89,9 +95,9 @@ export const CommunityEventDialog = memo(({
               <Users className={cn('w-5 h-5', isHalloween ? 'text-orange-300' : 'text-primary')} />
             </div>
             <div>
-              <h2 className="font-bold text-sm text-foreground leading-tight">{config.name}</h2>
+              <h2 className="font-bold text-sm text-foreground leading-tight">{eventName}</h2>
               <p className={cn('text-[11px] mt-0.5', isHalloween ? 'text-orange-200/60' : 'text-muted-foreground')}>
-                {config.description}
+                {eventDescription}
               </p>
             </div>
           </div>
@@ -105,16 +111,16 @@ export const CommunityEventDialog = memo(({
             <div className="flex-1 min-w-0">
               <div className="flex items-baseline justify-between gap-2">
                 <span className={cn('text-xl font-black tabular-nums', isHalloween ? 'text-orange-200' : 'text-foreground')}>
-                  {formatDownloads(downloads)}
+                  {formatDownloads(downloads, i18n.language)}
                 </span>
                 {nextMilestone && (
                   <span className={cn('text-[11px]', isHalloween ? 'text-orange-300/60' : 'text-muted-foreground')}>
-                    / {formatDownloads(nextMilestone.downloads)}
+                    / {formatDownloads(nextMilestone.downloads, i18n.language)}
                   </span>
                 )}
               </div>
               <p className={cn('text-[10px] mt-0.5', isHalloween ? 'text-orange-200/50' : 'text-muted-foreground')}>
-                téléchargements Play Store + App Store
+                {t('communityEvent.downloadsStore')}
               </p>
 
               {/* Barre de progression vers le prochain palier */}
@@ -139,7 +145,7 @@ export const CommunityEventDialog = memo(({
         <div className="px-4 py-4 space-y-3 max-h-[55vh] overflow-y-auto">
           {milestones.length === 0 ? (
             <p className="text-center text-muted-foreground text-sm py-8">
-              Aucun palier défini pour l'instant.
+              {t('communityEvent.noMilestones')}
             </p>
           ) : (
             milestones.map((milestone, idx) => {
@@ -186,7 +192,7 @@ export const CommunityEventDialog = memo(({
                           ? isHalloween ? 'text-orange-200' : 'text-foreground'
                           : 'text-muted-foreground'
                       )}>
-                        {milestone.title || `Palier ${idx + 1}`}
+                        {milestone.title ? localizeMilestoneTitle(milestone.title, t) : t('communityEvent.milestone', { n: idx + 1 })}
                       </span>
                       <span className={cn(
                         'text-[10px] font-semibold flex items-center gap-1 flex-shrink-0',
@@ -195,7 +201,7 @@ export const CommunityEventDialog = memo(({
                           : 'text-muted-foreground/60'
                       )}>
                         <Download className="w-3 h-3" />
-                        {formatDownloads(milestone.downloads)}
+                        {formatDownloads(milestone.downloads, i18n.language)}
                       </span>
                     </div>
 
@@ -205,7 +211,7 @@ export const CommunityEventDialog = memo(({
                         ? isHalloween ? 'text-orange-100/80' : 'text-foreground/80'
                         : 'text-muted-foreground/70'
                     )}>
-                      {milestone.reward}
+                      {localizeMilestoneReward(milestone.id, milestone.reward, t)}
                     </p>
 
                     {/* Zone de code promo : Débloqué vs Verrouillé */}
@@ -221,7 +227,7 @@ export const CommunityEventDialog = memo(({
                                   ? 'bg-orange-500/20 text-orange-200 border border-orange-500/40 hover:bg-orange-500/30'
                                   : 'bg-primary/20 text-primary border border-primary/40 hover:bg-primary/30'
                               )}
-                              title="Cliquer pour copier"
+                              title={t('communityEvent.copyToClipboard')}
                             >
                               <Trophy className="w-3 h-3" />
                               <span>{milestone.reward_code}</span>
@@ -236,13 +242,13 @@ export const CommunityEventDialog = memo(({
                               onClick={() => handleGoToShop(milestone.reward_code)}
                               className="text-[10px] font-semibold text-muted-foreground hover:text-foreground inline-flex items-center gap-0.5 transition-colors"
                             >
-                              Utiliser dans la boutique <ArrowRight className="w-2.5 h-2.5" />
+                              {t('communityEvent.useInShop')} <ArrowRight className="w-2.5 h-2.5" />
                             </button>
                           </>
                         ) : (
                           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-mono text-muted-foreground/70 bg-black/20 border border-white/5">
                             <Lock className="w-2.5 h-2.5" />
-                            <span>Code débloqué à {formatDownloads(milestone.downloads)}</span>
+                            <span>{t('communityEvent.codeUnlockedAt', { count: milestone.downloads })}</span>
                           </div>
                         )}
                       </div>
@@ -283,7 +289,7 @@ export const CommunityEventDialog = memo(({
           isHalloween ? 'border-orange-500/10' : 'border-border/50'
         )}>
           <p className="text-[10px] text-muted-foreground/60">
-            Téléchargements Play Store + App Store
+            {t('communityEvent.downloadsStoreTitle')}
           </p>
           <button
             onClick={() => handleGoToShop()}
@@ -292,7 +298,7 @@ export const CommunityEventDialog = memo(({
               isHalloween ? 'text-orange-400' : 'text-primary'
             )}
           >
-            Boutique codes <ArrowRight className="w-3 h-3" />
+            {t('communityEvent.shopCodes')} <ArrowRight className="w-3 h-3" />
           </button>
         </div>
       </DialogContent>

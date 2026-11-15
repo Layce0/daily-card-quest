@@ -60,7 +60,7 @@ export const ChristmasCardSnowOverlay = memo(({ isBack = false }: Props) => {
          * 2) Contour DORÉ net (3px) : #eab308
          */
         boxShadow: isBack
-          ? 'inset 0 0 0 4px #991b1b, inset 0 0 0 7px #eab308, 0 0 20px rgba(153,27,27,0.7)'
+          ? undefined
           : 'inset 0 0 0 4px #991b1b, inset 0 0 0 7px #eab308, 0 0 16px rgba(153,27,27,0.6)',
       }}
       aria-hidden="true"

@@ -17,6 +17,7 @@ import {
 import { toast } from 'sonner';
 import { useSfx } from '@/hooks/useSfx';
 import { TradeHistoryDialog } from '@/components/shop/TradeHistoryDialog';
+import i18n from '@/i18n';
 
 interface P2PTradeViewProps {
   initialRoomCode?: string | null;
@@ -46,10 +47,10 @@ function getRarityLabel(item: TradeItem) {
   if (item.type === 'pack')   return 'BOOSTER';
   if (item.type === 'potion') return 'POTION';
   const r = (item.rarity?.toLowerCase() || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  if (r === 'legendary') return 'LEGENDAIRE';
-  if (r === 'epic')      return 'EPIQUE';
-  if (r === 'rare')      return 'RARE';
-  return 'COMMUN';
+  if (r === 'legendary') return i18n.t('rarity.legendary').toUpperCase();
+  if (r === 'epic')      return i18n.t('rarity.epic').toUpperCase();
+  if (r === 'rare')      return i18n.t('rarity.rare').toUpperCase();
+  return i18n.t('rarity.common').toUpperCase();
 }
 
 function getPackStyleDetails(packIdOrType: string = '') {
@@ -172,13 +173,13 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
   };
   const handleCopyMyCode = () => {
     copyToClipboard(myFriendCode); setCopiedCode(true);
-    toast.success(`Code ami ${myFriendCode} copie !`);
+    toast.success(t('p2p.friendCodeCopied'));
     setTimeout(() => setCopiedCode(false), 2500);
   };
   const handleCopyRoomCode = () => {
     if (!session?.code) return;
     copyToClipboard(session.code); setCopiedCode(true);
-    toast.success('Code salon copie !');
+    toast.success(t('p2p.roomCodeCopied'));
     setTimeout(() => setCopiedCode(false), 2000);
   };
   const handleShareInvite = async () => {
@@ -187,7 +188,7 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
       try { await navigator.share({ title: 'Echange FLIPZ', text, url: window.location.origin + '/shop' }); toast.success('Invitation partagee !'); return; } catch {}
     }
     copyToClipboard(text); setCopiedShare(true);
-    toast.success("Message d'invitation copie !");
+    toast.success(t('p2p.inviteMessageCopied'));
     setTimeout(() => setCopiedShare(false), 3000);
   };
 
@@ -331,7 +332,7 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
             <div key={`empty-${idx}`} className={`aspect-[3/4] rounded-xl border-2 border-dashed ${isMyOffer ? 'border-yellow-500/20 hover:border-yellow-500/40 bg-yellow-500/[0.03]' : 'border-white/[0.08] bg-white/[0.02]'} flex flex-col items-center justify-center gap-0.5 transition-colors`}>
               {isMyOffer
                 ? <><span className="text-yellow-500/40 text-sm font-black leading-none">+</span><span className="text-[7px] font-bold text-yellow-500/30 uppercase">Slot {idx + 1}</span></>
-                : <span className="text-[7px] font-medium text-zinc-600 italic">Vide</span>}
+                : <span className="text-[7px] font-medium text-zinc-600 italic">{t('p2p.empty')}</span>}
             </div>
           );
       })}
@@ -353,8 +354,8 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
             <div className="absolute -top-1 -right-1 w-7 h-7 rounded-full bg-yellow-400 flex items-center justify-center shadow-lg"><Sparkles className="w-4 h-4 text-black" /></div>
           </div>
           <div>
-            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">Echange Reussi !</h2>
-            <p className="text-sm text-zinc-400 mt-1">Finalise avec <span className="text-emerald-400 font-bold">@{partnerName}</span></p>
+            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">{t('p2p.tradeSuccess')}</h2>
+            <p className="text-sm text-zinc-400 mt-1">{t('p2p.completedWith')} <span className="text-emerald-400 font-bold">@{partnerName}</span></p>
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -364,7 +365,7 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
               <span className="text-emerald-400 text-xs font-black uppercase tracking-wider">Vous avez recu ({receivedItems.length})</span>
             </div>
             {receivedItems.length === 0
-              ? <p className="text-zinc-500 text-xs italic text-center py-4">Aucun objet recu</p>
+              ? <p className="text-zinc-500 text-xs italic text-center py-4">{t('p2p.noItemReceived')}</p>
               : <div className="grid grid-cols-3 gap-2 max-h-[200px] overflow-y-auto">{receivedItems.map(item => <div key={item.id} className="aspect-[3/4]">{renderTradeItemCard(item)}</div>)}</div>}
           </div>
           <div className="rounded-2xl bg-zinc-900/40 border border-zinc-700/50 p-4 flex flex-col gap-3">
@@ -373,14 +374,14 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
               <span className="text-zinc-300 text-xs font-black uppercase tracking-wider">Vous avez donne ({givenItems.length})</span>
             </div>
             {givenItems.length === 0
-              ? <p className="text-zinc-500 text-xs italic text-center py-4">Aucun objet donne</p>
+              ? <p className="text-zinc-500 text-xs italic text-center py-4">{t('p2p.noItemGiven')}</p>
               : <div className="grid grid-cols-3 gap-2 max-h-[200px] overflow-y-auto">{givenItems.map(item => <div key={item.id} className="aspect-[3/4]">{renderTradeItemCard(item)}</div>)}</div>}
           </div>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
-          <button onClick={() => { onClose?.(); window.location.href = '/collection'; }} className="flex-1 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 active:scale-[0.98] text-black font-black text-sm uppercase tracking-wider shadow-[0_0_25px_rgba(16,185,129,0.4)] transition-all flex items-center justify-center gap-2 cursor-pointer"><Sparkles className="w-4 h-4" /> Voir ma collection</button>
-          <button onClick={() => setCurrentCode(null)} className="px-5 py-3.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/30 text-white font-bold text-sm uppercase tracking-wider transition-all cursor-pointer">Nouvel echange</button>
-          {onClose && <button onClick={onClose} className="px-4 py-3.5 rounded-xl bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white font-bold text-sm transition-all cursor-pointer">Fermer</button>}
+          <button onClick={() => { onClose?.(); window.location.href = '/collection'; }} className="flex-1 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 active:scale-[0.98] text-black font-black text-sm uppercase tracking-wider shadow-[0_0_25px_rgba(16,185,129,0.4)] transition-all flex items-center justify-center gap-2 cursor-pointer"><Sparkles className="w-4 h-4" /> {t('p2p.viewCollection')}</button>
+          <button onClick={() => setCurrentCode(null)} className="px-5 py-3.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/30 text-white font-bold text-sm uppercase tracking-wider transition-all cursor-pointer">{t('p2p.newTrade')}</button>
+          {onClose && <button onClick={onClose} className="px-4 py-3.5 rounded-xl bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white font-bold text-sm transition-all cursor-pointer">{t('common.close')}</button>}
         </div>
       </div>
     );
@@ -398,7 +399,7 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
     const handleSendTrade = (player: typeof allPlayers[0]) => {
       const roomCode = createTradeRoom();
       sendTradeInvite({ roomCode, targetFriendCode: player.friendCode, targetUserId: player.id, targetName: player.name, senderAvatar: myAvatarUrl || user?.user_metadata?.avatar_url || null });
-      toast.success(`Demande d'echange envoyee a ${player.name} !`);
+      toast.success(t('p2p.tradeRequestSent', { name: player.name }));
     };
 
     return (
@@ -412,7 +413,7 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
             className={`flex-1 py-2.5 px-3 rounded-xl font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer ${lobbyTab === 'public' ? 'bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-black shadow-[0_2px_15px_rgba(234,179,8,0.35)]' : 'text-zinc-400 hover:text-white hover:bg-white/5'}`}
           >
             <Globe className="w-4 h-4" />
-            <span>{t('p2p.publicRoomsTab', 'Salons Publics')}</span>
+            <span>{t('p2p.publicRoomsTab')}</span>
             {publicRooms.length > 0 && (
               <span className={`text-[10px] px-2 py-0.5 rounded-full font-black ${lobbyTab === 'public' ? 'bg-black/25 text-black' : 'bg-white/10 text-zinc-300'}`}>
                 {publicRooms.length}
@@ -426,7 +427,7 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
             className={`flex-1 py-2.5 px-3 rounded-xl font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer ${lobbyTab === 'friends' ? 'bg-gradient-to-r from-purple-500 to-indigo-600 text-white shadow-[0_2px_15px_rgba(139,92,246,0.35)]' : 'text-zinc-400 hover:text-white hover:bg-white/5'}`}
           >
             <Users className="w-4 h-4" />
-            <span>{t('p2p.friends', 'Amis')} ({allPlayers.length})</span>
+            <span>{t('p2p.friends')} ({allPlayers.length})</span>
           </button>
         </div>
 
@@ -442,11 +443,11 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
                     <Radio className="w-4 h-4 text-amber-300 animate-pulse" />
                   </div>
                   <div>
-                    <h3 className="text-xs sm:text-sm font-black text-white uppercase tracking-wider">{t('p2p.createYourRoom', 'Créer votre salon')}</h3>
-                    <p className="text-[11px] text-zinc-400">{t('p2p.createPublicRoomDesc', 'Accessible et visible par tous les joueurs')}</p>
+                    <h3 className="text-xs sm:text-sm font-black text-white uppercase tracking-wider">{t('p2p.createYourRoom')}</h3>
+                    <p className="text-[11px] text-zinc-400">{t('p2p.createPublicRoomDesc')}</p>
                   </div>
                 </div>
-                <span className="text-[10px] font-extrabold text-amber-300 bg-amber-400/15 border border-amber-400/30 px-2.5 py-0.5 rounded-full">{t('p2p.publicBadge', 'Public')}</span>
+                <span className="text-[10px] font-extrabold text-amber-300 bg-amber-400/15 border border-amber-400/30 px-2.5 py-0.5 rounded-full">{t('p2p.publicBadge')}</span>
               </div>
               
               <button
@@ -455,7 +456,7 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
                 className="relative overflow-hidden w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:brightness-110 active:scale-[0.98] text-black font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_4px_20px_rgba(234,179,8,0.35)] transition-all cursor-pointer group"
               >
                 <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 pointer-events-none" />
-                <Plus className="w-4 h-4 stroke-[3]" /> {t('p2p.createPublicRoom', 'Créer un salon public')}
+                <Plus className="w-4 h-4 stroke-[3]" /> {t('p2p.createPublicRoom')}
               </button>
             </div>
 
@@ -464,17 +465,17 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
               <div className="flex items-center justify-between mb-2 px-1">
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-                  <span className="text-xs font-black uppercase tracking-wider text-white">{t('p2p.availableRooms', 'Salons disponibles')}</span>
+                  <span className="text-xs font-black uppercase tracking-wider text-white">{t('p2p.availableRooms')}</span>
                 </div>
-                {publicRooms.length > 0 && <span className="text-[10px] text-zinc-400">{t('p2p.join1Click', 'Rejoindre en 1 clic')}</span>}
+                {publicRooms.length > 0 && <span className="text-[10px] text-zinc-400">{t('p2p.join1Click')}</span>}
               </div>
 
               <div className="flex flex-col gap-2 max-h-[220px] overflow-y-auto scrollbar-thin pr-0.5">
                 {publicRooms.length === 0 ? (
                   <div className="py-8 rounded-2xl flex flex-col items-center justify-center gap-2 border border-dashed border-white/10 bg-white/[0.02] text-center">
                     <Globe className="w-8 h-8 text-zinc-600" />
-                    <p className="text-xs text-zinc-300 font-bold">{t('p2p.noPublicRoom', 'Aucun salon public ouvert actuellement')}</p>
-                    <p className="text-[10px] text-zinc-500">{t('p2p.noPublicRoomDesc', "Créez votre salon ci-dessus pour que d'autres joueurs vous rejoignent !")}</p>
+                    <p className="text-xs text-zinc-300 font-bold">{t('p2p.noPublicRoom')}</p>
+                    <p className="text-[10px] text-zinc-500">{t('p2p.noPublicRoomDesc')}</p>
                   </div>
                 ) : (
                   publicRooms.map(room => (
@@ -502,7 +503,7 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
                               1/2 En attente
                             </span>
                             <span className="text-zinc-600 text-[10px]">•</span>
-                            <span className="text-zinc-500 text-[10px]">Ouvert à tous</span>
+                            <span className="text-zinc-500 text-[10px]">{t('p2p.openToAll')}</span>
                           </div>
                         </div>
                       </div>
@@ -526,13 +527,13 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
         {lobbyTab === 'friends' && (
           <div className="flex flex-col gap-3 animate-in fade-in duration-200">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider text-white">{t('p2p.friendsTitle', 'Amis')}</span>
+              <span className="text-xs font-black uppercase tracking-wider text-white">{t('p2p.friendsTitle')}</span>
               <button
                 type="button"
                 onClick={() => setShowInviteModal(true)}
                 className="text-[11px] text-purple-400 hover:text-purple-300 flex items-center gap-1 font-bold cursor-pointer"
               >
-                <UserPlus className="w-3 h-3" /> {t('p2p.addFriend', 'Ajouter un ami')}
+                <UserPlus className="w-3 h-3" /> {t('p2p.addFriend')}
               </button>
             </div>
 
@@ -540,8 +541,8 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
               {allPlayers.length === 0 ? (
                 <div className="py-8 rounded-2xl flex flex-col items-center justify-center gap-2 border border-dashed border-purple-500/20 bg-purple-500/5 text-center">
                   <Users className="w-8 h-8 text-purple-400/60" />
-                  <p className="text-white text-xs font-bold">{t('p2p.noFriendsYet', "Aucun ami pour l'instant")}</p>
-                  <button type="button" onClick={() => setShowInviteModal(true)} className="mt-1 px-3 py-1.5 rounded-xl bg-purple-600 text-white font-bold text-xs uppercase cursor-pointer">{t('p2p.addFriend', 'Ajouter un ami')}</button>
+                  <p className="text-white text-xs font-bold">{t('p2p.noFriendsYet')}</p>
+                  <button type="button" onClick={() => setShowInviteModal(true)} className="mt-1 px-3 py-1.5 rounded-xl bg-purple-600 text-white font-bold text-xs uppercase cursor-pointer">{t('p2p.addFriend')}</button>
                 </div>
               ) : allPlayers.map(player => (
                 <div key={player.id} className="flex items-center justify-between p-2.5 sm:p-3 rounded-2xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.08] hover:border-purple-500/30 transition-all">
@@ -559,14 +560,14 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
                     </div>
                   </div>
                   <button type="button" onClick={() => handleSendTrade(player)} className="flex-shrink-0 ml-2 px-3 py-1.5 rounded-xl bg-gradient-to-r from-yellow-500 to-amber-400 hover:brightness-110 active:scale-95 text-black font-extrabold text-[11px] uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_12px_rgba(234,179,8,0.3)] transition-all cursor-pointer">
-                    <Swords className="w-3.5 h-3.5" /> {t('p2p.tradeAction', 'Échanger')}
+                    <Swords className="w-3.5 h-3.5" /> {t('p2p.tradeAction')}
                   </button>
                 </div>
               ))}
             </div>
 
             <button type="button" onClick={() => setShowInviteModal(true)} className="w-full py-2.5 px-4 rounded-xl bg-purple-900/20 hover:bg-purple-900/35 border border-purple-500/20 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer">
-              <UserPlus className="w-4 h-4 text-amber-400" /> {t('p2p.myFriendCodeAndShare', 'Mon Code Ami & Partage')}
+              <UserPlus className="w-4 h-4 text-amber-400" /> {t('p2p.myFriendCodeAndShare')}
             </button>
           </div>
         )}
@@ -575,11 +576,11 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
         <div className="p-3 rounded-2xl bg-black/40 border border-white/[0.08] backdrop-blur-sm flex flex-col sm:flex-row items-center gap-2.5">
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <KeyRound className="w-3.5 h-3.5 text-purple-400 flex-shrink-0" />
-            <span className="text-xs text-zinc-300 font-medium">{t('p2p.joinWithCode', 'Rejoindre avec un code :')}</span>
+            <span className="text-xs text-zinc-300 font-medium">{t('p2p.joinWithCode')}</span>
           </div>
           <div className="flex items-center gap-1.5 w-full sm:w-auto">
             <Input placeholder="EX: 5JFD67" value={inputCode} onChange={e => setInputCode(e.target.value.toUpperCase())} className="h-9 w-full sm:w-32 bg-black/60 border-purple-500/30 focus:border-purple-400 text-white font-mono font-black uppercase tracking-widest text-xs text-center rounded-xl shadow-inner" maxLength={6} />
-            <button type="button" onClick={() => { if (!inputCode.trim()) { toast.error('Entrez un code !'); return; } joinTradeRoom(inputCode); }} disabled={!inputCode.trim()} className="h-9 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:brightness-110 active:scale-95 disabled:opacity-40 text-white text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex-shrink-0 shadow-[0_0_15px_rgba(147,51,234,0.3)]">{t('p2p.join', 'Rejoindre')}</button>
+            <button type="button" onClick={() => { if (!inputCode.trim()) { toast.error('Entrez un code !'); return; } joinTradeRoom(inputCode); }} disabled={!inputCode.trim()} className="h-9 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:brightness-110 active:scale-95 disabled:opacity-40 text-white text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex-shrink-0 shadow-[0_0_15px_rgba(147,51,234,0.3)]">{t('p2p.join')}</button>
           </div>
         </div>
 
@@ -587,7 +588,7 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
         {onSwitchToSystem && (
           <div className="flex justify-center">
             <button onClick={onSwitchToSystem} className="text-xs text-zinc-500 hover:text-zinc-300 flex items-center gap-1.5 transition-colors cursor-pointer">
-              <ArrowLeftRight className="w-3.5 h-3.5 text-yellow-500/60" /> {t('p2p.switchToRecycling', 'Passer au Recyclage Système')}
+              <ArrowLeftRight className="w-3.5 h-3.5 text-yellow-500/60" /> {t('p2p.switchToRecycling')}
             </button>
           </div>
         )}
@@ -599,36 +600,36 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
               <div className="px-4 py-3.5 bg-gradient-to-r from-purple-950/60 via-[#131124] to-purple-950/60 border-b border-white/[0.08] flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-500 flex items-center justify-center"><UserPlus className="w-3.5 h-3.5 text-white" /></div>
-                  <span className="text-sm font-black text-white uppercase tracking-wide">{t('p2p.inviteFriends', 'Inviter des amis')}</span>
+                  <span className="text-sm font-black text-white uppercase tracking-wide">{t('p2p.inviteFriends')}</span>
                 </div>
                 <button type="button" onClick={() => setShowInviteModal(false)} className="w-7 h-7 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"><X className="w-4 h-4" /></button>
               </div>
               <div className="p-4 flex flex-col gap-3">
                 <div className="p-3.5 rounded-2xl bg-purple-950/20 border border-purple-500/20 flex flex-col gap-1.5">
-                  <span className="text-[11px] font-black text-purple-300 uppercase tracking-wider">{t('p2p.yourFriendCode', 'Votre code ami')}</span>
+                  <span className="text-[11px] font-black text-purple-300 uppercase tracking-wider">{t('p2p.yourFriendCode')}</span>
                   <div className="flex items-center justify-between gap-2">
                     <span id="my-friend-code-value" className="font-mono font-extrabold text-2xl text-yellow-300 tracking-widest select-all cursor-pointer" onClick={handleCopyMyCode}>{myFriendCode}</span>
                     <button type="button" id="btn-copy-friend-code" onClick={handleCopyMyCode} className="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs flex items-center gap-1.5 border border-white/10 transition-all active:scale-95 cursor-pointer">
                       {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-zinc-300" />}
-                      <span>{copiedCode ? 'Copie !' : 'Copier'}</span>
+                      <span>{copiedCode ? t('p2p.inviteCopied') : t('common.copy')}</span>
                     </button>
                   </div>
-                  <p className="text-[11px] text-zinc-500">{t('p2p.shareCodeDesc', 'Partagez ce code pour que vos amis vous ajoutent.')}</p>
+                  <p className="text-[11px] text-zinc-500">{t('p2p.shareCodeDesc')}</p>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-col gap-2">
-                  <span className="text-[11px] font-black text-zinc-400 uppercase tracking-wider">{t('p2p.addFriendByCode', 'Ajouter un ami par son code')}</span>
+                  <span className="text-[11px] font-black text-zinc-400 uppercase tracking-wider">{t('p2p.addFriendByCode')}</span>
                   <div className="flex items-center gap-2">
                     <input id="input-friend-code" autoFocus placeholder="FPZ-A7K92B" value={friendInputCode}
                       onChange={e => setFriendInputCode(e.target.value.toUpperCase())}
                       onKeyDown={async e => { if (e.key === 'Enter' && friendInputCode.trim() && !addingFriend) { setAddingFriend(true); const ok = await addFriend(friendInputCode.trim()); setAddingFriend(false); if (ok) { setFriendInputCode(''); setShowInviteModal(false); } } }}
                       className="h-10 bg-black/40 border border-white/15 focus:border-purple-400 text-white placeholder-zinc-600 font-mono font-bold text-xs uppercase tracking-wider px-3 rounded-xl flex-1 outline-none transition-colors" />
                     <button type="button" id="btn-add-friend" disabled={addingFriend}
-                      onClick={async () => { if (!friendInputCode.trim()) { toast.error(t('p2p.enterFriendCodeError', 'Entrez un code ami !')); return; } setAddingFriend(true); const ok = await addFriend(friendInputCode.trim()); setAddingFriend(false); if (ok) { setFriendInputCode(''); setShowInviteModal(false); } }}
+                      onClick={async () => { if (!friendInputCode.trim()) { toast.error(t('p2p.enterFriendCodeError')); return; } setAddingFriend(true); const ok = await addFriend(friendInputCode.trim()); setAddingFriend(false); if (ok) { setFriendInputCode(''); setShowInviteModal(false); } }}
                       className="h-10 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:brightness-110 active:scale-95 text-white font-bold text-xs uppercase transition-all cursor-pointer flex-shrink-0">{addingFriend ? '...' : 'Ajouter'}</button>
                   </div>
                 </div>
                 <button type="button" id="btn-share-invite" onClick={handleShareInvite} className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-purple-600/15 to-indigo-600/15 hover:from-purple-600/25 hover:to-indigo-600/25 border border-purple-500/20 hover:border-purple-400/40 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer">
-                  {copiedShare ? <span className="text-emerald-400 flex items-center gap-1.5"><Check className="w-4 h-4" /> Copie !</span> : <><Share2 className="w-4 h-4 text-purple-400" /> Partager l'invitation</>}
+                  {copiedShare ? <span className="text-emerald-400 flex items-center gap-1.5"><Check className="w-4 h-4" /> {t('p2p.inviteCopied')}</span> : <><Share2 className="w-4 h-4 text-purple-400" /> {t('p2p.shareInvite')}</>}
                 </button>
               </div>
             </div>
@@ -663,7 +664,7 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
                 {theirParticipant?.isReady ? 'Pret' : isWaitingPartner ? 'En attente...' : 'En cours'}
               </span>
             </div>
-            <span className="text-[10px] text-zinc-500">{isWaitingPartner ? t('p2p.publicRoomOpenToAll', 'Salon public ouvert à tous') : t('p2p.tradePartner', "Partenaire d'échange")}</span>
+            <span className="text-[10px] text-zinc-500">{isWaitingPartner ? t('p2p.publicRoomOpenToAll') : t('p2p.tradePartner')}</span>
           </div>
         </div>
         <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -680,20 +681,20 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
           <div className="flex items-center justify-between mb-2.5">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-yellow-400 shadow-[0_0_8px_rgba(250,204,21,0.8)]" />
-              <span className="text-yellow-400 text-xs font-black uppercase tracking-wider">Vous donnez</span>
+              <span className="text-yellow-400 text-xs font-black uppercase tracking-wider">{t('p2p.youGive')}</span>
               <span className="text-[10px] font-mono text-zinc-400 bg-black/50 px-2 py-0.5 rounded-full">{myOffer.length}/6</span>
             </div>
-            {myOffer.length > 0 && <button type="button" onClick={() => myOffer.forEach(it => removeItemFromOffer(it.id, true))} className="text-red-400 hover:text-red-300 text-[10px] font-bold cursor-pointer">Tout retirer</button>}
+            {myOffer.length > 0 && <button type="button" onClick={() => myOffer.forEach(it => removeItemFromOffer(it.id, true))} className="text-red-400 hover:text-red-300 text-[10px] font-bold cursor-pointer">{t('p2p.removeAll')}</button>}
           </div>
           {myOffer.length === 0
-            ? <div className="py-3 text-center border-2 border-dashed border-yellow-500/15 rounded-xl bg-yellow-500/[0.03]"><span className="text-xs text-zinc-500">Touchez une carte ci-dessous</span></div>
+            ? <div className="py-3 text-center border-2 border-dashed border-yellow-500/15 rounded-xl bg-yellow-500/[0.03]"><span className="text-xs text-zinc-500">{t('p2p.tapCardBelow')}</span></div>
             : <div className="flex gap-2 overflow-x-auto pb-1">{myOffer.map(item => <div key={item.id} className="w-[80px] h-[108px] flex-shrink-0">{renderTradeItemCard(item, () => removeItemFromOffer(item.id))}</div>)}</div>}
         </div>
         <div className="p-3 rounded-2xl bg-[#0d0d1c] border border-emerald-500/20">
           <div className="flex items-center justify-between mb-2.5">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-              <span className="text-emerald-400 text-xs font-black uppercase tracking-wider">Vous recevez</span>
+              <span className="text-emerald-400 text-xs font-black uppercase tracking-wider">{t('p2p.youReceive')}</span>
               <span className="text-[10px] font-mono text-zinc-400 bg-black/50 px-2 py-0.5 rounded-full">{theirOffer.length}/6</span>
             </div>
             <span className="text-emerald-400 text-xs font-bold truncate max-w-[120px]">@{partnerName}</span>
@@ -704,7 +705,7 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
                 En attente d'un joueur...
               </div>
-              <p className="text-[11px] text-zinc-400 max-w-xs">{t('p2p.publicRoomWaitingDesc', "Ce salon est public et ouvert. Dès qu'un joueur rejoint, l'échange commence !")}</p>
+              <p className="text-[11px] text-zinc-400 max-w-xs">{t('p2p.publicRoomWaitingDesc')}</p>
               <button
                 type="button"
                 onClick={handleCopyRoomCode}
@@ -714,7 +715,7 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
               </button>
             </div>
           ) : theirOffer.length === 0 ? (
-            <div className="py-3 text-center border-2 border-dashed border-emerald-500/15 rounded-xl bg-emerald-500/[0.03]"><span className="text-xs text-zinc-500 italic">Offre vide</span></div>
+            <div className="py-3 text-center border-2 border-dashed border-emerald-500/15 rounded-xl bg-emerald-500/[0.03]"><span className="text-xs text-zinc-500 italic">{t('p2p.emptyOffer')}</span></div>
           ) : (
             <div className="flex gap-2 overflow-x-auto pb-1">{theirOffer.map(item => <div key={item.id} className="w-[80px] h-[108px] flex-shrink-0">{renderTradeItemCard(item)}</div>)}</div>
           )}
@@ -734,7 +735,7 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
               <span className={myParticipant?.isReady ? "text-[10px] font-black text-emerald-400 bg-emerald-950/50 px-2 py-0.5 rounded-full border border-emerald-500/30" : "text-[10px] font-bold text-yellow-300 bg-yellow-950/50 px-2 py-0.5 rounded-full border border-yellow-500/20"}>
                 {myParticipant?.isReady ? 'Pret' : 'En cours'}
               </span>
-              {myOffer.length > 0 && <button type="button" onClick={() => myOffer.forEach(it => removeItemFromOffer(it.id, true))} className="text-red-400/70 hover:text-red-300 text-[10px] font-bold cursor-pointer transition-colors">Retirer tout</button>}
+              {myOffer.length > 0 && <button type="button" onClick={() => myOffer.forEach(it => removeItemFromOffer(it.id, true))} className="text-red-400/70 hover:text-red-300 text-[10px] font-bold cursor-pointer transition-colors">{t('p2p.removeAll')}</button>}
             </div>
           </div>
           {renderOfferSlots(myOffer, true)}
@@ -754,8 +755,8 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
           {isWaitingPartner ? (
             <div className="flex-1 min-h-[180px] rounded-xl border-2 border-dashed border-emerald-500/20 bg-emerald-500/[0.02] flex flex-col items-center justify-center gap-2.5 p-4 text-center">
               <span className="w-3.5 h-3.5 rounded-full bg-emerald-400 animate-ping" />
-              <p className="text-sm font-black text-white">{t('p2p.waitingPlayerToJoin', "En attente qu'un joueur rejoigne le salon...")}</p>
-              <p className="text-xs text-zinc-400 max-w-xs">{t('p2p.publicRoomWaitingDesc', "Ce salon est public et ouvert. Dès qu'un joueur rejoint, l'échange commence !")}</p>
+              <p className="text-sm font-black text-white">{t('p2p.waitingPlayerToJoin')}</p>
+              <p className="text-xs text-zinc-400 max-w-xs">{t('p2p.publicRoomWaitingDesc')}</p>
               <button
                 type="button"
                 onClick={handleCopyRoomCode}
@@ -791,7 +792,7 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
         {inventoryTab === 'cards' && (
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500" />
-            <input placeholder="Chercher une carte..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="w-full pl-8 pr-3 h-8 bg-black/40 border border-white/10 focus:border-purple-400 text-white placeholder-zinc-600 text-xs rounded-xl outline-none transition-colors" />
+            <input placeholder={t('p2p.searchCardPlaceholder')} value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="w-full pl-8 pr-3 h-8 bg-black/40 border border-white/10 focus:border-purple-400 text-white placeholder-zinc-600 text-xs rounded-xl outline-none transition-colors" />
           </div>
         )}
         <div className="flex items-center gap-1 bg-black/30 p-0.5 rounded-xl border border-white/[0.08] text-[11px] font-bold">
@@ -808,12 +809,12 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
         </div>
         <div className="max-h-[155px] overflow-y-auto scrollbar-thin pr-0.5">
           {inventoryTab === 'cards' && (userCards.length === 0
-            ? <p className="text-xs text-zinc-500 text-center py-6">Aucune carte</p>
+            ? <p className="text-xs text-zinc-500 text-center py-6">{t('p2p.noCards')}</p>
             : <div className="grid grid-cols-5 sm:grid-cols-7 gap-1.5">
                 {userCards.map(c => {
                   const itemId = 'card_' + c.id; const selQty = offeredMap.get(itemId) || 0; const isSel = selQty > 0;
                   return (
-                    <div key={c.id} onClick={() => { if (myOffer.length >= 6 && !isSel) { toast.info('Offre complete (6/6).'); return; } addItemToOffer({ id: itemId, type: 'card', title: c.title, imageUrl: c.image_url, rarity: c.rarity, metadata: { cardId: c.id } }, c.count); }}
+                    <div key={c.id} onClick={() => { if (myOffer.length >= 6 && !isSel) { toast.info(t('p2p.offerFull')); return; } addItemToOffer({ id: itemId, type: 'card', title: c.title, imageUrl: c.image_url, rarity: c.rarity, metadata: { cardId: c.id } }, c.count); }}
                       className={`relative aspect-[3/4] rounded-lg overflow-hidden cursor-pointer transition-all active:scale-95 border-2 ${isSel ? 'border-yellow-400 ring-1 ring-yellow-400/40 shadow-[0_0_10px_rgba(250,204,21,0.35)]' : 'border-zinc-700/50 hover:border-yellow-400/60'}`}>
                       <img src={c.image_url} alt={c.title} className="w-full h-full object-cover" />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent" />
@@ -826,7 +827,7 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
                 })}
               </div>)}
           {inventoryTab === 'packs' && (packs.length === 0
-            ? <p className="text-xs text-zinc-500 text-center py-6">Aucun booster</p>
+            ? <p className="text-xs text-zinc-500 text-center py-6">{t('p2p.noBoosters')}</p>
             : <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                 {packs.map(p => {
                   const itemId = 'pack_' + p.instanceId;
@@ -894,10 +895,10 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
                 })}
               </div>)}
           {inventoryTab === 'potions' && (potions.length === 0
-            ? <p className="text-xs text-zinc-500 text-center py-6">Aucune potion</p>
+            ? <p className="text-xs text-zinc-500 text-center py-6">{t('p2p.noPotions')}</p>
             : <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                 {potions.map(pot => { const itemId = 'potion_' + pot.id; const selQty = offeredMap.get(itemId) || 0; const isSel = selQty > 0; return (
-                  <div key={pot.id} onClick={() => { if (myOffer.length >= 6 && !isSel) { toast.info('Offre complete.'); return; } addItemToOffer({ id: itemId, type: 'potion', title: pot.name, metadata: { type: pot.type, description: pot.description, config: pot.config } }, pot.quantity); }}
+                  <div key={pot.id} onClick={() => { if (myOffer.length >= 6 && !isSel) { toast.info(t('p2p.offerFull')); return; } addItemToOffer({ id: itemId, type: 'potion', title: pot.name, metadata: { type: pot.type, description: pot.description, config: pot.config } }, pot.quantity); }}
                     className={`p-2 rounded-xl bg-[#121224] border-2 cursor-pointer transition-all active:scale-95 text-center flex flex-col items-center ${isSel ? 'border-yellow-400 ring-1 ring-yellow-400/40' : 'border-zinc-700/50 hover:border-yellow-400/60'}`}>
                     <div className="w-8 h-8 flex items-center justify-center my-0.5"><PotionBottle type={pot.type} size={32} /></div>
                     <span className="text-[8px] font-bold text-white truncate w-full">{pot.name}</span>
@@ -924,23 +925,23 @@ export const P2PTradeView = ({ initialRoomCode, onClose, onSwitchToSystem, onSes
         </div>
         {/* Chat input */}
         <div className="flex items-center gap-2">
-          <input value={chatInput} onChange={e => setChatInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && chatInput.trim()) { sendMessage(chatInput.trim()); setChatInput(''); } }} placeholder="Envoyer un message..." className="flex-1 h-9 px-3 bg-black/40 border border-white/10 focus:border-purple-400/60 text-white placeholder-zinc-600 text-xs rounded-xl outline-none transition-colors" />
+          <input value={chatInput} onChange={e => setChatInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && chatInput.trim()) { sendMessage(chatInput.trim()); setChatInput(''); } }} placeholder={t('p2p.sendMessagePlaceholder')} className="flex-1 h-9 px-3 bg-black/40 border border-white/10 focus:border-purple-400/60 text-white placeholder-zinc-600 text-xs rounded-xl outline-none transition-colors" />
           <button onClick={() => { if (chatInput.trim()) { sendMessage(chatInput.trim()); setChatInput(''); } }} className="w-9 h-9 rounded-xl bg-purple-600/30 hover:bg-purple-600/60 border border-purple-500/30 flex items-center justify-center text-purple-300 hover:text-white transition-all cursor-pointer"><Send className="w-3.5 h-3.5" /></button>
         </div>
         {/* Main actions */}
         <div className="flex items-center gap-2">
           {bothReady ? (
             <button onClick={() => finalizeTrade()} className="flex-1 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:brightness-110 active:scale-[0.98] text-black font-extrabold text-sm uppercase tracking-wider shadow-[0_0_30px_rgba(34,197,94,0.5)] transition-all cursor-pointer flex items-center justify-center gap-2">
-              <ShieldCheck className="w-5 h-5 stroke-[2.5]" /> Confirmer l'echange !
+              <ShieldCheck className="w-5 h-5 stroke-[2.5]" /> {t('p2p.confirmTrade')}
             </button>
           ) : (
             <button onClick={handleToggleReady} className={`flex-1 py-3.5 rounded-xl font-extrabold text-sm uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2 ${myParticipant?.isReady ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30' : 'bg-gradient-to-r from-emerald-500 to-green-500 hover:brightness-110 active:scale-[0.98] text-black shadow-[0_0_20px_rgba(34,197,94,0.35)]'}`}>
               {myParticipant?.isReady
-                ? <><Clock className="w-4 h-4" /> En attente du partenaire</>
-                : <><Check className="w-4 h-4 stroke-[2.5]" /> Valider mon offre</>}
+                ? <><Clock className="w-4 h-4" /> {t('p2p.waitingPartner')}</>
+                : <><Check className="w-4 h-4 stroke-[2.5]" /> {t('p2p.validateOffer')}</>}
             </button>
           )}
-          <button onClick={handleCancelTrade} className="px-4 py-3.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 hover:text-white font-bold text-xs uppercase border border-white/10 transition-all cursor-pointer active:scale-95">Annuler</button>
+          <button onClick={handleCancelTrade} className="px-4 py-3.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 hover:text-white font-bold text-xs uppercase border border-white/10 transition-all cursor-pointer active:scale-95">{t('common.cancel')}</button>
         </div>
       </div>
 

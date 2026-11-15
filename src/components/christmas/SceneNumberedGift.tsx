@@ -116,7 +116,7 @@ export const SceneNumberedGift = memo(({ door, onClick, isZooming }: SceneNumber
         <div className="relative z-10 flex flex-col items-center justify-center leading-none">
           {isClaimed ? (
             <span className="text-xs sm:text-sm drop-shadow-sm">
-              {getRewardEmoji(reward)}
+              {getRewardEmoji(reward, day)}
             </span>
           ) : isGrandPrize ? (
             <div className="flex flex-col items-center">

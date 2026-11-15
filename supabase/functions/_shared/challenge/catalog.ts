@@ -30,6 +30,9 @@ export interface ShopCatalogItem {
 export const MARKET_CYCLE_DURATION_MS = 5 * 60 * 1000;
 export const MARKET_SLOTS = 12;
 
+// Barème : 1 partie du Défi rapporte ~6 000 éclats en moyenne.
+// T1 ≈ 2 parties, T2 ≈ 10, T3 ≈ 50, T4 ≈ 150, T5 ≈ 400, T6 ≈ 1 000.
+// Le marché est volontairement cher pour rester un bonus mineur du mini-jeu.
 export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
   {
     "id": "potion_luck_10",
@@ -37,7 +40,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+10 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "common",
     "tier": 1,
-    "price": 120,
+    "price": 10000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -56,7 +59,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Pack de 1 carte à ouvrir dans ton inventaire",
     "rarity": "common",
     "tier": 1,
-    "price": 150,
+    "price": 10500,
     "type": "pack",
     "reward": {
       "packs": [
@@ -74,7 +77,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+15 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "common",
     "tier": 1,
-    "price": 180,
+    "price": 11500,
     "type": "potion",
     "reward": {
       "potions": [
@@ -93,7 +96,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "1 carte commune garantie ajoutée directement à votre collection",
     "rarity": "common",
     "tier": 1,
-    "price": 200,
+    "price": 12000,
     "type": "card_random",
     "reward": {
       "cards": [
@@ -110,7 +113,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+12 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "common",
     "tier": 1,
-    "price": 220,
+    "price": 13500,
     "type": "potion",
     "reward": {
       "potions": [
@@ -129,7 +132,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+20 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "common",
     "tier": 1,
-    "price": 250,
+    "price": 14500,
     "type": "potion",
     "reward": {
       "potions": [
@@ -148,7 +151,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Pack de 2 cartes à ouvrir dans votre inventaire",
     "rarity": "common",
     "tier": 1,
-    "price": 280,
+    "price": 16500,
     "type": "pack",
     "reward": {
       "packs": [
@@ -166,7 +169,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+18 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "common",
     "tier": 1,
-    "price": 200,
+    "price": 13000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -185,7 +188,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "2 cartes communes garanties ajoutées à votre collection",
     "rarity": "common",
     "tier": 1,
-    "price": 250,
+    "price": 15000,
     "type": "card_random",
     "reward": {
       "cards": [
@@ -202,7 +205,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+1 carte par pack pendant 1 h",
     "rarity": "common",
     "tier": 1,
-    "price": 270,
+    "price": 15500,
     "type": "potion",
     "reward": {
       "potions": [
@@ -221,7 +224,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+1 carte par pack pendant 1 h",
     "rarity": "common",
     "tier": 1,
-    "price": 280,
+    "price": 17000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -240,7 +243,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+25 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "common",
     "tier": 1,
-    "price": 300,
+    "price": 18000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -259,7 +262,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "3 cartes communes aléatoires ajoutées à votre collection",
     "rarity": "common",
     "tier": 1,
-    "price": 350,
+    "price": 18500,
     "type": "card_random",
     "reward": {
       "cards": [
@@ -276,7 +279,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Booster de base de 3 cartes prêt à ouvrir",
     "rarity": "common",
     "tier": 1,
-    "price": 360,
+    "price": 19500,
     "type": "pack",
     "reward": {
       "packs": [
@@ -294,7 +297,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+30 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "common",
     "tier": 1,
-    "price": 400,
+    "price": 20000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -313,7 +316,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+1 carte par pack pendant 1 h",
     "rarity": "rare",
     "tier": 2,
-    "price": 550,
+    "price": 50000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -332,7 +335,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+1 carte par pack pendant 1 h",
     "rarity": "rare",
     "tier": 2,
-    "price": 580,
+    "price": 52000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -351,7 +354,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Le format classique de 5 cartes prêt à être ouvert",
     "rarity": "rare",
     "tier": 2,
-    "price": 650,
+    "price": 53000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -369,7 +372,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+1 carte par pack pendant 1 h",
     "rarity": "rare",
     "tier": 2,
-    "price": 660,
+    "price": 55000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -388,7 +391,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+35 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "rare",
     "tier": 2,
-    "price": 700,
+    "price": 56000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -407,7 +410,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+35 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "rare",
     "tier": 2,
-    "price": 720,
+    "price": 58000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -426,7 +429,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "1 carte de rareté Rare garantie ajoutée à votre collection",
     "rarity": "rare",
     "tier": 2,
-    "price": 750,
+    "price": 59000,
     "type": "card_random",
     "reward": {
       "cards": [
@@ -443,7 +446,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Pack de 3 cartes avec chances de rareté doublées (x2)",
     "rarity": "rare",
     "tier": 2,
-    "price": 850,
+    "price": 61000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -461,7 +464,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Pack étendu de 7 cartes pour enrichir votre album",
     "rarity": "rare",
     "tier": 2,
-    "price": 900,
+    "price": 63000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -479,7 +482,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+40 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "rare",
     "tier": 2,
-    "price": 950,
+    "price": 64000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -498,7 +501,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+45 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "rare",
     "tier": 2,
-    "price": 1000,
+    "price": 66000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -517,7 +520,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+2 cartes par pack pendant 1 h",
     "rarity": "rare",
     "tier": 2,
-    "price": 1100,
+    "price": 67000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -536,7 +539,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "5 cartes avec taux Épique et Légendaire multipliés par 2",
     "rarity": "rare",
     "tier": 2,
-    "price": 1150,
+    "price": 69000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -554,7 +557,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "10 cartes standards prêtes pour de multiples tirages",
     "rarity": "rare",
     "tier": 2,
-    "price": 1200,
+    "price": 71000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -572,7 +575,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+50 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "rare",
     "tier": 2,
-    "price": 1300,
+    "price": 72000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -591,7 +594,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "2 cartes Rares garanties pour compléter votre classeur",
     "rarity": "rare",
     "tier": 2,
-    "price": 1400,
+    "price": 74000,
     "type": "card_random",
     "reward": {
       "cards": [
@@ -608,7 +611,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "7 cartes avec probabilités x2 pour les cartes rares",
     "rarity": "rare",
     "tier": 2,
-    "price": 1450,
+    "price": 75000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -626,7 +629,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "5 cartes exclusives issues de l'événement Halloween",
     "rarity": "rare",
     "tier": 2,
-    "price": 1500,
+    "price": 77000,
     "type": "pack",
     "requiresHalloween": true,
     "reward": {
@@ -645,7 +648,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "3 cartes avec taux x5 pour Épiques et Légendaires",
     "rarity": "rare",
     "tier": 2,
-    "price": 1600,
+    "price": 78000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -663,7 +666,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "3 cartes Rares garanties ajoutées à votre collection",
     "rarity": "rare",
     "tier": 2,
-    "price": 1800,
+    "price": 80000,
     "type": "card_random",
     "reward": {
       "cards": [
@@ -680,7 +683,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+60 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "epic",
     "tier": 3,
-    "price": 2100,
+    "price": 250000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -699,7 +702,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "1 carte Épique garantie ajoutée directement à votre collection",
     "rarity": "epic",
     "tier": 3,
-    "price": 2300,
+    "price": 260000,
     "type": "card_random",
     "reward": {
       "cards": [
@@ -716,7 +719,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+2 cartes par pack pendant 1 h",
     "rarity": "epic",
     "tier": 3,
-    "price": 2400,
+    "price": 265000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -735,7 +738,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "10 cartes avec chances de rareté doublées (x2)",
     "rarity": "epic",
     "tier": 3,
-    "price": 2500,
+    "price": 275000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -753,7 +756,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "15 cartes standards pour un tirage volumineux",
     "rarity": "epic",
     "tier": 3,
-    "price": 2600,
+    "price": 280000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -771,7 +774,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "10 cartes thématiques exclusives de l'événement Halloween",
     "rarity": "epic",
     "tier": 3,
-    "price": 2700,
+    "price": 290000,
     "type": "pack",
     "requiresHalloween": true,
     "reward": {
@@ -790,7 +793,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+3 cartes par pack pendant 1 h",
     "rarity": "epic",
     "tier": 3,
-    "price": 2800,
+    "price": 295000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -809,7 +812,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "5 cartes avec chances x5 d'obtenir Épique ou Légendaire",
     "rarity": "epic",
     "tier": 3,
-    "price": 2900,
+    "price": 305000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -827,7 +830,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+70 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "epic",
     "tier": 3,
-    "price": 3000,
+    "price": 315000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -846,7 +849,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+75 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "epic",
     "tier": 3,
-    "price": 3100,
+    "price": 320000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -865,7 +868,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Lot direct de 5 cartes Rares distribuées dans votre collection",
     "rarity": "epic",
     "tier": 3,
-    "price": 3400,
+    "price": 330000,
     "type": "card_random",
     "reward": {
       "cards": [
@@ -882,7 +885,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "20 cartes prêtes à l'ouverture dans votre inventaire",
     "rarity": "epic",
     "tier": 3,
-    "price": 3500,
+    "price": 335000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -900,7 +903,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+80 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "epic",
     "tier": 3,
-    "price": 3600,
+    "price": 345000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -919,7 +922,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "1 carte de l'heure disponible immédiatement",
     "rarity": "epic",
     "tier": 3,
-    "price": 4500,
+    "price": 355000,
     "type": "daily_reset",
     "reward": {
       "dailyRecharges": 1
@@ -931,7 +934,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "2 cartes Épiques garanties ajoutées à votre collection",
     "rarity": "epic",
     "tier": 3,
-    "price": 5000,
+    "price": 360000,
     "type": "card_random",
     "reward": {
       "cards": [
@@ -948,7 +951,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "10 cartes Halloween avec probabilités doublées",
     "rarity": "epic",
     "tier": 3,
-    "price": 5500,
+    "price": 370000,
     "type": "pack",
     "requiresHalloween": true,
     "reward": {
@@ -968,7 +971,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Protège ta série quotidienne une fois si tu oublies un jour",
     "rarity": "epic",
     "tier": 3,
-    "price": 5800,
+    "price": 375000,
     "type": "winstreak_shield",
     "reward": {
       "streakShields": 1
@@ -980,7 +983,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "10 cartes avec chances x5 d'obtenir les plus belles raretés",
     "rarity": "epic",
     "tier": 3,
-    "price": 6000,
+    "price": 385000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -998,7 +1001,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Choisissez n'importe quelle Carte Rare du jeu pour votre collection !",
     "rarity": "epic",
     "tier": 3,
-    "price": 6500,
+    "price": 390000,
     "type": "joker_pick",
     "reward": {
       "jokers": [
@@ -1015,7 +1018,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "20 cartes avec taux de rareté x2",
     "rarity": "epic",
     "tier": 3,
-    "price": 6800,
+    "price": 400000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -1033,7 +1036,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "3 cartes Épiques garanties ajoutées à votre collection",
     "rarity": "legendary",
     "tier": 4,
-    "price": 8500,
+    "price": 800000,
     "type": "card_random",
     "reward": {
       "cards": [
@@ -1050,7 +1053,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+4 cartes par pack pendant 1 h",
     "rarity": "legendary",
     "tier": 4,
-    "price": 9000,
+    "price": 820000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -1069,7 +1072,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+100 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "legendary",
     "tier": 4,
-    "price": 9500,
+    "price": 840000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -1088,7 +1091,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "30 cartes standards prêtes dans votre inventaire",
     "rarity": "legendary",
     "tier": 4,
-    "price": 10000,
+    "price": 860000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -1106,7 +1109,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "1 carte Légendaire garantie directement dans votre collection !",
     "rarity": "legendary",
     "tier": 4,
-    "price": 11000,
+    "price": 880000,
     "type": "card_random",
     "reward": {
       "cards": [
@@ -1123,7 +1126,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Choisissez 2 Cartes Rares au choix dans tout le catalogue",
     "rarity": "legendary",
     "tier": 4,
-    "price": 11500,
+    "price": 910000,
     "type": "joker_pick",
     "reward": {
       "jokers": [
@@ -1140,7 +1143,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "15 cartes de haute volée avec chances x5",
     "rarity": "legendary",
     "tier": 4,
-    "price": 12000,
+    "price": 930000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -1158,7 +1161,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "20 cartes exclusives d'Halloween avec taux x2",
     "rarity": "legendary",
     "tier": 4,
-    "price": 12500,
+    "price": 950000,
     "type": "pack",
     "requiresHalloween": true,
     "reward": {
@@ -1178,7 +1181,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "5 potions : +35 % de chance de rareté supérieure pendant 1 h sur tes packs chacune",
     "rarity": "legendary",
     "tier": 4,
-    "price": 13000,
+    "price": 970000,
     "type": "bundle",
     "reward": {
       "potions": [
@@ -1221,7 +1224,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "40 cartes à déballer tranquillement dans l'inventaire",
     "rarity": "legendary",
     "tier": 4,
-    "price": 13500,
+    "price": 990000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -1239,7 +1242,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "20 cartes avec chances x5 d'Épiques et Légendaires",
     "rarity": "legendary",
     "tier": 4,
-    "price": 14000,
+    "price": 1010000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -1257,7 +1260,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+5 cartes par pack pendant 1 h",
     "rarity": "legendary",
     "tier": 4,
-    "price": 14000,
+    "price": 1030000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -1276,7 +1279,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "25 cartes avec chances x2",
     "rarity": "legendary",
     "tier": 4,
-    "price": 14500,
+    "price": 1050000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -1294,7 +1297,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Protège ta série quotidienne 3 fois si tu oublies un jour",
     "rarity": "legendary",
     "tier": 4,
-    "price": 18000,
+    "price": 1070000,
     "type": "winstreak_shield",
     "reward": {
       "streakShields": 3
@@ -1306,7 +1309,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "30 cartes avec probabilités x2",
     "rarity": "legendary",
     "tier": 4,
-    "price": 18500,
+    "price": 1090000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -1324,7 +1327,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Pack Halloween de 10 cartes avec chances x5",
     "rarity": "legendary",
     "tier": 4,
-    "price": 19500,
+    "price": 1120000,
     "type": "pack",
     "requiresHalloween": true,
     "reward": {
@@ -1344,7 +1347,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Bundle spécial : 1 Standard 10 + 1 Lucky 10 + 1 Ultra 5",
     "rarity": "legendary",
     "tier": 4,
-    "price": 20000,
+    "price": 1140000,
     "type": "bundle",
     "reward": {
       "packs": [
@@ -1372,7 +1375,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Choisissez 3 Cartes Rares de votre choix dans le catalogue",
     "rarity": "legendary",
     "tier": 4,
-    "price": 20500,
+    "price": 1160000,
     "type": "joker_pick",
     "reward": {
       "jokers": [
@@ -1389,7 +1392,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+120 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "legendary",
     "tier": 4,
-    "price": 21500,
+    "price": 1180000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -1408,7 +1411,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "2 cartes Légendaires garanties ajoutées à votre collection !",
     "rarity": "legendary",
     "tier": 4,
-    "price": 25000,
+    "price": 1200000,
     "type": "card_random",
     "reward": {
       "cards": [
@@ -1425,7 +1428,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Un arrivage massif de 50 cartes standards dans votre inventaire",
     "rarity": "legendary",
     "tier": 5,
-    "price": 62000,
+    "price": 2575000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -1443,7 +1446,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+150 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "legendary",
     "tier": 5,
-    "price": 38000,
+    "price": 2075000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -1462,7 +1465,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Choisissez la Carte Épique exacte de votre choix dans tout le catalogue FLIPZ !",
     "rarity": "legendary",
     "tier": 5,
-    "price": 35000,
+    "price": 2000000,
     "type": "joker_pick",
     "reward": {
       "jokers": [
@@ -1479,7 +1482,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+8 cartes par pack pendant 1 h",
     "rarity": "legendary",
     "tier": 5,
-    "price": 67000,
+    "price": 2650000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -1498,7 +1501,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "3 cartes Légendaires garanties ajoutées directement à votre collection",
     "rarity": "legendary",
     "tier": 5,
-    "price": 75000,
+    "price": 2775000,
     "type": "card_random",
     "reward": {
       "cards": [
@@ -1515,7 +1518,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "50 cartes exclusives de la collection Halloween",
     "rarity": "legendary",
     "tier": 5,
-    "price": 40000,
+    "price": 2150000,
     "type": "pack",
     "requiresHalloween": true,
     "reward": {
@@ -1534,7 +1537,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "50 cartes avec toutes les probabilités doublées (x2)",
     "rarity": "legendary",
     "tier": 5,
-    "price": 43000,
+    "price": 2225000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -1552,7 +1555,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "30 cartes avec probabilités x5 d'Épiques et Légendaires",
     "rarity": "legendary",
     "tier": 5,
-    "price": 48000,
+    "price": 2275000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -1570,7 +1573,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Remplit ta réserve : 2 cartes de l'heure prêtes",
     "rarity": "legendary",
     "tier": 5,
-    "price": 50000,
+    "price": 2350000,
     "type": "daily_reset",
     "reward": {
       "dailyRecharges": 2
@@ -1582,7 +1585,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Bundle d'élite : 1 Lucky 20 + 1 Ultra 20 + 2 Jokers Rares",
     "rarity": "legendary",
     "tier": 5,
-    "price": 55000,
+    "price": 2425000,
     "type": "bundle",
     "reward": {
       "packs": [
@@ -1611,7 +1614,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "4 cartes Légendaires directes ajoutées à votre collection",
     "rarity": "legendary",
     "tier": 5,
-    "price": 72000,
+    "price": 2725000,
     "type": "card_random",
     "reward": {
       "cards": [
@@ -1628,7 +1631,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "50 cartes Halloween avec chances doublées pour les cartes rares",
     "rarity": "legendary",
     "tier": 5,
-    "price": 58000,
+    "price": 2500000,
     "type": "pack",
     "requiresHalloween": true,
     "reward": {
@@ -1648,7 +1651,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "40 cartes d'exception avec chances x5 d'Épique et Légendaire",
     "rarity": "legendary",
     "tier": 5,
-    "price": 80000,
+    "price": 2850000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -1666,7 +1669,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Choisissez 2 Cartes Épiques de votre choix dans tout le catalogue !",
     "rarity": "legendary",
     "tier": 5,
-    "price": 85000,
+    "price": 2925000,
     "type": "joker_pick",
     "reward": {
       "jokers": [
@@ -1683,7 +1686,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Choisissez n'importe quelle Carte Spéciale de Noël ou d'Halloween au choix !",
     "rarity": "legendary",
     "tier": 5,
-    "price": 90000,
+    "price": 3000000,
     "type": "joker_pick",
     "requiresHalloween": true,
     "reward": {
@@ -1701,7 +1704,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Choisissez 3 Cartes Épiques de votre choix dans le catalogue !",
     "rarity": "legendary",
     "tier": 6,
-    "price": 105000,
+    "price": 5000000,
     "type": "joker_pick",
     "reward": {
       "jokers": [
@@ -1718,7 +1721,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Le plus gros booster de FLIPZ : 50 cartes Ultra avec chances maximales",
     "rarity": "legendary",
     "tier": 6,
-    "price": 120000,
+    "price": 5350000,
     "type": "pack",
     "reward": {
       "packs": [
@@ -1736,7 +1739,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "+200 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "legendary",
     "tier": 6,
-    "price": 150000,
+    "price": 6350000,
     "type": "potion",
     "reward": {
       "potions": [
@@ -1755,7 +1758,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Choisissez N'IMPORTE QUELLE Carte Légendaire du jeu pour votre collection !",
     "rarity": "legendary",
     "tier": 6,
-    "price": 155000,
+    "price": 6650000,
     "type": "joker_pick",
     "reward": {
       "jokers": [
@@ -1772,7 +1775,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Méga bundle contenant 1 Pack Ultra 50 Cartes + 1 Pack Chanceux 50 Cartes",
     "rarity": "legendary",
     "tier": 6,
-    "price": 125000,
+    "price": 5650000,
     "type": "bundle",
     "reward": {
       "packs": [
@@ -1795,7 +1798,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Choisissez 2 Cartes exclusives de Noël ou d'Halloween au choix !",
     "rarity": "legendary",
     "tier": 6,
-    "price": 130000,
+    "price": 6000000,
     "type": "joker_pick",
     "requiresHalloween": true,
     "reward": {
@@ -1813,7 +1816,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "1 Halloween 50 + 1 Halloween Lucky 50 + 1 Joker Événement",
     "rarity": "legendary",
     "tier": 6,
-    "price": 160000,
+    "price": 7000000,
     "type": "bundle",
     "requiresHalloween": true,
     "reward": {
@@ -1844,7 +1847,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Choisissez 2 Cartes Légendaires au choix dans tout le catalogue !",
     "rarity": "legendary",
     "tier": 6,
-    "price": 170000,
+    "price": 7350000,
     "type": "joker_pick",
     "reward": {
       "jokers": [
@@ -1861,7 +1864,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "Le Graal : 1 Coffre Ultra 50 + 1 Joker Épique + 1 Joker Légendaire",
     "rarity": "legendary",
     "tier": 6,
-    "price": 180000,
+    "price": 7650000,
     "type": "bundle",
     "reward": {
       "packs": [
@@ -1889,7 +1892,7 @@ export const MINIGAME_SHOP_CATALOG: ShopCatalogItem[] = [
     "description": "1 Coffre Ultra 50 + 2 Légendaires directes + 1 potion : +200 % de chance de rareté supérieure pendant 1 h sur tes packs",
     "rarity": "legendary",
     "tier": 6,
-    "price": 180000,
+    "price": 8000000,
     "type": "bundle",
     "reward": {
       "packs": [
@@ -1959,19 +1962,19 @@ export function getCycleMarketItems(cycleId: number, isHalloweenActive: boolean 
     }
   };
 
-  // 4 from Tier 1 (50 - 250)
+  // 4 from Tier 1 (10 000 - 20 000)
   pickFrom(tier1, 4);
 
-  // 4 from Tier 2 (300 - 950)
+  // 4 from Tier 2 (50 000 - 80 000)
   pickFrom(tier2, 4);
 
-  // 2 from Tier 3 (1000 - 3200)
+  // 2 from Tier 3 (250 000 - 400 000)
   pickFrom(tier3, 2);
 
-  // 1 from Tier 4 (3500 - 9500)
+  // 1 from Tier 4 (800 000 - 1 200 000)
   pickFrom(tier4, 1);
 
-  // 1 from Tier 5 & 6 (10000 - 50000)
+  // 1 from Tier 5 & 6 (2 000 000 - 8 000 000)
   pickFrom(tier56, 1);
 
   return selected;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2, CheckCircle2, XCircle } from 'lucide-react';
 import { invokeEdgeFunction } from '@/lib/edgeFunctions';
@@ -6,6 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 
 const StreakRestored = () => {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -44,16 +46,16 @@ const StreakRestored = () => {
         {status === 'loading' && (
           <>
             <Loader2 className="w-10 h-10 animate-spin text-primary mx-auto mb-4" />
-            <p className="text-foreground/80">Vérification du paiement…</p>
+            <p className="text-foreground/80">{t('auth.restoringPayment')}</p>
           </>
         )}
         {status === 'success' && (
           <>
             <CheckCircle2 className="w-12 h-12 text-green-400 mx-auto mb-4" />
-            <h1 className="text-xl font-display font-semibold mb-2">Série restaurée</h1>
+            <h1 className="text-xl font-display font-semibold mb-2">{t('auth.restoreStreakTitle')}</h1>
             {restored !== null && (
               <p className="text-muted-foreground text-sm mb-6">
-                Ta série de {restored} jour{restored > 1 ? 's' : ''} est de retour.
+                {t('auth.streakReturnedDesc', { count: restored, plural: restored > 1 ? 's' : '' })}
               </p>
             )}
             <Button onClick={() => navigate('/')} className="w-full">
@@ -64,7 +66,7 @@ const StreakRestored = () => {
         {status === 'error' && (
           <>
             <XCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
-            <h1 className="text-xl font-display font-semibold mb-2">Échec</h1>
+            <h1 className="text-xl font-display font-semibold mb-2">{t('auth.failed')}</h1>
             <p className="text-muted-foreground text-sm mb-6">{message}</p>
             <Button onClick={() => navigate('/')} className="w-full" variant="secondary">
               Retour

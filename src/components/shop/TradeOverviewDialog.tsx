@@ -93,7 +93,7 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
 
   const handleTrade = async (cardId: string, rarity: Rarity) => {
     if (!user) {
-      toast.error(t('shop.mustBeConnected', 'Veuillez vous connecter pour recycler vos cartes.'));
+      toast.error(t('shop.mustBeConnected'));
       return;
     }
     
@@ -102,14 +102,14 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
     try {
       const result = await tradeCards.mutateAsync({ cardId, rarity });
       
-      toast.success(t('trade.tradeSuccess', { count: result.rewardCount, defaultValue: `Échange réussi ! ${result.rewardCount} nouvelles cartes ajoutées.` }));
+      toast.success(t('trade.tradeSuccess', { count: result.rewardCount }));
       
       setOpen(false);
       setRevealCards(result.cards);
       setShowReveal(true);
     } catch (error: any) {
       console.error('Trade error:', error);
-      toast.error(error?.message || t('trade.tradeError', "Erreur lors de l'échange"));
+      toast.error(error?.message || t('trade.tradeError'));
     } finally {
       setTradingCardId(null);
     }
@@ -149,7 +149,7 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
 
   const handleTradeAll = async () => {
     if (!user) {
-      toast.error(t('shop.mustBeConnected', 'Veuillez vous connecter pour recycler vos cartes.'));
+      toast.error(t('shop.mustBeConnected'));
       return;
     }
     if (bulkPlan.length === 0 || bulkProgress !== null) return;
@@ -160,7 +160,7 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
       const result = await tradeCardsBulk.mutateAsync({ plan: bulkPlan });
       setBulkProgress(null);
       if (result.cards && result.cards.length > 0) {
-        toast.success(t('trade.tradeAllSuccess', { count: result.cards.length, defaultValue: `${result.cards.length} cartes ajoutées !` }));
+        toast.success(t('trade.tradeAllSuccess', { count: result.cards.length }));
         setOpen(false);
         setRevealCards(result.cards);
         setShowReveal(true);
@@ -184,12 +184,12 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
       setBulkProgress(null);
 
       if (allCards.length > 0) {
-        toast.success(t('trade.tradeAllSuccess', { count: allCards.length, defaultValue: `${allCards.length} cartes ajoutées !` }));
+        toast.success(t('trade.tradeAllSuccess', { count: allCards.length }));
         setOpen(false);
         setRevealCards(allCards);
         setShowReveal(true);
       } else {
-        toast.error(bulkError?.message || t('trade.tradeError', "Erreur lors de l'échange"));
+        toast.error(bulkError?.message || t('trade.tradeError'));
       }
     }
   };
@@ -203,7 +203,7 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
           data-tour="trade-button"
         >
           <ArrowRightLeft className="w-4 h-4 text-zinc-300" />
-          {t('tradeOverview.availableTrades', 'Échanges disponibles')}
+          {t('tradeOverview.availableTrades')}
           {totalEligible > 0 && (
             <span className="bg-white/15 border border-white/10 text-white text-xs px-2 py-0.5 rounded-full font-bold">
               {totalEligible}
@@ -215,41 +215,41 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
       <DialogContent className={cn(
         "overflow-hidden flex flex-col p-0 border border-zinc-800/80 bg-[#07070b] shadow-[0_25px_60px_-15px_rgba(0,0,0,0.95)] transition-all duration-300 text-white [&>button]:hidden rounded-2xl",
         tradeMode === 'p2p' && (isP2PSessionActive || session)
-          ? "max-w-4xl w-full max-h-[94vh]"
-          : "max-w-xl w-full max-h-[92vh]"
+          ? "max-w-4xl w-[95vw] sm:w-full h-[92vh] max-h-[820px]"
+          : "max-w-xl w-[95vw] sm:w-full h-[88vh] max-h-[720px]"
       )}>
-        <DialogTitle className="sr-only">Échanges FLIPZ</DialogTitle>
-        <DialogDescription className="sr-only">Interface d'échange de cartes et d'objets entre joueurs</DialogDescription>
+        <DialogTitle className="sr-only">{t('tradeOverview.title')}</DialogTitle>
+        <DialogDescription className="sr-only">{t('tradeOverview.subtitle')}</DialogDescription>
         {/* ── FLIPZ Signature Header ── */}
-        <div className="relative flex items-center justify-between px-4 py-3 border-b border-white/[0.08] bg-[#0b0c11]/95 backdrop-blur-md">
+        <div className="relative flex items-center justify-between px-2.5 sm:px-4 py-2 sm:py-3 border-b border-white/[0.08] bg-[#0b0c11]/95 backdrop-blur-md flex-shrink-0">
           {/* Subtle top edge line */}
           <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
           {session ? (
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-xs sm:text-sm font-bold text-white tracking-wide">
-                {t('tradeOverview.liveSession', 'Échange en direct')}
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" />
+              <span className="text-xs sm:text-sm font-bold text-white tracking-wide truncate">
+                {t('tradeOverview.liveSession')}
               </span>
-              <span className="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 font-mono text-[11px] text-zinc-300">
+              <span className="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 font-mono text-[10px] sm:text-[11px] text-zinc-300 flex-shrink-0">
                 #{session.code}
               </span>
             </div>
           ) : (
             /* ── Triple Tab Switcher (Sober & Harmonious) ── */
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-black/40 border border-white/[0.06] flex-1 min-w-0 mr-2">
+            <div className="flex items-center gap-1 p-0.5 sm:p-1 rounded-xl bg-black/40 border border-white/[0.06] flex-1 min-w-0 mr-1.5 sm:mr-2">
               <button
                 type="button"
                 id="tab-btn-marketplace"
                 onClick={() => setTradeMode('marketplace')}
                 className={cn(
-                  "flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium tracking-wide transition-all duration-150 cursor-pointer truncate",
+                  "flex-1 min-w-0 flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1.5 rounded-lg text-[10px] sm:text-xs font-medium tracking-wide transition-all duration-150 cursor-pointer truncate",
                   tradeMode === 'marketplace'
                     ? "bg-white/15 text-white font-semibold shadow-sm"
                     : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]"
                 )}
               >
-                <Store className={cn("w-3.5 h-3.5 flex-shrink-0", tradeMode === 'marketplace' ? "text-amber-400" : "")} />
-                <span className="truncate">{t('tradeOverview.marketplaceTab', 'Marketplace')}</span>
+                <Gavel className={cn("w-3 h-3 sm:w-3.5 sm:h-3.5 flex-shrink-0", tradeMode === 'marketplace' ? "text-amber-400" : "")} />
+                <span className="truncate">{t('tradeOverview.marketplaceTab')}</span>
               </button>
 
               <button
@@ -257,14 +257,14 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
                 id="tab-btn-p2p"
                 onClick={() => setTradeMode('p2p')}
                 className={cn(
-                  "flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium tracking-wide transition-all duration-150 cursor-pointer truncate",
+                  "flex-1 min-w-0 flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1.5 rounded-lg text-[10px] sm:text-xs font-medium tracking-wide transition-all duration-150 cursor-pointer truncate",
                   tradeMode === 'p2p'
                     ? "bg-white/15 text-white font-semibold shadow-sm"
                     : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]"
                 )}
               >
-                <Users className={cn("w-3.5 h-3.5 flex-shrink-0", tradeMode === 'p2p' ? "text-amber-400" : "")} />
-                <span className="truncate">{t('tradeOverview.p2pTab', 'P2P')}</span>
+                <Users className={cn("w-3 h-3 sm:w-3.5 sm:h-3.5 flex-shrink-0", tradeMode === 'p2p' ? "text-amber-400" : "")} />
+                <span className="truncate">{t('tradeOverview.p2pTab')}</span>
               </button>
 
               <button
@@ -272,16 +272,16 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
                 id="tab-btn-recycling"
                 onClick={() => setTradeMode('system')}
                 className={cn(
-                  "flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium tracking-wide transition-all duration-150 cursor-pointer truncate",
+                  "flex-1 min-w-0 flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1.5 rounded-lg text-[10px] sm:text-xs font-medium tracking-wide transition-all duration-150 cursor-pointer truncate",
                   tradeMode === 'system'
                     ? "bg-white/15 text-white font-semibold shadow-sm"
                     : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]"
                 )}
               >
-                <ArrowRightLeft className={cn("w-3.5 h-3.5 flex-shrink-0", tradeMode === 'system' ? "text-amber-400" : "")} />
-                <span className="truncate">{t('tradeOverview.recyclingTab', 'Recyclage')}</span>
+                <ArrowRightLeft className={cn("w-3 h-3 sm:w-3.5 sm:h-3.5 flex-shrink-0", tradeMode === 'system' ? "text-amber-400" : "")} />
+                <span className="truncate">{t('tradeOverview.recyclingTab')}</span>
                 {totalEligible > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold flex-shrink-0 bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                  <span className="px-1 sm:px-1.5 py-0.2 rounded-full text-[8px] sm:text-[9px] font-bold flex-shrink-0 bg-amber-400/20 text-amber-300 border border-amber-400/30">
                     {totalEligible}
                   </span>
                 )}
@@ -290,20 +290,20 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
           )}
 
           {/* Right actions */}
-          <div className="flex items-center gap-1.5 flex-shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
             <button
               type="button"
               onClick={() => setHistoryOpen(true)}
               title="Historique des transactions"
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-zinc-300 hover:text-white transition-all text-[11px] font-medium cursor-pointer"
+              className="flex items-center gap-1 sm:gap-1.5 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-zinc-300 hover:text-white transition-all text-[11px] font-medium cursor-pointer"
             >
               <History className="w-3.5 h-3.5 text-zinc-400" />
-              <span className="hidden sm:inline">{t('tradeOverview.historyBtn', 'Historique')}</span>
+              <span className="hidden sm:inline">{t('tradeOverview.historyBtn')}</span>
             </button>
             <button
               type="button"
               onClick={handleCloseDialog}
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+              className="p-1 sm:p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -335,23 +335,23 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
               <div>
                 <h2 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
                   <ArrowRightLeft className="w-3.5 h-3.5 text-amber-400" />
-                  {t('tradeOverview.recyclingTitle', 'Recyclage de doublons')}
+                  {t('tradeOverview.recyclingTitle')}
                 </h2>
                 <p className="text-[11px] text-zinc-400 mt-0.5">
-                  {t('tradeOverview.recyclingSubtitle', 'Échangez vos cartes en surplus contre de nouveaux packs.')}
+                  {t('tradeOverview.recyclingSubtitle')}
                 </p>
               </div>
               {totalEligible > 0 && (
                 <span className="text-[11px] font-medium text-amber-300/90 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                  {totalEligible} {t('tradeOverview.cardsEligiblePlural', 'cartes')}
+                  {totalEligible} {t('tradeOverview.cardsEligiblePlural')}
                 </span>
               )}
             </div>
 
             {!user && (
               <div className="mx-5 mb-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300 flex items-center justify-between">
-                <span>{t('shop.mustBeConnected', 'Connectez-vous pour pouvoir recycler vos cartes.')}</span>
+                <span>{t('shop.mustBeConnected')}</span>
               </div>
             )}
 
@@ -386,16 +386,16 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
                             {(t('rarity.' + rarity) || rarityConfig.label)}
                           </span>
                           <span className="text-[11px] text-zinc-400 flex items-center gap-1 font-medium">
-                            {config.required} → <span className="text-zinc-200 font-semibold">{config.reward}</span> {t('tradeOverview.cards', 'cartes')}
+                            {config.required} → <span className="text-zinc-200 font-semibold">{config.reward}</span> {t('tradeOverview.cards')}
                           </span>
                         </div>
                         {hasCards ? (
                           <span className="text-[10px] font-medium text-zinc-500">
-                            {eligibleCards.length} {eligibleCards.length > 1 ? t('tradeOverview.cardsEligiblePlural', 'cartes') : t('tradeOverview.cardsEligibleSingular', 'carte')}
+                            {eligibleCards.length} {eligibleCards.length > 1 ? t('tradeOverview.cardsEligiblePlural') : t('tradeOverview.cardsEligibleSingular')}
                           </span>
                         ) : (
                           <span className="text-[10px] font-medium text-zinc-600 italic">
-                            {t('tradeOverview.notEnough', 'Pas assez de doublons')}
+                            {t('tradeOverview.notEnough')}
                           </span>
                         )}
                       </div>
@@ -456,9 +456,9 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
             {bulkPlan.length > 0 ? (
               <div className="p-3.5 sm:px-5 border-t border-white/[0.08] bg-[#06070a] flex items-center justify-between gap-3">
                 <div className="flex flex-col">
-                  <span className="text-[10px] text-zinc-400 uppercase tracking-wider font-medium">{t('tradeOverview.totalReward', 'Récompense totale')}</span>
+                  <span className="text-[10px] text-zinc-400 uppercase tracking-wider font-medium">{t('tradeOverview.totalReward')}</span>
                   <span className="text-sm font-bold text-amber-300 flex items-center gap-1">
-                    +{bulkReward} {t('tradeOverview.cards', 'cartes')}
+                    +{bulkReward} {t('tradeOverview.cards')}
                   </span>
                 </div>
                 <button
@@ -474,7 +474,7 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
                   ) : (
                     <>
                       <Package className="w-3.5 h-3.5 text-amber-400" />
-                      <span>{t('tradeOverview.tradeAll', 'Tout échanger')}</span>
+                      <span>{t('tradeOverview.tradeAll')}</span>
                     </>
                   )}
                 </button>
@@ -485,7 +485,7 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
                   onClick={() => setOpen(false)}
                   className="w-full py-2 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.07] text-zinc-300 hover:text-white font-medium text-xs transition-all cursor-pointer"
                 >
-                  {t('common.close', 'Fermer')}
+                  {t('common.close')}
                 </button>
               </div>
             )}
@@ -506,7 +506,7 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="bg-white/5 hover:bg-white/10 text-zinc-300 border-white/10">
-              {t('common.cancel', 'Annuler')}
+              {t('common.cancel')}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleTradeAll}

@@ -2,7 +2,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { GameCard } from '@/types/card';
-import { useActiveDailyBooster } from './useActiveDailyBooster';
 import { toast } from 'sonner';
 
 export interface ReferralData {
@@ -10,12 +9,6 @@ export interface ReferralData {
   totalReferrals: number;
   referredBy: string | null;
   hasClaimedReward: boolean;
-  history: Array<{
-    refereeId: string;
-    date: string;
-    packType: 'halloween' | 'standard';
-    cardCount: number;
-  }>;
 }
 
 const REFERRALS_CONFIG_KEY = 'referrals_system_data';
@@ -31,25 +24,34 @@ export const getReferralCode = (userId: string | undefined): string => {
   return 'FLIPZ-' + part;
 };
 
-// Récupérer les données de parrainage de l'utilisateur
+/* ────────────────────────────────────────────────────────────
+   Hook: useReferral (Simple & Direct)
+   ──────────────────────────────────────────────────────────── */
 export const useReferral = () => {
   const { user } = useAuth();
-  const queryClient = useQueryClient();
   const myCode = getReferralCode(user?.id);
 
   const query = useQuery({
     queryKey: ['referral-info', user?.id],
     enabled: !!user?.id,
     queryFn: async (): Promise<ReferralData> => {
-      if (!user?.id) {
-        return {
-          myReferralCode: myCode,
-          totalReferrals: 0,
-          referredBy: null,
-          hasClaimedReward: false,
-          history: [],
-        };
-      }
+      const defaultData: ReferralData = {
+        myReferralCode: myCode,
+        totalReferrals: 0,
+        referredBy: null,
+        hasClaimedReward: false,
+      };
+
+      if (!user?.id) return defaultData;
+
+      // Enregistrer l'association code -> userId
+      try {
+        (supabase as any).from('app_config').upsert({
+          key: `referral_code_map_${myCode}`,
+          value: JSON.stringify({ userId: user.id }),
+          updated_at: new Date().toISOString(),
+        }, { onConflict: 'key' }).then(() => {});
+      } catch {}
 
       try {
         const { data } = await (supabase as any)
@@ -65,28 +67,24 @@ export const useReferral = () => {
             totalReferrals: parsed.totalReferrals || 0,
             referredBy: parsed.referredBy || null,
             hasClaimedReward: !!parsed.hasClaimedReward,
-            history: parsed.history || [],
           };
-        }
-      } catch (e) {
-        console.warn('Error fetching referral data:', e);
-      }
-
-      // Fallback local storage
-      try {
-        const local = localStorage.getItem(`flipz_referral_${user.id}`);
-        if (local) {
-          return { myReferralCode: myCode, ...JSON.parse(local) };
         }
       } catch {}
 
-      return {
-        myReferralCode: myCode,
-        totalReferrals: 0,
-        referredBy: null,
-        hasClaimedReward: false,
-        history: [],
-      };
+      try {
+        const local = localStorage.getItem(`flipz_referral_${user.id}`);
+        if (local) {
+          const parsed = JSON.parse(local);
+          return {
+            myReferralCode: myCode,
+            totalReferrals: parsed.totalReferrals || 0,
+            referredBy: parsed.referredBy || null,
+            hasClaimedReward: !!parsed.hasClaimedReward,
+          };
+        }
+      } catch {}
+
+      return defaultData;
     },
   });
 
@@ -96,101 +94,104 @@ export const useReferral = () => {
   };
 };
 
-// Tirer des cartes de récompense selon l'événement actif
-// Halloween: 5 cartes du booster Halloween
-// Hors événement: 15 cartes normales
+/* ────────────────────────────────────────────────────────────
+   Hook: Valider un code parrain (15 cartes pour le filleul)
+   ──────────────────────────────────────────────────────────── */
 export const useClaimReferralReward = () => {
   const { user } = useAuth();
-  const { data: activeDailyBooster } = useActiveDailyBooster();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ referralCode }: { referralCode: string }): Promise<{ cards: GameCard[]; packType: 'halloween' | 'standard' }> => {
+    mutationFn: async ({ referralCode }: { referralCode: string }): Promise<{ cards: GameCard[]; count: number }> => {
       if (!user) throw new Error('Vous devez être connecté.');
 
       const cleanCode = referralCode.trim().toUpperCase();
       const myCode = getReferralCode(user.id);
 
       if (cleanCode === myCode) {
-        throw new Error('Vous ne pouvez pas utiliser votre propre code de parrainage !');
+        throw new Error('Vous ne pouvez pas utiliser votre propre code !');
       }
 
-      const isHalloween = !!activeDailyBooster?.is_daily_replacement;
-      const count = isHalloween ? 5 : 15;
-      const packType = isHalloween ? 'halloween' : 'standard';
-
+      // Tirage de 15 cartes
       let pool: GameCard[] = [];
-
-      if (isHalloween && activeDailyBooster?.id) {
-        // Pool de cartes Halloween
-        const { data: bcLinks } = await supabase
-          .from('booster_cards')
-          .select('card_id')
-          .eq('booster_id', activeDailyBooster.id);
-
-        const cardIds = (bcLinks || []).map((bc: any) => bc.card_id).filter(Boolean);
-        if (cardIds.length > 0) {
-          const { data } = await supabase
-            .from('cards')
-            .select('*')
-            .or(`booster_id.eq.${activeDailyBooster.id},id.in.(${cardIds.join(',')})`);
-          pool = (data || []) as GameCard[];
-        }
-      }
-
-      // Si pas Halloween ou pool vide, prendre cartes catalogue général
-      if (!pool || pool.length === 0) {
-        const { data } = await supabase
-          .from('cards')
-          .select('*')
-          .is('booster_id', null);
+      try {
+        const { data } = await supabase.from('cards').select('*').limit(60);
         pool = (data || []) as GameCard[];
-      }
+      } catch {}
 
       if (!pool || pool.length === 0) {
-        const { data } = await supabase.from('cards').select('*').limit(50);
-        pool = (data || []) as GameCard[];
+        throw new Error('Aucune carte disponible.');
       }
 
-      if (!pool || pool.length === 0) {
-        throw new Error('Aucune carte disponible pour la récompense.');
-      }
-
-      // Tirage pondéré aléatoire
       const selectedCards: GameCard[] = [];
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < 15; i++) {
         selectedCards.push(pool[Math.floor(Math.random() * pool.length)]);
       }
 
-      // Insertion dans user_cards pour le filleul
-      const userCardRows = selectedCards.map(c => ({
+      // Attribuer les cartes au filleul
+      const rows = selectedCards.map(c => ({
         user_id: user.id,
         card_id: c.id,
         obtained_at: new Date().toISOString(),
       }));
+      await supabase.from('user_cards').insert(rows);
 
-      await supabase.from('user_cards').insert(userCardRows);
-
-      // Sauvegarder l'état dans app_config pour le filleul
+      // Marquer le filleul comme parrainé
       const refereeData: ReferralData = {
         myReferralCode: myCode,
         totalReferrals: 0,
         referredBy: cleanCode,
         hasClaimedReward: true,
-        history: [],
       };
 
       try {
         await (supabase as any).from('app_config').upsert({
           key: `${REFERRALS_CONFIG_KEY}_${user.id}`,
           value: JSON.stringify(refereeData),
+          updated_at: new Date().toISOString(),
         }, { onConflict: 'key' });
         localStorage.setItem(`flipz_referral_${user.id}`, JSON.stringify(refereeData));
-      } catch (err) {
-        console.warn('Error saving referee data:', err);
-      }
+      } catch {}
 
-      return { cards: selectedCards, packType };
+      // Incrémenter le compteur du parrain
+      try {
+        const { data: mapData } = await (supabase as any)
+          .from('app_config')
+          .select('value')
+          .eq('key', `referral_code_map_${cleanCode}`)
+          .maybeSingle();
+
+        if (mapData?.value) {
+          const map = typeof mapData.value === 'string' ? JSON.parse(mapData.value) : mapData.value;
+          const referrerUserId = map.userId;
+
+          if (referrerUserId) {
+            const { data: refConfig } = await (supabase as any)
+              .from('app_config')
+              .select('value')
+              .eq('key', `${REFERRALS_CONFIG_KEY}_${referrerUserId}`)
+              .maybeSingle();
+
+            let count = 0;
+            if (refConfig?.value) {
+              const parsed = typeof refConfig.value === 'string' ? JSON.parse(refConfig.value) : refConfig.value;
+              count = parsed.totalReferrals || 0;
+            }
+
+            await (supabase as any).from('app_config').upsert({
+              key: `${REFERRALS_CONFIG_KEY}_${referrerUserId}`,
+              value: JSON.stringify({
+                myReferralCode: cleanCode,
+                totalReferrals: count + 1,
+                hasClaimedReward: true,
+              }),
+              updated_at: new Date().toISOString(),
+            }, { onConflict: 'key' });
+          }
+        }
+      } catch {}
+
+      return { cards: selectedCards, count: 15 };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['referral-info'] });

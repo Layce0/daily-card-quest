@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -106,7 +107,7 @@ export function isChristmasEventActive(): boolean {
 export const ADVENT_REWARDS: Record<number, AdventDoorReward> = {
   1:  { pack: { type: 'noel_common', cardCount: 5, luck: 1.0, name: 'Booster de Noël' }, message: "🎄 Joyeux 1er Décembre ! Le Calendrier de l'Avent FLIPZ est ouvert !" },
   2:  { pack: { type: 'noel_common', cardCount: 5, luck: 1.2, name: 'Booster de Noël Chanceux' }, message: "✨ Booster de Noël Chanceux pour ce 2ème jour !" },
-  3:  { pack: { type: 'noel_common', cardCount: 5, luck: 1.0, name: 'Booster de Noël' } },
+  3:  { pack: { type: 'noel_common', cardCount: 10, luck: 1.0, name: 'Double Booster de Noël (10 cartes)' }, message: "🎄 Cadeau du 3 Décembre : Double Booster de Noël (10 cartes) !" },
   4:  { pack: { type: 'noel_common', cardCount: 5, luck: 1.2, name: 'Booster de Noël Chanceux' } },
   5:  { pack: { type: 'noel_rare', cardCount: 7, luck: 1.5, name: 'Pack Noël Épique (7 cartes)' } },
   6:  { pack: { type: 'noel_common', cardCount: 5, luck: 1.0, name: 'Booster de Noël' } },
@@ -130,8 +131,8 @@ export const ADVENT_REWARDS: Record<number, AdventDoorReward> = {
   24: { pack: { type: 'noel_legendary', cardCount: 15, luck: 3.0, name: 'Booster Veille de Noël (15 cartes)' }, message: "✨ Veille de Noël ! Un booster exceptionnel !" },
   25: {
     pack: { type: 'noel_legendary', cardCount: 20, luck: 3.5, name: 'Booster de Noël Légendaire (20 cartes)' },
-    badge: 'Père Noël FLIPZ — Noël 2024',
-    avatarFrame: 'noel_gold_2024',
+    badge: 'Père Noël FLIPZ',
+    avatarFrame: 'noel_gold',
     message: "🎅 Joyeux Noël ! Merci d'avoir joué chaque jour avec FLIPZ !"
   },
 };
@@ -141,12 +142,12 @@ export function getRewardLabel(reward: AdventDoorReward): string {
   if (reward.booster) return reward.booster.name;
   if (reward.potion) return reward.potion.name;
   if (reward.shields) return `${reward.shields} Bouclier${reward.shields > 1 ? 's' : ''}`;
-  if (reward.badge) return '🏅 Badge Noël 2024';
+  if (reward.badge) return '🏅 Badge Noël Exclusif';
   return 'Récompense';
 }
 
-export function getRewardEmoji(reward: AdventDoorReward): string {
-  if (reward.badge) return '🎅';
+export function getRewardEmoji(reward: AdventDoorReward, day?: number): string {
+  if (day === 25) return '🎅';
   if (reward.pack?.type === 'noel_legendary') return '👑';
   if (reward.pack?.type === 'noel_epic') return '✨';
   if (reward.pack?.type === 'noel_rare') return '💎';
@@ -163,20 +164,21 @@ export function useAdventCalendar() {
   const queryClient = useQueryClient();
   const todayDay = getTodayAdventDay();
 
-  // Listen for dev day change
-  useQuery({
-    queryKey: ['advent-override-listener'],
-    queryFn: () => {
-      const handler = () => {
-        queryClient.invalidateQueries({ queryKey: ['advent-claims'] });
-      };
-      window.addEventListener('flipz_advent_override_changed', handler);
-      window.addEventListener('flipz_christmas_changed', handler);
-      window.addEventListener('flipz_events_changed', handler);
-      return () => window.removeEventListener('flipz_advent_override_changed', handler);
-    },
-    staleTime: Infinity,
-  });
+  // Listen for dev day change (useEffect : React Query ignore la fonction de
+  // cleanup retournée par queryFn, ce qui fuyait un listener par montage)
+  useEffect(() => {
+    const handler = () => {
+      queryClient.invalidateQueries({ queryKey: ['advent-claims'] });
+    };
+    window.addEventListener('flipz_advent_override_changed', handler);
+    window.addEventListener('flipz_christmas_changed', handler);
+    window.addEventListener('flipz_events_changed', handler);
+    return () => {
+      window.removeEventListener('flipz_advent_override_changed', handler);
+      window.removeEventListener('flipz_christmas_changed', handler);
+      window.removeEventListener('flipz_events_changed', handler);
+    };
+  }, [queryClient]);
 
   const { data: claims = [], isLoading } = useQuery({
     queryKey: ['advent-claims', user?.id, todayDay],
@@ -185,7 +187,7 @@ export function useAdventCalendar() {
       let remoteClaims: number[] = [];
       if (user) {
         try {
-          const { data, error } = await (supabase as any)
+          const { data, error } = await supabase
             .from('advent_claims')
             .select('day')
             .eq('user_id', user.id);
@@ -250,9 +252,10 @@ export function useClaimAdventDoor() {
         saveLocalClaim();
         return data;
       } catch (err) {
-        console.warn('Edge function claim-advent fallback to local:', err);
-        saveLocalClaim();
-        return { success: true, day, reward, simulated: true };
+        // Échec serveur : propager l'erreur pour que l'appelant n'ouvre pas
+        // le booster. Aucun crédit local, aucune carte sans validation serveur.
+        console.warn('Edge function claim-advent failed, no credit:', err);
+        throw err instanceof Error ? err : new Error('claim-advent failed');
       }
     },
     onSuccess: () => {

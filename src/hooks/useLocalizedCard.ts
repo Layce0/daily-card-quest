@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { GameCard } from '@/types/card';
 
 export const useLocalizedCard = () => {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const lang = i18n.language?.substring(0, 2) || 'fr';
 
   const getTitle = (card: GameCard): string => {
@@ -17,5 +17,8 @@ export const useLocalizedCard = () => {
     return card.description;
   };
 
-  return { getTitle, getDescription, lang };
+  const getRarityLabel = (card: GameCard): string =>
+    card.custom_rarity || t(`rarity.${card.rarity}`);
+
+  return { getTitle, getDescription, getRarityLabel, lang };
 };

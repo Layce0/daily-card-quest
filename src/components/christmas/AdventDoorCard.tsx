@@ -1,4 +1,5 @@
 import { memo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import type { AdventDoor } from '@/hooks/useAdventCalendar';
 import { getRewardEmoji } from '@/hooks/useAdventCalendar';
@@ -10,6 +11,7 @@ interface AdventDoorProps {
 }
 
 export const AdventDoorCard = memo(({ door, onOpen, isGrandPrize }: AdventDoorProps) => {
+  const { t } = useTranslation();
   const [pressed, setPressed] = useState(false);
   const { status, day, reward } = door;
 
@@ -38,22 +40,22 @@ export const AdventDoorCard = memo(({ door, onOpen, isGrandPrize }: AdventDoorPr
           isMissed    && 'bg-slate-800/60 border-slate-700 cursor-not-allowed opacity-40',
           pressed     && 'scale-95',
         )}
-        aria-label={`Cadeau du 25 décembre - Grand Prix`}
+        aria-label={t('christmas.grandPrizeAria')}
       >
         {isClaimed ? (
           <>
             <span className="text-2xl">🎅</span>
-            <span className="text-[10px] font-black text-emerald-200 uppercase tracking-wider">Grand Prix Reçu ✓</span>
+            <span className="text-[10px] font-black text-emerald-200 uppercase tracking-wider">{t('christmas.grandPrizeReceived')}</span>
           </>
         ) : isAvailable ? (
           <>
             <span className="text-3xl animate-bounce">🎅</span>
-            <span className="text-xs font-black text-yellow-900 uppercase tracking-wider">🎄 25 DÉC • GRAND CADEAU 🎄</span>
+            <span className="text-xs font-black text-yellow-900 uppercase tracking-wider">{t('christmas.dec25BigGift')}</span>
           </>
         ) : (
           <>
             <span className="text-2xl opacity-40">🎁</span>
-            <span className="text-[10px] font-bold text-slate-500 uppercase">25 • Grand Prix</span>
+            <span className="text-[10px] font-bold text-slate-500 uppercase">{t('christmas.grandPrizeBadge')}</span>
           </>
         )}
       </button>
@@ -73,7 +75,7 @@ export const AdventDoorCard = memo(({ door, onOpen, isGrandPrize }: AdventDoorPr
         isAvailable && 'animate-[pulse_2s_ease-in-out_infinite]',
         pressed     && 'scale-90',
       )}
-      aria-label={`Porte ${day}`}
+      aria-label={t('christmas.doorAria', { day })}
     >
       {/* Number */}
       <span className={cn(
@@ -92,7 +94,7 @@ export const AdventDoorCard = memo(({ door, onOpen, isGrandPrize }: AdventDoorPr
         isFuture && 'grayscale opacity-30',
         isMissed && 'grayscale opacity-20',
       )}>
-        {isClaimed  ? getRewardEmoji(reward) :
+        {isClaimed  ? getRewardEmoji(reward, day) :
          isAvailable ? '🎁' :
          isMissed   ? '🔒' : '🎁'}
       </span>

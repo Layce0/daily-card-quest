@@ -1,10 +1,12 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useTradeInvite } from '@/hooks/useTradeInvite';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Handshake, X, Check } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 export const TradeInviteNotification: React.FC = () => {
+  const { t } = useTranslation();
   const { incomingInvite, acceptInvite, declineInvite } = useTradeInvite();
   const navigate = useNavigate();
   const location = useLocation();
@@ -54,7 +56,7 @@ export const TradeInviteNotification: React.FC = () => {
                 textShadow: '-1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000',
               }}
             >
-              Demande d'échange reçue !
+              {t('tradeInvite.title')}
             </span>
           </div>
 
@@ -95,7 +97,7 @@ export const TradeInviteNotification: React.FC = () => {
                 {incomingInvite.senderName}
               </span>
               <span className="text-zinc-300 text-xs font-sans mt-0.5 leading-snug">
-                veut faire un échange de cartes avec vous !
+                {t('tradeInvite.wantsToTrade')}
               </span>
             </div>
           </div>
@@ -116,7 +118,7 @@ export const TradeInviteNotification: React.FC = () => {
               className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-400 hover:to-green-400 text-black font-black text-xs uppercase tracking-wider shadow-[0_0_15px_rgba(34,197,94,0.6)] flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
             >
               <Check className="w-4 h-4 stroke-[3]" />
-              <span>Accepter</span>
+              <span>{t('tradeInvite.accept')}</span>
             </button>
           </div>
         </div>

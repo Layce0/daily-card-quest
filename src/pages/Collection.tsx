@@ -240,7 +240,7 @@ const Collection = () => {
         setRevealedCards(res.cards);
         setIsRevealing(true);
       }
-      toast.success(`Récompense du palier ${milestone}% récupérée !`);
+      toast.success(t('collection.milestoneClaimed', { milestone }));
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : 'Erreur lors de la récupération');
     }

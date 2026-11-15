@@ -1,4 +1,5 @@
-import { memo, useState, useMemo, useRef, useEffect } from 'react';
+import { memo, useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMinigame } from '@/hooks/useMinigame';
 import { ShopCatalogItem } from '@/lib/minigameShopCatalog';
 import { Clock, ShoppingBag, Check, Sparkles, Zap, Package, Shield, Crown, RefreshCw } from 'lucide-react';
@@ -9,38 +10,28 @@ import { ChallengeRewardDialog } from './ChallengeRewardDialog';
 import type { ChallengeState } from '@/hooks/useMinigame';
 import { toast } from 'sonner';
 import { ChallengeCoin } from './ChallengeCoin';
+import { catalogDescription, catalogTitle } from '@/lib/catalogI18n';
 
-const RARITY_LABELS: Record<string, { label: string; badge: string }> = {
-  common: {
-    label: 'Commun',
-    badge: 'bg-muted text-muted-foreground border-border',
-  },
-  rare: {
-    label: 'Rare',
-    badge: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
-  },
-  epic: {
-    label: 'Épique',
-    badge: 'bg-purple-500/15 text-purple-400 border-purple-500/30',
-  },
-  legendary: {
-    label: 'Légendaire',
-    badge: 'bg-amber-500/20 text-amber-300 border-amber-500/40 font-bold',
-  },
+const RARITY_BADGES: Record<string, string> = {
+  common: 'bg-muted text-muted-foreground border-border',
+  rare: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+  epic: 'bg-purple-500/15 text-purple-400 border-purple-500/30',
+  legendary: 'bg-amber-500/20 text-amber-300 border-amber-500/40 font-bold',
 };
 
-const TYPE_CONFIG: Record<string, { label: string; icon: any; color: string }> = {
-  pack: { label: 'Booster', icon: Package, color: 'text-blue-400' },
-  potion: { label: 'Potion', icon: Zap, color: 'text-cyan-400' },
-  card_random: { label: 'Carte', icon: Sparkles, color: 'text-amber-400' },
-  joker_pick: { label: 'Joker', icon: Crown, color: 'text-amber-400' },
-  daily_reset: { label: 'Recharge', icon: RefreshCw, color: 'text-teal-400' },
-  winstreak_shield: { label: 'Bouclier', icon: Shield, color: 'text-orange-400' },
-  bundle: { label: 'Bundle', icon: Package, color: 'text-purple-400' },
+const TYPE_CONFIG: Record<string, { labelKey: string; icon: any; color: string }> = {
+  pack: { labelKey: 'minigame.typePack', icon: Package, color: 'text-blue-400' },
+  potion: { labelKey: 'minigame.typePotion', icon: Zap, color: 'text-cyan-400' },
+  card_random: { labelKey: 'minigame.typeCard', icon: Sparkles, color: 'text-amber-400' },
+  joker_pick: { labelKey: 'minigame.typeJoker', icon: Crown, color: 'text-amber-400' },
+  daily_reset: { labelKey: 'minigame.typeRecharge', icon: RefreshCw, color: 'text-teal-400' },
+  winstreak_shield: { labelKey: 'minigame.typeShield', icon: Shield, color: 'text-orange-400' },
+  bundle: { labelKey: 'minigame.typeBundle', icon: Package, color: 'text-purple-400' },
 };
 
 export const MarketplaceView = memo(() => {
-  const { coins, data, marketItems, purchasedSlots, buyMarketItem, countdown } = useMinigame();
+  const { t, i18n } = useTranslation();
+  const { coins, marketItems, purchasedSlots, buyMarketItem, countdown } = useMinigame();
 
   const [filterType, setFilterType] = useState<string>('all');
 
@@ -52,35 +43,17 @@ export const MarketplaceView = memo(() => {
   const [selection, setSelection] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [prize, setPrize] = useState<ChallengeState | null>(null);
-  const purchaseLock = useRef(false);
-  const selectionCycle = useRef<number | null>(null);
-
-  const cancelSelection = () => {
-    setJokerOpen(false);
-    setPendingItem(null);
-    setSelection([]);
-    selectionCycle.current = null;
-  };
-
-  useEffect(() => {
-    if (pendingItem && selectionCycle.current !== data?.cycleId) {
-      cancelSelection();
-      toast.info('Le marché vient de se renouveler. Choisissez un nouvel article.');
-    }
-  }, [data?.cycleId, pendingItem]);
 
   const purchase = async (item: ShopCatalogItem, ids: string[] = []) => {
-    if (purchaseLock.current) return;
-    purchaseLock.current = true;
+    if (busy) return;
     setBusy(item.id);
     try {
-      const result = await buyMarketItem(item, ids, selectionCycle.current ?? data?.cycleId);
+      const result = await buyMarketItem(item, ids);
       setPrize(result);
-      toast.success(`${item.title} obtenu !`);
+      toast.success(t('minigame.itemObtained', { name: catalogTitle(item, i18n.language) }));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Achat impossible.');
+      toast.error(error instanceof Error ? error.message : t('minigame.errorPurchase'));
     } finally {
-      purchaseLock.current = false;
       setBusy(null);
     }
   };
@@ -96,13 +69,11 @@ export const MarketplaceView = memo(() => {
     setPendingItem(item);
     setSelection(ids);
     setJokerRarity(rarities[ids.length]);
-    setJokerTitle(`${item.title} · ${ids.length + 1}/${rarities.length}`);
+    setJokerTitle(`${catalogTitle(item, i18n.language)} · ${ids.length + 1}/${rarities.length}`);
     setJokerOpen(true);
   };
 
   const handleBuy = (item: ShopCatalogItem) => {
-    if (purchaseLock.current || !data) return;
-    selectionCycle.current = data.cycleId;
     if (item.reward.jokers?.length) choose(item, []);
     else void purchase(item);
   };
@@ -117,25 +88,25 @@ export const MarketplaceView = memo(() => {
   }, [marketItems, filterType]);
 
   return (
-    <section className="w-full space-y-4" aria-label="Le Marché Éphémère">
+    <section className="w-full space-y-4" aria-label={t('minigame.marketAria')}>
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-card border border-border shadow-sm">
         <div>
           <div className="flex items-center gap-2">
             <ShoppingBag className="w-4 h-4 text-amber-400" />
             <h2 className="text-base sm:text-lg font-bold text-foreground">
-              Le Marché Éphémère
+              {t('minigame.theMarketplace')}
             </h2>
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">
-            12 articles renouvelés toutes les 5 minutes
+            {t('minigame.marketplaceDesc')}
           </p>
         </div>
 
         {/* Live Countdown Timer */}
         <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-muted text-xs font-medium">
           <Clock className="w-3.5 h-3.5 text-primary" />
-          <span className="text-muted-foreground">Arrivage dans :</span>
+          <span className="text-muted-foreground">{t('minigame.arrivalIn')}</span>
           <span className="font-bold text-foreground tabular-nums">{countdown}</span>
         </div>
       </div>
@@ -143,11 +114,11 @@ export const MarketplaceView = memo(() => {
       {/* Category Filter Pills */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
         {[
-          { id: 'all', label: 'Tous (12)' },
-          { id: 'pack', label: '📦 Boosters' },
-          { id: 'potion', label: '🧪 Potions' },
-          { id: 'joker', label: '🃏 Jokers' },
-          { id: 'utility', label: '🛡️ Utilitaires' },
+          { id: 'all', label: t('minigame.filterAll', { count: marketItems.length }) },
+          { id: 'pack', label: t('minigame.filterPacks') },
+          { id: 'potion', label: t('minigame.filterPotions') },
+          { id: 'joker', label: t('minigame.filterJokers') },
+          { id: 'utility', label: t('minigame.filterUtilities') },
         ].map(f => (
           <button
             key={f.id}
@@ -170,8 +141,11 @@ export const MarketplaceView = memo(() => {
         {filteredItems.map(item => {
           const sold = purchasedSlots.includes(item.id);
           const affordable = coins >= item.price;
-          const rarityCfg = RARITY_LABELS[item.rarity] || RARITY_LABELS.common;
-          const typeCfg = TYPE_CONFIG[item.type] || { label: item.type, icon: Sparkles, color: 'text-amber-400' };
+          const displayTitle = catalogTitle(item, i18n.language);
+          const displayDescription = catalogDescription(item, i18n.language, t);
+          const rarityLabel = t(`rarity.${item.rarity}`);
+          const rarityBadge = RARITY_BADGES[item.rarity] || RARITY_BADGES.common;
+          const typeCfg = TYPE_CONFIG[item.type] || { labelKey: 'minigame.typeCard', icon: Sparkles, color: 'text-amber-400' };
           const TypeIcon = typeCfg.icon;
 
           return (
@@ -188,9 +162,9 @@ export const MarketplaceView = memo(() => {
                 <div className="flex items-center justify-between gap-1 mb-2">
                   <span className={cn(
                     "text-[9px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wider",
-                    rarityCfg.badge
+                    rarityBadge
                   )}>
-                    {rarityCfg.label}
+                    {rarityLabel}
                   </span>
 
                   <span className={cn(
@@ -198,7 +172,7 @@ export const MarketplaceView = memo(() => {
                     typeCfg.color
                   )}>
                     <TypeIcon className="w-3 h-3" />
-                    <span>{typeCfg.label}</span>
+                    <span>{t(typeCfg.labelKey)}</span>
                   </span>
                 </div>
 
@@ -207,7 +181,7 @@ export const MarketplaceView = memo(() => {
                   {item.imageUrl ? (
                     <img 
                       src={item.imageUrl} 
-                      alt={item.title} 
+                      alt={displayTitle} 
                       className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-105" 
                       loading="lazy" 
                     />
@@ -217,7 +191,7 @@ export const MarketplaceView = memo(() => {
                         <TypeIcon className={cn("w-4 h-4", typeCfg.color)} />
                       </div>
                       <span className="text-[11px] font-bold text-slate-200 line-clamp-2 leading-tight">
-                        {item.title}
+                        {displayTitle}
                       </span>
                     </div>
                   )}
@@ -226,7 +200,7 @@ export const MarketplaceView = memo(() => {
                     <div className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-center pointer-events-none">
                       <span className="px-2 py-0.5 rounded-full bg-emerald-500/90 text-white text-[9px] font-black uppercase tracking-wide shadow-md flex items-center gap-1 backdrop-blur-xs">
                         <Sparkles className="w-2.5 h-2.5" />
-                        <span>{item.reward.cards[0].count} {item.reward.cards[0].rarity === 'common' ? 'Commune' : item.reward.cards[0].rarity === 'rare' ? 'Rare' : item.reward.cards[0].rarity === 'epic' ? 'Épique' : 'Légendaire'}{item.reward.cards[0].count > 1 ? 's' : ''} garantie{item.reward.cards[0].count > 1 ? 's' : ''}</span>
+                        <span>{t('minigame.guaranteed', { count: item.reward.cards[0].count, rarity: t(`rarity.${item.reward.cards[0].rarity}`, { count: item.reward.cards[0].count }) })}</span>
                       </span>
                     </div>
                   )}
@@ -234,7 +208,7 @@ export const MarketplaceView = memo(() => {
                   {sold && (
                     <div className="absolute inset-0 bg-background/80 backdrop-blur-xs flex items-center justify-center">
                       <span className="text-xs font-bold text-destructive tracking-wider uppercase border border-destructive/40 px-2 py-0.5 rounded bg-destructive/10 flex items-center gap-1">
-                        <Check className="w-3 h-3 stroke-[3]" /> Épuisé
+                        <Check className="w-3 h-3 stroke-[3]" /> {t('minigame.outOfStock')}
                       </span>
                     </div>
                   )}
@@ -242,11 +216,11 @@ export const MarketplaceView = memo(() => {
 
                 {/* Title & Description */}
                 <div className="space-y-0.5 mb-2.5">
-                  <h3 className="text-xs font-bold text-foreground truncate" title={item.title}>
-                    {item.title}
+                  <h3 className="text-xs font-bold text-foreground truncate" title={displayTitle}>
+                    {displayTitle}
                   </h3>
                   <p className="text-[10px] text-muted-foreground line-clamp-2 leading-tight">
-                    {item.description}
+                    {displayDescription}
                   </p>
                 </div>
               </div>
@@ -263,14 +237,14 @@ export const MarketplaceView = memo(() => {
                     !sold && affordable && "bg-amber-500 hover:bg-amber-400 text-black font-extrabold shadow-sm active:scale-95",
                     !sold && !affordable && "bg-muted text-muted-foreground border border-border"
                   )}
-                  aria-label={`Acheter ${item.title}, ${item.price} pièces`}
+                  aria-label={t('minigame.buyAria', { item: displayTitle, price: item.price })}
                 >
                   {sold ? (
-                    <span>Épuisé</span>
+                    <span>{t('minigame.outOfStock')}</span>
                   ) : (
                     <span className="flex items-center gap-1 font-bold">
                       <ChallengeCoin className="h-3.5 w-3.5" />
-                      <span className="tabular-nums">{item.price.toLocaleString('fr-FR')}</span>
+                      <span className="tabular-nums">{item.price.toLocaleString(i18n.language)}</span>
                     </span>
                   )}
                 </Button>
@@ -281,11 +255,10 @@ export const MarketplaceView = memo(() => {
       </div>
 
       <CardSelectorDialog 
-        key={`${pendingItem?.id}:${selection.length}:${jokerOpen}`} 
+        key={selection.length} 
         open={jokerOpen} 
-        onOpenChange={open => { if (!open) cancelSelection(); }} 
+        onOpenChange={setJokerOpen} 
         targetRarity={jokerRarity} 
-        eligibleCardIds={data?.jokerCardIds?.[jokerRarity] ?? []}
         title={jokerTitle} 
         onCardSelected={card => { 
           if (pendingItem) choose(pendingItem, [...selection, card.id]); 

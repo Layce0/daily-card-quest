@@ -6,6 +6,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "react-i18next";
 import { Download } from "lucide-react";
 
 interface ForceUpdateDialogProps {
@@ -14,6 +15,7 @@ interface ForceUpdateDialogProps {
 }
 
 export function ForceUpdateDialog({ open, storeUrl }: ForceUpdateDialogProps) {
+  const { t } = useTranslation();
   const handleUpdate = () => {
     window.open(storeUrl, "_system");
   };
@@ -29,15 +31,14 @@ export function ForceUpdateDialog({ open, storeUrl }: ForceUpdateDialogProps) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg">
             <Download className="h-5 w-5 text-primary" />
-            Mise à jour requise
+            {t('forceUpdate.title')}
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground pt-2">
-            Une nouvelle version de l'application est disponible. Veuillez mettre
-            à jour pour continuer à utiliser Flipz.
+            {t('forceUpdate.desc')}
           </DialogDescription>
         </DialogHeader>
         <Button onClick={handleUpdate} className="w-full mt-4">
-          Mettre à jour
+          {t('forceUpdate.button')}
         </Button>
       </DialogContent>
     </Dialog>

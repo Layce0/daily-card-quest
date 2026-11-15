@@ -20,6 +20,7 @@ import packUltra50Img from '@/assets/pack-ultra-50.png';
 import packBoosterImg from '@/assets/pack-booster.png';
 import packHalloween10Img from '@/assets/pack-halloween-10.png';
 import packHalloween50Img from '@/assets/pack-halloween-50.png';
+import { CHRISTMAS_BOOSTER_IMAGE_URL } from '@/lib/christmasBooster';
 
 interface PackCardProps {
   pack: PackConfig;
@@ -52,6 +53,19 @@ export const PackCard = memo(({ pack, onPurchase, isLoading, disabled, localPric
           icon: Crown,
           badgeStyle: 'bg-gradient-to-r from-primary to-yellow-300 text-primary-foreground font-bold',
         };
+      case 'noel': {
+        const isNoelLucky = pack.multiplier > 1;
+        return {
+          container: 'bg-gradient-to-br from-[#7f1d1d]/80 via-[#1c1917]/80 to-[#14532d]/80 backdrop-blur-md',
+          border: isNoelLucky
+            ? 'border-2 border-amber-300 hover:border-amber-200 shadow-[0_0_20px_rgba(252,211,77,0.4)]'
+            : 'border-2 border-red-500/80 hover:border-red-400 shadow-[0_0_15px_rgba(239,68,68,0.3)]',
+          glow: 'hover:shadow-[0_0_35px_rgba(220,38,38,0.5)]',
+          iconGlow: 'drop-shadow-[0_0_15px_rgba(234,179,8,0.8)] animate-pulse',
+          icon: Sparkles,
+          badgeStyle: 'bg-gradient-to-r from-red-600 via-amber-500 to-green-600 text-white font-black shadow-md',
+        };
+      }
       case 'halloween':
         const isHalloweenLucky = pack.multiplier > 1;
         return {
@@ -83,7 +97,8 @@ export const PackCard = memo(({ pack, onPurchase, isLoading, disabled, localPric
     switch (pack.type) {
       case 'lucky': return t('packs.lucky');
       case 'ultra': return t('packs.ultra');
-      case 'halloween': return pack.multiplier > 1 ? 'Booster Halloween x2' : 'Booster Halloween';
+      case 'noel': return pack.multiplier > 1 ? t('packs.noelX2') : t('packs.noel');
+      case 'halloween': return pack.multiplier > 1 ? t('packs.halloweenX2') : t('packs.halloween');
       default: return t('packs.standard');
     }
   };
@@ -95,7 +110,7 @@ export const PackCard = memo(({ pack, onPurchase, isLoading, disabled, localPric
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-xl transition-all duration-300 cursor-pointer group aspect-[3/4]",
+        "relative overflow-hidden rounded-xl transition-all duration-300 cursor-pointer group aspect-[3/4.2] sm:aspect-[3/4]",
         styles.container, styles.border, styles.glow,
         disabled && "opacity-50 cursor-not-allowed"
       )}
@@ -111,9 +126,20 @@ export const PackCard = memo(({ pack, onPurchase, isLoading, disabled, localPric
 
       <div className={cn(
         "absolute inset-0 flex justify-center",
-        (pack.isHalloween || pack.type === 'halloween') ? "items-start -mt-1" : "items-start -mt-8"
+        pack.isChristmas || pack.type === 'noel'
+          ? "items-start pt-2 px-2"
+          : (pack.isHalloween || pack.type === 'halloween')
+            ? "items-start -mt-1"
+            : "items-start -mt-8"
       )}>
-        {pack.cardCount === 10 && (pack.isHalloween || pack.type === 'halloween') ? (
+        {pack.isChristmas || pack.type === 'noel' ? (
+          <img
+            src={CHRISTMAS_BOOSTER_IMAGE_URL}
+            alt={t('packs.noel')}
+            className="w-auto h-[60%] sm:h-[64%] object-contain drop-shadow-[0_0_22px_rgba(220,38,38,0.6)] transition-transform duration-300 group-hover:scale-105"
+            draggable={false}
+          />
+        ) : pack.cardCount === 10 && (pack.isHalloween || pack.type === 'halloween') ? (
           <img src={packHalloween10Img} alt="Pack Halloween 10" className="w-80 h-auto object-contain drop-shadow-[0_0_18px_rgba(249,115,22,0.5)] transition-transform duration-300 group-hover:scale-105" draggable={false} />
         ) : pack.cardCount === 50 && (pack.isHalloween || pack.type === 'halloween') ? (
           <img src={packHalloween50Img} alt="Pack Halloween 50" className="w-80 h-auto object-contain drop-shadow-[0_0_18px_rgba(249,115,22,0.5)] transition-transform duration-300 group-hover:scale-105" draggable={false} />
@@ -139,27 +165,32 @@ export const PackCard = memo(({ pack, onPurchase, isLoading, disabled, localPric
       </div>
 
       {pack.multiplier > 1 && (
-        <div className="absolute top-2.5 right-2.5 z-10">
-          <Badge className="bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 font-black text-[11px] px-2 py-0.5 border border-yellow-200/70 shadow-md flex items-center gap-1">
+        <div className={cn(
+          "absolute z-10",
+          pack.isChristmas || pack.type === 'noel'
+            ? "top-2 left-2"
+            : "top-2.5 right-2.5"
+        )}>
+          <Badge className="bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 font-black text-[10px] sm:text-[11px] px-2 py-0.5 border border-yellow-200/70 shadow-md flex items-center gap-1">
             <Sparkles className="w-3 h-3 fill-slate-950 text-slate-950 shrink-0" />
             <span>x{pack.multiplier} LUCK</span>
           </Badge>
         </div>
       )}
 
-      <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black via-black/90 to-transparent">
-        <div className="text-center mb-2">
-          <h3 className="font-display text-sm font-bold truncate bg-gradient-to-r from-yellow-300 via-amber-400 to-yellow-500 bg-clip-text text-transparent">
+      <div className="absolute bottom-0 left-0 right-0 p-2 sm:p-2.5 bg-gradient-to-t from-black via-black/90 to-transparent">
+        <div className="text-center mb-1">
+          <h3 className="font-display text-xs sm:text-sm font-bold truncate bg-gradient-to-r from-yellow-300 via-amber-400 to-yellow-500 bg-clip-text text-transparent">
             {getPackName()}
           </h3>
-          <p className="text-xs bg-gradient-to-r from-yellow-200/80 to-amber-300/80 bg-clip-text text-transparent">
+          <p className="text-[10px] sm:text-xs bg-gradient-to-r from-yellow-200/80 to-amber-300/80 bg-clip-text text-transparent">
             {pack.cardCount} {t('common.cards')}
           </p>
         </div>
         <Button
           variant={pack.type === 'halloween' ? 'halloween' : pack.type === 'ultra' ? 'gold' : pack.type === 'lucky' ? 'mystical' : 'secondary'}
           size="sm"
-          className="w-full text-xs font-bold"
+          className="w-full text-xs font-bold h-7 sm:h-8"
           disabled={isLoading || disabled}
         >
           {isLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : displayPrice}

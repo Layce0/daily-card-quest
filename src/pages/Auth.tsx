@@ -112,7 +112,7 @@ const Auth = () => {
       const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
       if (result.error) throw result.error;
       // Navigation follows the authenticated user, not the OAuth initiation.
-    } catch { toast.error('Connexion impossible. Réessayez.'); }
+    } catch { toast.error(t('auth.loginError')); }
     finally { setIsLoading(false); }
   };
 
@@ -125,7 +125,7 @@ const Auth = () => {
       const { data, error } = await supabase.auth.signInAnonymously();
       if (error || !data.session) throw new Error('Impossible de démarrer la partie invitée.');
       await syncSessionToNativeStorage(data.session);
-    } catch { toast.error('Impossible de démarrer la partie invitée. Vérifiez votre connexion.'); }
+    } catch { toast.error(t('auth.guestError')); }
     finally { setIsLoading(false); }
   };
 
@@ -133,7 +133,7 @@ const Auth = () => {
     e.preventDefault();
 
     if (isLockedOut) {
-      toast.error(`Trop de tentatives. Réessayez dans ${lockoutRemaining}s.`);
+      toast.error(t('auth.tooManyAttempts', { seconds: lockoutRemaining }));
       return;
     }
 
@@ -149,7 +149,7 @@ const Auth = () => {
     }
 
     if (!isLogin && !allPasswordValid) {
-      toast.error('Le mot de passe ne respecte pas tous les critères de sécurité.');
+      toast.error(t('auth.passwordCriteriaError'));
       setIsLoading(false);
       return;
     }
@@ -179,7 +179,7 @@ const Auth = () => {
             if (newAttempts >= MAX_ATTEMPTS) {
               setLockoutUntil(Date.now() + LOCKOUT_SECONDS * 1000);
               setLockoutRemaining(LOCKOUT_SECONDS);
-              toast.error(`Compte temporairement bloqué après ${MAX_ATTEMPTS} tentatives échouées. Réessayez dans ${LOCKOUT_SECONDS}s.`);
+              toast.error(t('auth.accountBlocked', { attempts: MAX_ATTEMPTS, seconds: LOCKOUT_SECONDS }));
             } else {
               const remaining = MAX_ATTEMPTS - newAttempts;
               if (error.message.includes('Invalid login credentials')) {
@@ -201,20 +201,20 @@ const Auth = () => {
             toast.error(t('auth.emailAlreadyUsed'));
             setIsLogin(true);
           } else if (result.error.message.toLowerCase().includes('weak')) {
-            toast.error("Mot de passe trop simple ou prévisible. Choisissez un mot de passe plus robuste.");
+            toast.error(t('auth.passwordTooSimple'));
           } else {
             toast.error(result.error.message);
           }
         } else if (result.emailAlreadyExists) {
-          toast.error("Cette adresse email est déjà enregistrée. Veuillez vous connecter ou réinitialiser votre mot de passe.");
+          toast.error(t('auth.emailAlreadyRegistered'));
           setIsLogin(true);
         } else if (result.session) {
-          toast.success("Bienvenue ! Compte créé et connecté avec succès 🎉");
+          toast.success(t('auth.welcomeSignupSuccess'));
           navigate(safeNext, { replace: true });
         } else if (result.needsEmailConfirmation) {
           setUnconfirmedEmail(cleanEmail);
           setShowConfirmEmail(true);
-          toast.info("Compte créé ! Veuillez confirmer votre email pour activer votre compte.");
+          toast.info(t('auth.accountCreatedConfirmEmail'));
         }
       }
     } catch (error) {
@@ -298,7 +298,7 @@ const Auth = () => {
                   onClick={() => setShowForgotPassword(true)}
                   className="text-xs text-muted-foreground hover:text-primary transition-colors"
                 >
-                  Mot de passe oublié ?
+                  {t('auth.forgotPassword')} ?
                 </button>
               </div>
             )}
@@ -306,7 +306,7 @@ const Auth = () => {
             {/* Confirm password - signup only */}
             {!isLogin && (
               <div className="space-y-2 mt-2">
-                <Label htmlFor="confirmPassword">Confirmer le mot de passe</Label>
+                <Label htmlFor="confirmPassword">{t('auth.confirmPassword')}</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
@@ -321,7 +321,7 @@ const Auth = () => {
                 </div>
                 {confirmPassword.length > 0 && password !== confirmPassword && (
                   <p className="text-xs text-destructive flex items-center gap-1">
-                    <X className="w-3.5 h-3.5" /> Les mots de passe ne correspondent pas
+                    <X className="w-3.5 h-3.5" /> {t('auth.passwordsDontMatch')}
                   </p>
                 )}
               </div>
@@ -401,7 +401,7 @@ const Auth = () => {
             <Button type="button" variant="outline" size="icon" className="h-14 w-14 rounded-full bg-primary/10 [&_svg]:size-6 motion-reduce:transition-none" aria-label="Jouer en invité" title="Jouer en invité" disabled={isLoading} onClick={guestLogin}>
               <Gamepad2 aria-hidden="true" />
             </Button>
-            <span className="text-xs font-medium text-foreground">Invité</span>
+            <span className="text-xs font-medium text-foreground">{t('auth.guest')}</span>
           </div>
         </div>
 

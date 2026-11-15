@@ -18,6 +18,7 @@ const passwordRules = [
 ];
 
 const ResetPassword = () => {
+  const { t } = useTranslation();
   const { data: activeDailyBooster } = useActiveDailyBooster();
   const flipzLogo = activeDailyBooster?.is_daily_replacement ? '/flipz-logo-halloween.png' : '/flipz-logo-new.jpeg';
   const [password, setPassword] = useState('');
@@ -51,7 +52,7 @@ const ResetPassword = () => {
     e.preventDefault();
 
     if (!allPasswordValid) {
-      toast.error('Le mot de passe ne respecte pas tous les critères.');
+      toast.error(t('auth.passwordCriteriaError'));
       return;
     }
 
@@ -66,11 +67,11 @@ const ResetPassword = () => {
       if (error) {
         toast.error(error.message);
       } else {
-        toast.success('Mot de passe mis à jour avec succès !');
+        toast.success(t('auth.passwordUpdatedSuccess'));
         navigate('/');
       }
     } catch {
-      toast.error('Une erreur est survenue.');
+      toast.error(t('common.genericError'));
     } finally {
       setIsLoading(false);
     }
@@ -82,12 +83,12 @@ const ResetPassword = () => {
         <div className="w-full max-w-sm text-center space-y-4">
           <img src={flipzLogo} alt="FLIPZ" className="w-40 mx-auto rounded-2xl" />
           <p className="text-muted-foreground text-sm">
-            Vérification du lien de réinitialisation...
+            {t('auth.verifyingResetLink')}
           </p>
           <p className="text-xs text-muted-foreground">
             Si rien ne se passe, le lien est peut-être expiré.{' '}
             <button onClick={() => navigate('/auth')} className="text-primary underline">
-              Retour à la connexion
+              {t('auth.backToLogin')}
             </button>
           </p>
         </div>
@@ -101,14 +102,14 @@ const ResetPassword = () => {
         <div className="flex flex-col items-center mb-6">
           <img src={flipzLogo} alt="FLIPZ" className="w-40 rounded-2xl" />
         </div>
-        <h1 className="text-xl font-display text-center mb-2">Nouveau mot de passe</h1>
+        <h1 className="text-xl font-display text-center mb-2">{t('auth.newPassword')}</h1>
         <p className="text-muted-foreground text-sm text-center mb-6">
-          Choisis un nouveau mot de passe sécurisé pour ton compte.
+          {t('auth.chooseNewPasswordDesc')}
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="password">Nouveau mot de passe</Label>
+            <Label htmlFor="password">{t('auth.newPassword')}</Label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
@@ -131,7 +132,7 @@ const ResetPassword = () => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirmer le mot de passe</Label>
+            <Label htmlFor="confirmPassword">{t('auth.confirmPassword')}</Label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
@@ -146,7 +147,7 @@ const ResetPassword = () => {
             </div>
             {confirmPassword.length > 0 && password !== confirmPassword && (
               <p className="text-xs text-destructive flex items-center gap-1">
-                <X className="w-3.5 h-3.5" /> Les mots de passe ne correspondent pas
+                <X className="w-3.5 h-3.5" /> {t('auth.passwordsDontMatch')}
               </p>
             )}
           </div>
@@ -175,9 +176,9 @@ const ResetPassword = () => {
             disabled={isLoading || !allPasswordValid || password !== confirmPassword}
           >
             {isLoading ? (
-              <span className="animate-pulse">Mise à jour...</span>
+              <span className="animate-pulse">{t('auth.updating')}</span>
             ) : (
-              'Changer le mot de passe'
+              t('auth.changePasswordAction')
             )}
           </Button>
         </form>

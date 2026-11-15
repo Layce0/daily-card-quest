@@ -13,7 +13,7 @@ const reply = (data: unknown, status = 200) =>
 const ADVENT_REWARDS: Record<number, Record<string, unknown>> = {
   1:  { booster: { type: 'standard', count: 1 } },
   2:  { potion: { type: 'boost_luck', multiplier: 1.2, durationHours: 1, name: 'Potion de Chance' } },
-  3:  { booster: { type: 'standard', count: 1 } },
+  3:  { pack: { type: 'noel_common', cardCount: 10, luck: 1, name: 'Double Booster de Noël (10 cartes)' } },
   4:  { potion: { type: 'boost_pack', bonus: 1, durationHours: 24, name: 'Potion de Packs' } },
   5:  { pack: { type: 'noel_common', cardCount: 5, luck: 1 } },
   6:  { booster: { type: 'standard', count: 1 }, potion: { type: 'boost_luck', multiplier: 1.2, durationHours: 1, name: 'Potion de Chance' } },

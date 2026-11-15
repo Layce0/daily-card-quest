@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Flame } from 'lucide-react';
 import { ChallengeCoin } from './ChallengeCoin';
@@ -6,6 +7,7 @@ import { useSfx } from '@/hooks/useSfx';
 import { useMinigame } from '@/hooks/useMinigame';
 
 export const MinigameBadge = memo(() => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { play } = useSfx();
   const { coins } = useMinigame();
@@ -24,7 +26,7 @@ export const MinigameBadge = memo(() => {
       </div>
       <div className="flex flex-col items-start leading-none">
         <span className="text-[11px] font-bold bg-gradient-to-r from-amber-300 via-orange-300 to-yellow-200 bg-clip-text text-transparent">
-          Le Défi
+          {t('minigame.theChallenge')}
         </span>
         {coins > 0 && (
           <span className="text-[9px] text-amber-400 font-mono flex items-center gap-0.5">

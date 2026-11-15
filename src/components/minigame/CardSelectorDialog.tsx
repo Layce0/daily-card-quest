@@ -1,12 +1,15 @@
-import { useState, useMemo, useRef, memo } from 'react';
+import { useState, useMemo, memo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Search, Sparkles, Check, Crown } from 'lucide-react';
 import { GameCard } from '@/types/card';
-import { useAllCards } from '@/hooks/useCards';
+import { useAllCards, saveCardObtainedAt } from '@/hooks/useCards';
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
 import { useSfx } from '@/hooks/useSfx';
-import { cardDisplayColor } from '@/lib/boosterAppearance';
+import { cardDisplayColor, isChristmasRarity } from '@/lib/boosterAppearance';
 import { toast } from 'sonner';
 
 interface CardSelectorDialogProps {
@@ -14,8 +17,7 @@ interface CardSelectorDialogProps {
   onOpenChange: (open: boolean) => void;
   targetRarity: 'rare' | 'epic' | 'legendary' | 'event';
   title?: string;
-  eligibleCardIds: string[];
-  onCardSelected: (card: GameCard) => void | Promise<void>;
+  onCardSelected?: (card: GameCard) => void;
 }
 
 export const CardSelectorDialog = memo(({
@@ -23,21 +25,26 @@ export const CardSelectorDialog = memo(({
   onOpenChange,
   targetRarity,
   title,
-  eligibleCardIds,
   onCardSelected,
 }: CardSelectorDialogProps) => {
+  const { t } = useTranslation();
   const { data: allCards = [] } = useAllCards();
+  const { user } = useAuth();
   const { play } = useSfx();
   const [search, setSearch] = useState('');
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const submitLock = useRef(false);
 
   // Filter cards by rarity
   const eligibleCards = useMemo(() => {
-    const allowed = new Set(eligibleCardIds);
-    return allCards.filter(card => allowed.has(card.id));
-  }, [allCards, eligibleCardIds]);
+    return allCards.filter(card => {
+      const isEvent = isChristmasRarity(card.custom_rarity) || !!card.custom_rarity || !!card.booster_id;
+      if (targetRarity === 'event') {
+        return isEvent;
+      }
+      return !card.booster_id && card.rarity === targetRarity;
+    });
+  }, [allCards, targetRarity]);
 
   // Search filter
   const filteredCards = useMemo(() => {
@@ -50,20 +57,18 @@ export const CardSelectorDialog = memo(({
   }, [eligibleCards, search]);
 
   const handleClaim = async () => {
-    if (submitLock.current) return;
     const card = eligibleCards.find(c => c.id === selectedCardId);
     if (!card) return;
 
-    submitLock.current = true;
     setIsSubmitting(true);
     try {
       play('navClick');
-      await onCardSelected(card);
+      if (onCardSelected) {
+        onCardSelected(card);
+      }
+      if (!onCardSelected) onOpenChange(false);
       setSelectedCardId(null);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Choix impossible.');
     } finally {
-      submitLock.current = false;
       setIsSubmitting(false);
     }
   };
@@ -79,7 +84,7 @@ export const CardSelectorDialog = memo(({
             {title || `Joker : Choisissez votre Carte ${rarityName}`}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Parcourez les cartes disponibles et sélectionnez celle qui rejoindra votre collection.
+            {t('jokerSelector.desc')}
           </DialogDescription>
 
           {/* Search bar */}
@@ -88,7 +93,7 @@ export const CardSelectorDialog = memo(({
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher une carte par nom..."
+              placeholder={t('jokerSelector.searchPlaceholder')}
               className="pl-9 h-9 text-xs bg-background border-border rounded-md"
             />
           </div>
@@ -98,7 +103,7 @@ export const CardSelectorDialog = memo(({
         <div className="flex-1 overflow-y-auto py-3 px-1">
           {filteredCards.length === 0 ? (
             <div className="py-12 text-center text-xs text-muted-foreground">
-              Aucune carte trouvée pour cette recherche.
+              {t('jokerSelector.noCardsFound')}
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -180,7 +185,7 @@ export const CardSelectorDialog = memo(({
               className="text-xs font-bold rounded-lg"
             >
               <Sparkles className="w-3.5 h-3.5 mr-1.5" />
-              Choisir cette carte
+              {t('jokerSelector.chooseCard')}
             </Button>
           </div>
         </div>

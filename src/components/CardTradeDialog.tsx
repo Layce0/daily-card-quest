@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { RefreshCw, Package, Loader2 } from 'lucide-react';
@@ -13,6 +14,7 @@ interface CardTradeDialogProps {
 }
 
 export const CardTradeDialog = ({ eligibleCards, onTrade, isTrading }: CardTradeDialogProps) => {
+  const { t } = useTranslation();
   const { getTitle } = useLocalizedCard();
   const [open, setOpen] = useState(false);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
@@ -31,19 +33,19 @@ export const CardTradeDialog = ({ eligibleCards, onTrade, isTrading }: CardTrade
       <DialogTrigger asChild>
         <Button variant="outline" className="gap-2">
           <RefreshCw className="w-4 h-4" />
-          Échanger ({eligibleCards.length})
+          {t('common.trade')} ({eligibleCards.length})
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <RefreshCw className="w-5 h-5 text-primary" />
-            Échanger des cartes
+            {t('trade.title')}
           </DialogTitle>
         </DialogHeader>
         
         <p className="text-sm text-muted-foreground mb-4">
-          Échangez 3 cartes identiques contre un pack de 3 nouvelles cartes !
+          {t('trade.description')}
         </p>
 
         <div className="space-y-2 max-h-60 overflow-y-auto">
@@ -74,7 +76,7 @@ export const CardTradeDialog = ({ eligibleCards, onTrade, isTrading }: CardTrade
                     )}
                     style={{ color: card.rarity === 'legendary' ? 'hsl(240, 20%, 6%)' : 'white' }}
                   >
-                    {config.label}
+                    {t(`rarity.${card.rarity}`)}
                   </span>
                 </div>
                 <div className="text-right">
@@ -91,9 +93,7 @@ export const CardTradeDialog = ({ eligibleCards, onTrade, isTrading }: CardTrade
             variant="outline" 
             className="flex-1"
             onClick={() => setOpen(false)}
-          >
-            Annuler
-          </Button>
+          >{t('common.cancel')}</Button>
           <Button 
             variant="gold"
             className="flex-1 gap-2"
@@ -104,8 +104,7 @@ export const CardTradeDialog = ({ eligibleCards, onTrade, isTrading }: CardTrade
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
               <>
-                <Package className="w-4 h-4" />
-                Échanger
+                <Package className="w-4 h-4" /> {t('common.trade')}
               </>
             )}
           </Button>

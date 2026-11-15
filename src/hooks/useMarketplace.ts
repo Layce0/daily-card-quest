@@ -7,6 +7,7 @@ import { useInventory } from '@/hooks/useInventory';
 import { applyUserCardTradeDelta } from '@/hooks/useCards';
 import { recordTradeHistoryEntry } from '@/hooks/useTradeHistory';
 import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 
 /* ────────────────────────────────────────────────────────────
    Types for marketplace items — can be a Card, Potion, or Booster
@@ -202,6 +203,7 @@ function getInitialTrades(): DirectTrade[] {
    ──────────────────────────────────────────────────────────── */
 
 export const useMarketplace = () => {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { addPack, removePack, addPotion, removePotion, packs, potions } = useInventory();
@@ -443,7 +445,7 @@ export const useMarketplace = () => {
         });
 
         if (auction.creatorId !== myId) {
-          toast.info(`🔔 Nouvelle enchère : ${auction.item.name} par ${auction.creatorName}`);
+          toast.info(t('marketplace.newAuctionToast', { item: auction.item.name, creator: auction.creatorName }));
         }
       })
       .on('broadcast', { event: 'update_auction' }, (msg: any) => {
@@ -457,7 +459,7 @@ export const useMarketplace = () => {
 
           if (auction.creatorId === myId && existing && (auction.bids?.length || 0) > (existing.bids?.length || 0)) {
             const latestBid = auction.bids[auction.bids.length - 1];
-            toast.success(`🎉 Nouvelle offre sur votre enchère pour ${auction.item.name} reçue de ${latestBid?.bidderName || 'un joueur'} !`);
+            toast.success(t('marketplace.newBidOnYourAuction', { item: auction.item.name, bidder: latestBid?.bidderName || t('marketplace.aPlayerFallback') }));
           }
 
           return next;
@@ -484,7 +486,7 @@ export const useMarketplace = () => {
         });
 
         if (trade.creatorId !== myId) {
-          toast.info(`🔔 Nouvel échange direct proposé par ${trade.creatorName} !`);
+          toast.info(t('marketplace.newDirectTradeToast', { creator: trade.creatorName }));
         }
       })
       .on('broadcast', { event: 'update_trade' }, (msg: any) => {
@@ -590,7 +592,7 @@ export const useMarketplace = () => {
                 role: 'buyer',
               }
             );
-            toast.success(`🏆 Félicitations ! Votre offre a été acceptée par ${auction.creatorName} ! Vous avez reçu ${auction.item.name}.`);
+            toast.success(t('marketplace.bidAcceptedBuyer', { creator: auction.creatorName, item: auction.item.name }));
           }
         }
       }
@@ -616,7 +618,7 @@ export const useMarketplace = () => {
               role: 'creator',
             }
           );
-          toast.success(`🎉 Votre offre pour ${trade.wantedItem.name} a été acceptée par ${trade.acceptedByName || 'un joueur'} ! Items transférés.`);
+          toast.success(t('marketplace.tradeOfferAcceptedCreator', { item: trade.wantedItem.name, player: trade.acceptedByName || t('marketplace.aPlayerFallback') }));
         }
       }
     });
@@ -657,7 +659,7 @@ export const useMarketplace = () => {
       trades: tradesRef.current,
     });
 
-    toast.success('🔨 Enchère ouverte ! Les joueurs peuvent maintenant proposer des offres en direct.');
+    toast.success(t('marketplace.auctionOpenedToast'));
     return newAuction.id;
   }, [myId, myName, myAvatar, persistLocal, sendRealtime]);
 
@@ -694,7 +696,7 @@ export const useMarketplace = () => {
       });
     }
 
-    toast.success('✅ Votre offre a été envoyée au vendeur !');
+    toast.success(t('marketplace.bidSentToast'));
     return bid.id;
   }, [myId, myName, myAvatar, persistLocal, sendRealtime]);
 
@@ -742,7 +744,7 @@ export const useMarketplace = () => {
       trades: tradesRef.current,
     });
 
-    toast.success(`🎉 Offre acceptée ! Vous avez reçu ${bid.offeredItems.length} item(s) de ${bid.bidderName}.`);
+    toast.success(t('marketplace.bidAcceptedItems', { count: bid.offeredItems.length, bidder: bid.bidderName }));
   }, [myId, persistLocal, sendRealtime, transferMarketplaceItems]);
 
   /** Cancel an auction (creator only) */
@@ -759,7 +761,7 @@ export const useMarketplace = () => {
       trades: tradesRef.current,
     });
 
-    toast.info('Enchère annulée.');
+    toast.info(t('marketplace.auctionCancelledToast'));
   }, [persistLocal, sendRealtime]);
 
   // ──────────────────────────
@@ -791,7 +793,7 @@ export const useMarketplace = () => {
       trades: sanitizeTrades([newTrade, ...tradesRef.current]),
     });
 
-    toast.success('📢 Offre d\'échange publiée en direct sur le Marketplace !');
+    toast.success(t('marketplace.directTradePublishedToast'));
     return newTrade.id;
   }, [myId, myName, myAvatar, persistLocal, sendRealtime]);
 
@@ -801,7 +803,7 @@ export const useMarketplace = () => {
     if (!trade) return;
 
     if (trade.creatorId === myId) {
-      toast.error('Vous ne pouvez pas accepter votre propre offre !');
+      toast.error(t('marketplace.cannotAcceptOwnOffer'));
       return;
     }
 
@@ -842,7 +844,7 @@ export const useMarketplace = () => {
       trades: tradesRef.current,
     });
 
-    toast.success(`🎉 Échange accepté ! Vous avez reçu ${trade.offeredItem.name}.`);
+    toast.success(t('marketplace.directTradeAcceptedToast', { item: trade.offeredItem.name }));
   }, [myId, myName, persistLocal, sendRealtime, transferMarketplaceItems]);
 
   /** Cancel a direct trade (creator only) */
@@ -859,7 +861,7 @@ export const useMarketplace = () => {
       trades: tradesRef.current.filter(t => t.id !== tradeId),
     });
 
-    toast.info('Offre d\'échange retirée.');
+    toast.info(t('marketplace.directTradeCancelledToast'));
   }, [persistLocal, sendRealtime]);
 
   // ── Derived stats ──

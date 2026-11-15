@@ -14,9 +14,9 @@ export const PackProbabilitiesDialog = () => {
   const paidPacks = probabilities?.filter(p => p.pack_type.startsWith('paid_') && p.luck_multiplier === 1) || [];
 
   const getPackName = (type: string) => {
-    if (type.includes('ultra')) return t('shop.ultraPacks', 'Packs Ultra');
-    if (type.includes('lucky')) return t('shop.luckyPacks', 'Packs Chanceux');
-    return t('shop.standardPacks', 'Packs Standard');
+    if (type.includes('ultra')) return t('shop.ultraPacks');
+    if (type.includes('lucky')) return t('shop.luckyPacks');
+    return t('shop.standardPacks');
   };
 
   return (
@@ -24,16 +24,16 @@ export const PackProbabilitiesDialog = () => {
       <DialogTrigger asChild>
         <Button variant="ghost" size="icon" className="w-8 h-8 rounded-full opacity-60 hover:opacity-100 transition-opacity bg-background/50">
           <HelpCircle className="w-4 h-4" />
-          <span className="sr-only">Probabilités de tirage</span>
+          <span className="sr-only">{t('shop.probabilities')}</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{t('shop.probabilitiesTitle', 'Probabilités par paquet')}</DialogTitle>
+          <DialogTitle>{t('shop.probabilitiesTitle')}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <p className="text-sm text-muted-foreground">
-            {t('shop.probabilitiesDesc', "Conformément aux directives de l'App Store, voici les chances exactes d'obtenir chaque rareté de carte par type de pack.")}
+            {t('shop.probabilitiesDesc')}
           </p>
           
           {isLoading ? (
@@ -47,19 +47,19 @@ export const PackProbabilitiesDialog = () => {
                   <h4 className="font-semibold mb-2 text-primary">{getPackName(pack.pack_type)}</h4>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
                     <div className="flex flex-col items-center p-2 rounded bg-background">
-                      <span className="text-gray-400 font-medium">{t('rarity.common', 'Commune')}</span>
+                      <span className="text-gray-400 font-medium">{t('rarity.common')}</span>
                       <span>{pack.common_rate}%</span>
                     </div>
                     <div className="flex flex-col items-center p-2 rounded bg-background">
-                      <span className="text-blue-400 font-medium">{t('rarity.rare', 'Rare')}</span>
+                      <span className="text-blue-400 font-medium">{t('rarity.rare')}</span>
                       <span>{pack.rare_rate}%</span>
                     </div>
                     <div className="flex flex-col items-center p-2 rounded bg-background">
-                      <span className="text-purple-400 font-medium">{t('rarity.epic', 'Épique')}</span>
+                      <span className="text-purple-400 font-medium">{t('rarity.epic')}</span>
                       <span>{pack.epic_rate}%</span>
                     </div>
                     <div className="flex flex-col items-center p-2 rounded bg-background">
-                      <span className="text-yellow-400 font-medium">{t('rarity.legendary', 'Légendaire')}</span>
+                      <span className="text-yellow-400 font-medium">{t('rarity.legendary')}</span>
                       <span>{pack.legendary_rate}%</span>
                     </div>
                   </div>

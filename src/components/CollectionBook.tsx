@@ -1,6 +1,7 @@
 import { cardDisplayColor, rarityBadgeStyle, isChristmasRarity } from '@/lib/boosterAppearance';
 import { ChristmasCardSnowOverlay } from '@/components/christmas/ChristmasCardSnowOverlay';
 import { useState, useMemo, memo, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { compareObtainedAtDesc } from '@/hooks/useCards';
 import { GameCard, Rarity, RARITY_CONFIG } from '@/types/card';
 import { cn } from '@/lib/utils';
@@ -158,6 +159,7 @@ CollectionBook.displayName = 'CollectionBook';
 
 // Card slot component — memoized
 const CardSlot = memo(({ card, isCollected, count, isNew, onClick }: { card: GameCard; isCollected: boolean; count: number; isNew?: boolean; onClick?: () => void }) => {
+  const { t } = useTranslation();
   const { getTitle } = useLocalizedCard();
   const rarityConfig = RARITY_CONFIG[card.rarity] ?? RARITY_CONFIG['common'];
   const isChristmasCard = isChristmasRarity(card.custom_rarity);
@@ -169,7 +171,7 @@ const CardSlot = memo(({ card, isCollected, count, isNew, onClick }: { card: Gam
           <div className="w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-2">
             <HelpCircle className="w-8 h-8 text-muted-foreground/50" />
           </div>
-          <p className="text-xs text-muted-foreground/50">Carte mystère</p>
+          <p className="text-xs text-muted-foreground/50">{t('collection.mysteryCard')}</p>
           <Lock className="w-4 h-4 text-muted-foreground/30 mx-auto mt-1" />
         </div>
       </div>
@@ -213,7 +215,7 @@ const CardSlot = memo(({ card, isCollected, count, isNew, onClick }: { card: Gam
             )}
             style={{ color: card.rarity === 'legendary' ? 'hsl(240, 20%, 6%)' : 'white', ...rarityBadgeStyle(card) }}
           >
-            {card.custom_rarity || rarityConfig.label}
+            {card.custom_rarity || t(`rarity.${card.rarity}`)}
           </span>
           <h4 className="font-display text-sm text-foreground truncate">{getTitle(card)}</h4>
         </div>
@@ -229,7 +231,7 @@ const CardSlot = memo(({ card, isCollected, count, isNew, onClick }: { card: Gam
         {isNew && (
           <div className="absolute top-2 left-2 z-10">
             <span className="px-3 py-1 rounded-full bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wider shadow-lg">
-              Nouveau
+              {t('common.new')}
             </span>
           </div>
         )}

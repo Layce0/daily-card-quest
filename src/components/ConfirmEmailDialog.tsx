@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Mail, CheckCircle, RefreshCw, AlertCircle } from 'lucide-react';
@@ -18,6 +19,7 @@ export const ConfirmEmailDialog = ({
   email,
   onReadyToLogin,
 }: ConfirmEmailDialogProps) => {
+  const { t } = useTranslation();
   const { resendConfirmationEmail } = useAuth();
   const [isResending, setIsResending] = useState(false);
   const [cooldown, setCooldown] = useState(0);
@@ -38,11 +40,11 @@ export const ConfirmEmailDialog = ({
       if (error) {
         toast.error(error.message || "Impossible de renvoyer l'email.");
       } else {
-        toast.success('Un nouvel email de confirmation a été envoyé !');
+        toast.success(t('confirmEmail.emailSentToast'));
         setCooldown(60);
       }
     } catch {
-      toast.error('Erreur lors de l\'envoi de l\'email.');
+      toast.error(t('confirmEmail.emailSendError'));
     } finally {
       setIsResending(false);
     }
@@ -61,10 +63,10 @@ export const ConfirmEmailDialog = ({
             <Mail className="w-6 h-6 text-primary" />
           </div>
           <DialogTitle className="text-center font-display text-xl">
-            Confirmez votre adresse email
+            {t('confirmEmail.title')}
           </DialogTitle>
           <DialogDescription className="text-center text-sm pt-1">
-            Un email de confirmation vient d'être envoyé à :
+            {t('confirmEmail.desc')}
           </DialogDescription>
         </DialogHeader>
 
@@ -78,13 +80,13 @@ export const ConfirmEmailDialog = ({
           <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200/90 text-xs leading-relaxed space-y-1.5">
             <div className="flex items-center gap-1.5 font-bold text-amber-300">
               <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>Pourquoi mon mot de passe semblait incorrect ?</span>
+              <span>{t('confirmEmail.whyPasswordWrong')}</span>
             </div>
             <p>
-              Votre compte et votre mot de passe sont bien enregistrés ! Mais tant que vous n'avez pas cliqué sur le lien de confirmation reçu par email, la connexion reste verrouillée par sécurité.
+              {t('confirmEmail.explanation')}
             </p>
             <p className="text-[11px] text-amber-200/70 pt-0.5">
-              💡 Pensez à vérifier vos spams ou courriers indésirables.
+              {t('confirmEmail.spamHint')}
             </p>
           </div>
 
@@ -97,7 +99,7 @@ export const ConfirmEmailDialog = ({
               className="w-full text-xs font-semibold gap-2"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isResending ? 'animate-spin' : ''}`} />
-              {cooldown > 0 ? `Renvoyer dans ${cooldown}s` : 'Renvoyer l\'email de confirmation'}
+              {cooldown > 0 ? t('confirmEmail.resendIn', { seconds: cooldown }) : t('confirmEmail.resendButton')}
             </Button>
 
             <Button

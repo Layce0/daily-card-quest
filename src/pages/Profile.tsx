@@ -246,7 +246,7 @@ const Profile = () => {
 
   const changePassword = async () => {
     if (!passwords.current) {
-      toast.error(t('profile.password.currentRequired', 'Current password is required'));
+      toast.error(t('profile.password.currentRequired'));
       return;
     }
 
@@ -270,7 +270,7 @@ const Profile = () => {
 
     if (signInError) {
       setChangingPassword(false);
-      toast.error(t('profile.password.currentIncorrect', 'Current password is incorrect'));
+      toast.error(t('profile.password.currentIncorrect'));
       return;
     }
 
@@ -300,14 +300,14 @@ const Profile = () => {
         body: { action: 'delete_self' }
       });
       if (error || data?.error) {
-        toast.error(t('profile.deleteError', 'Erreur lors de la suppression du compte.'));
+        toast.error(t('profile.deleteError'));
       } else {
-        toast.success(t('profile.deleteSuccess', 'Votre compte a été supprimé.'));
+        toast.success(t('profile.deleteSuccess'));
         await signOut();
         navigate('/');
       }
     } catch (err) {
-      toast.error(t('profile.deleteError', 'Erreur lors de la suppression du compte.'));
+      toast.error(t('profile.deleteError'));
     } finally {
       setDeletingAccount(false);
     }
@@ -375,7 +375,7 @@ const Profile = () => {
               className="flex flex-col sm:flex-row items-center gap-1 py-2 px-1 relative data-[state=active]:bg-purple-600/25 data-[state=active]:text-purple-300 data-[state=active]:border-purple-500/40"
             >
               <img src={inventoryBagImg} alt="Inventaire" className="w-4 h-4 object-contain inline-block" />
-              <span className="text-[11px] sm:text-xs font-semibold">{t('profile.tabs.inventory', 'Inventaire')}</span>
+              <span className="text-[11px] sm:text-xs font-semibold">{t('profile.tabs.inventory')}</span>
               {totalItemCount > 0 && (
                 <span className="px-1.5 py-0.5 text-[9px] bg-purple-600 text-white rounded-full font-bold leading-none">
                   {totalItemCount}
@@ -387,7 +387,7 @@ const Profile = () => {
               className="flex flex-col sm:flex-row items-center gap-1 py-2 px-1 relative data-[state=active]:bg-blue-600/25 data-[state=active]:text-blue-300 data-[state=active]:border-blue-500/40"
             >
               <Users className="w-4 h-4 text-blue-400" />
-              <span className="text-[11px] sm:text-xs font-semibold">{t('profile.tabs.friends', 'Amis')}</span>
+              <span className="text-[11px] sm:text-xs font-semibold">{t('profile.tabs.friends')}</span>
               {totalFriends > 0 && (
                 <span className="px-1.5 py-0.5 text-[9px] bg-blue-600 text-white rounded-full font-bold leading-none">
                   {totalFriends}
@@ -438,7 +438,7 @@ const Profile = () => {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="current-password">{t('profile.password.current', 'Current password')}</Label>
+                  <Label htmlFor="current-password">{t('profile.password.current')}</Label>
                   <Input
                     id="current-password"
                     type="password"
@@ -557,7 +557,7 @@ const Profile = () => {
 
                 {/* SFX */}
                 <div className="space-y-3">
-                  <Label>{t('settings.sfx', 'Effets sonores (SFX)')}</Label>
+                  <Label>{t('settings.sfx')}</Label>
                   <div className="flex items-center justify-between p-3 rounded-lg bg-muted/40 border border-border/50">
                     <div className="flex items-center gap-3">
                       {sfxMuted
@@ -565,8 +565,8 @@ const Profile = () => {
                         : <Volume2 className="w-5 h-5 text-primary" />
                       }
                       <div>
-                        <p className="text-sm font-medium">{sfxMuted ? t('settings.sfxDisabled', 'Sons désactivés') : t('settings.sfxEnabled', 'Sons activés')}</p>
-                        <p className="text-xs text-muted-foreground">{t('settings.sfxInGame', 'Effets sonores en jeu')}</p>
+                        <p className="text-sm font-medium">{sfxMuted ? t('settings.sfxDisabled') : t('settings.sfxEnabled')}</p>
+                        <p className="text-xs text-muted-foreground">{t('settings.sfxInGame')}</p>
                       </div>
                     </div>
                     <button
@@ -604,7 +604,7 @@ const Profile = () => {
 
                 {/* Replay tutorial */}
                 <div className="space-y-2">
-                  <Label>{t('settings.tutorial', 'Tutoriel')}</Label>
+                  <Label>{t('settings.tutorial')}</Label>
                   <Button
                     variant="outline"
                     className="w-full"
@@ -615,19 +615,19 @@ const Profile = () => {
                     }}
                   >
                     <GraduationCap className="w-4 h-4 mr-2" />
-                    {t('settings.replayTutorial', 'Revoir le tutoriel')}
+                    {t('settings.replayTutorial')}
                   </Button>
                 </div>
 
                 {(isAdmin || isModerator) && (
                   <div className="space-y-2">
-                    <Label>{t('settings.adminTab', 'Onglet Modérateur / Admin')}</Label>
+                    <Label>{t('settings.adminTab')}</Label>
                     <div className="flex items-center justify-between p-3 rounded-lg bg-muted/40 border border-border/50">
                       <div className="flex items-center gap-3">
                         <Shield className="w-5 h-5 text-primary" />
                         <div>
-                          <p className="text-sm font-medium">{hideAdmin ? t('settings.adminTabHidden', 'Onglet masqué') : t('settings.adminTabVisible', 'Onglet visible')}</p>
-                          <p className="text-xs text-muted-foreground">{t('settings.adminTabDesc', "Afficher ou masquer l'onglet modérateur dans la barre de navigation")}</p>
+                          <p className="text-sm font-medium">{hideAdmin ? t('settings.adminTabHidden') : t('settings.adminTabVisible')}</p>
+                          <p className="text-xs text-muted-foreground">{t('settings.adminTabDesc')}</p>
                         </div>
                       </div>
                       <button
@@ -645,7 +645,7 @@ const Profile = () => {
                 )}
 
                 <div className="space-y-2">
-                  <Label>{t('settings.privacy', 'Légal')}</Label>
+                  <Label>{t('settings.privacy')}</Label>
                   <Button
                     variant="outline"
                     className="w-full"
@@ -655,7 +655,7 @@ const Profile = () => {
                     }}
                   >
                     <Info className="w-4 h-4 mr-2" />
-                    {t('settings.privacyPolicy', 'Politique de confidentialité')}
+                    {t('settings.privacyPolicy')}
                   </Button>
                   <Button
                     variant="outline"
@@ -666,13 +666,13 @@ const Profile = () => {
                     }}
                   >
                     <FileText className="w-4 h-4 mr-2" />
-                    {t('settings.terms', 'Conditions d\'utilisation')}
+                    {t('settings.terms')}
                   </Button>
                 </div>
 
                 {/* Signaler une publicité */}
                 <div className="space-y-2">
-                  <Label>{t('settings.support', 'Support')}</Label>
+                  <Label>{t('settings.support')}</Label>
                   <Button
                     variant="outline"
                     className="w-full text-amber-500 hover:text-amber-600 hover:bg-amber-50"
@@ -681,7 +681,7 @@ const Profile = () => {
                     }}
                   >
                     <AlertTriangle className="w-4 h-4 mr-2" />
-                    {t('settings.reportAd', 'Signaler une publicité inappropriée')}
+                    {t('settings.reportAd')}
                   </Button>
                 </div>
 
@@ -692,27 +692,27 @@ const Profile = () => {
                 
                 {/* Delete Account Section */}
                 <div className="pt-6 mt-6 border-t border-border">
-                  <h3 className="text-destructive font-semibold mb-2">{t('profile.dangerZone', 'Zone de danger')}</h3>
+                  <h3 className="text-destructive font-semibold mb-2">{t('profile.dangerZone')}</h3>
                   <p className="text-sm text-muted-foreground mb-4">
-                    {t('profile.deleteWarning', 'Une fois votre compte supprimé, il n\'y a pas de retour en arrière possible. Soyez certain.')}
+                    {t('profile.deleteWarning')}
                   </p>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <Button variant="destructive" className="w-full" disabled={deletingAccount}>
-                        {deletingAccount ? t('common.loading', 'Chargement...') : t('profile.deleteAccount', 'Supprimer mon compte')}
+                        {deletingAccount ? t('common.loading') : t('profile.deleteAccount')}
                       </Button>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                       <AlertDialogHeader>
-                        <AlertDialogTitle>{t('profile.deleteConfirmTitle', 'Êtes-vous absolument sûr ?')}</AlertDialogTitle>
+                        <AlertDialogTitle>{t('profile.deleteConfirmTitle')}</AlertDialogTitle>
                         <AlertDialogDescription>
-                          {t('profile.deleteConfirmDesc', 'Cette action ne peut pas être annulée. Cela supprimera définitivement votre compte et effacera vos données de nos serveurs.')}
+                          {t('profile.deleteConfirmDesc')}
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
-                        <AlertDialogCancel>{t('common.cancel', 'Annuler')}</AlertDialogCancel>
+                        <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                         <AlertDialogAction onClick={handleDeleteAccount} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                          {t('profile.deleteAccount', 'Supprimer')}
+                          {t('profile.deleteAccount')}
                         </AlertDialogAction>
                       </AlertDialogFooter>
                     </AlertDialogContent>

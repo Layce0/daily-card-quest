@@ -55,7 +55,35 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     let isMounted = true;
-    let authSubscription: { unsubscribe: () => void } | null = null;
+
+    // Listener enregistré SYNCRONE dans l'effet : si le provider démonte
+    // pendant les awaits d'initialisation, le cleanup désabonne toujours
+    // la vraie subscription au lieu d'une variable encore nulle.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_event, nextSession) => {
+        if (!isMounted) return;
+
+        setSession(nextSession);
+        setUser(nextSession?.user ?? null);
+        void syncSessionToNativeStorage(nextSession);
+
+        // Check admin status from database
+        if (nextSession?.user) {
+          setTimeout(() => {
+            void checkRoles(nextSession.user.id).finally(() => {
+              if (!isMounted) return;
+              markAuthBootstrapReady();
+              setIsLoading(false);
+            });
+          }, 0);
+        } else {
+          setIsAdmin(false);
+          setIsModerator(false);
+          markAuthBootstrapReady();
+          setIsLoading(false);
+        }
+      }
+    );
 
     const initializeAuth = async () => {
       try {
@@ -70,36 +98,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           });
         }
 
-        // Set up auth state listener FIRST
-        const { data: { subscription } } = supabase.auth.onAuthStateChange(
-          (_event, nextSession) => {
-            if (!isMounted) return;
-
-            setSession(nextSession);
-            setUser(nextSession?.user ?? null);
-            void syncSessionToNativeStorage(nextSession);
-
-            // Check admin status from database
-            if (nextSession?.user) {
-              setTimeout(() => {
-                void checkRoles(nextSession.user.id).finally(() => {
-                  if (!isMounted) return;
-                  markAuthBootstrapReady();
-                  setIsLoading(false);
-                });
-              }, 0);
-            } else {
-              setIsAdmin(false);
-              setIsModerator(false);
-              markAuthBootstrapReady();
-              setIsLoading(false);
-            }
-          }
-        );
-
-        authSubscription = subscription;
-
-        // THEN check for existing session
+        // Check for existing session
         const { data: { session: initialSession } } = await supabase.auth.getSession();
         if (!isMounted) return;
 
@@ -127,7 +126,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     return () => {
       isMounted = false;
-      authSubscription?.unsubscribe();
+      subscription.unsubscribe();
     };
   }, []);
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useInventory } from '@/hooks/useInventory';
+import { useInventory, getPotionDescription } from '@/hooks/useInventory';
 import { StoredPack, StoredPotion, ActivePotion } from '@/types/inventory';
 import { getPackImage } from '@/components/shop/PackPurchasedDialog';
 import { PotionBottle } from './PotionIcons';
@@ -11,6 +11,7 @@ import { Package, Zap, Layers, Sparkles, Clock, ShoppingBag } from 'lucide-react
 import { PackRevealFlow } from '@/components/shop/PackRevealFlow';
 import { GameCard } from '@/types/card';
 import { useSfx } from '@/hooks/useSfx';
+import { localizePackName, localizePotionName } from '@/lib/catalogI18n';
 import { useNavigate } from 'react-router-dom';
 import { useMinigame } from '@/hooks/useMinigame';
 import { toast } from 'sonner';
@@ -26,7 +27,7 @@ const ActivePotionCountdown = ({ expiresAt }: { expiresAt: string }) => {
     const update = () => {
       const remaining = Math.max(0, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000));
       if (remaining <= 0) {
-        setTimeLeft(t('inventory.expired', 'Expiré'));
+        setTimeLeft(t('inventory.expired'));
         return;
       }
       const m = Math.floor(remaining / 60);
@@ -104,19 +105,19 @@ export const ProfileInventory: React.FC = () => {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <img src={inventoryBagImg} alt="Inventaire" className="w-7 h-7 object-contain drop-shadow" />
-              <CardTitle className="text-xl font-bold">{t('inventory.title', 'Mon Inventaire')}</CardTitle>
+              <CardTitle className="text-xl font-bold">{t('inventory.title')}</CardTitle>
             </div>
             <div className="flex items-center gap-2">
               <Badge variant="outline" className="border-purple-500/40 text-purple-300">
-                {packs.length} {packs.length > 1 ? t('inventory.boostersCount', 'Boosters') : t('inventory.boosterCount', 'Booster')}
+                {packs.length} {packs.length > 1 ? t('inventory.boostersCount') : t('inventory.boosterCount')}
               </Badge>
               <Badge variant="outline" className="border-amber-500/40 text-amber-300">
-                {potions.reduce((a, b) => a + b.quantity, 0)} {potions.reduce((a, b) => a + b.quantity, 0) > 1 ? t('inventory.potionsCount', 'Potions') : t('inventory.potionCount', 'Potion')}
+                {potions.reduce((a, b) => a + b.quantity, 0)} {potions.reduce((a, b) => a + b.quantity, 0) > 1 ? t('inventory.potionsCount') : t('inventory.potionCount')}
               </Badge>
             </div>
           </div>
           <CardDescription>
-            {t('inventory.description', 'Gérez vos boosters et activez vos potions quand vous le souhaitez.')}
+            {t('inventory.description')}
           </CardDescription>
         </CardHeader>
       </Card>
@@ -126,7 +127,7 @@ export const ProfileInventory: React.FC = () => {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Package className="w-5 h-5 text-purple-400" />
-            <h2 className="text-lg font-bold text-foreground">{t('inventory.reservedBoosters', 'Boosters en réserve')}</h2>
+            <h2 className="text-lg font-bold text-foreground">{t('inventory.reservedBoosters')}</h2>
           </div>
           {packs.length === 0 && (
             <Button
@@ -135,7 +136,7 @@ export const ProfileInventory: React.FC = () => {
               onClick={() => navigate('/shop')}
               className="text-xs text-primary hover:text-primary/80"
             >
-              {t('inventory.goToShop', 'Aller à la boutique')}
+              {t('inventory.goToShop')}
             </Button>
           )}
         </div>
@@ -143,16 +144,16 @@ export const ProfileInventory: React.FC = () => {
         {packs.length === 0 ? (
           <div className="p-8 text-center rounded-2xl border border-dashed border-border/60 bg-card/40 flex flex-col items-center">
             <Package className="w-10 h-10 text-muted-foreground/40 mb-2" />
-            <p className="text-sm font-semibold text-foreground">{t('inventory.noBoostersTitle', "Aucun booster dans l'inventaire")}</p>
+            <p className="text-sm font-semibold text-foreground">{t('inventory.noBoostersTitle')}</p>
             <p className="text-xs text-muted-foreground mt-1 max-w-xs">
-              {t('inventory.noBoostersDesc', 'Achetez des boosters dans la boutique et choisissez de les stocker ici !')}
+              {t('inventory.noBoostersDesc')}
             </p>
             <Button
               size="sm"
               onClick={() => navigate('/shop')}
               className="mt-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs shadow-md"
             >
-              {t('inventory.discoverBoosters', 'Découvrir les boosters')}
+              {t('inventory.discoverBoosters')}
             </Button>
           </div>
         ) : (
@@ -187,7 +188,7 @@ export const ProfileInventory: React.FC = () => {
                       <h3 className="font-bold text-sm text-white">{pack.name}</h3>
                       <p className="text-xs text-purple-300/70">{pack.cardCount} cartes</p>
                       <span className="inline-block mt-1 text-[10px] text-muted-foreground">
-                        {t('inventory.inStock', 'En stock :')} <span className="font-bold text-white">{count}</span>
+                        {t('inventory.inStock')} <span className="font-bold text-white">{count}</span>
                       </span>
                     </div>
                   </div>
@@ -197,7 +198,7 @@ export const ProfileInventory: React.FC = () => {
                     onClick={() => handleOpenPack(firstItem)}
                     className="h-10 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-[0_0_15px_rgba(168,85,247,0.4)] flex-shrink-0"
                   >
-                    {t('inventory.openPack', 'Ouvrir')}
+                    {t('inventory.openPack')}
                   </Button>
                 </div>
               );
@@ -211,16 +212,16 @@ export const ProfileInventory: React.FC = () => {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Zap className="w-5 h-5 text-amber-400" />
-            <h2 className="text-lg font-bold text-foreground">{t('inventory.magicPotions', 'Potions magiques')}</h2>
+            <h2 className="text-lg font-bold text-foreground">{t('inventory.magicPotions')}</h2>
           </div>
         </div>
 
         {potions.length === 0 && activePotions.length === 0 ? (
           <div className="p-8 text-center rounded-2xl border border-dashed border-border/60 bg-card/40 flex flex-col items-center">
             <Zap className="w-10 h-10 text-muted-foreground/40 mb-2" />
-            <p className="text-sm font-semibold text-foreground">{t('inventory.noPotionsTitle', 'Aucune potion pour le moment')}</p>
+            <p className="text-sm font-semibold text-foreground">{t('inventory.noPotionsTitle')}</p>
             <p className="text-xs text-muted-foreground mt-1 max-w-xs">
-              {t('inventory.noPotionsDesc', 'Gagnez des potions dans la Winstreak quotidienne et avec les codes promo !')}
+              {t('inventory.noPotionsDesc')}
             </p>
           </div>
         ) : (
@@ -237,9 +238,9 @@ export const ProfileInventory: React.FC = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-sm text-yellow-300">{active.name}</h3>
+                      <h3 className="font-bold text-sm text-yellow-300">{localizePotionName(active.name, t)}</h3>
                       <Badge className="bg-yellow-400/20 text-yellow-300 text-[10px] border-yellow-400/40">
-                        {t('inventory.active', 'Actif')}
+                        {t('inventory.active')}
                       </Badge>
                     </div>
                     <div className="mt-1">
@@ -250,7 +251,7 @@ export const ProfileInventory: React.FC = () => {
 
                 <div className="relative inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#12131a] border-2 border-yellow-400 text-yellow-400 font-extrabold shadow-[0_0_15px_rgba(250,204,21,0.55),inset_0_0_10px_rgba(250,204,21,0.15)] select-none">
                   <Layers className="w-4 h-4 text-yellow-400 stroke-[2.5]" />
-                  <span className="text-xs tracking-wider">{t('inventory.used', 'Utilisé')}</span>
+                  <span className="text-xs tracking-wider">{t('inventory.used')}</span>
                 </div>
               </div>
             ))}
@@ -275,12 +276,12 @@ export const ProfileInventory: React.FC = () => {
                       )}
                     </div>
                     <div>
-                      <h3 className="font-bold text-sm text-white">{potion.name}</h3>
+                      <h3 className="font-bold text-sm text-white">{localizePotionName(potion.name, t)}</h3>
                       <p className="text-xs text-muted-foreground line-clamp-1 max-w-[220px]">
-                        {potion.description}
+                        {getPotionDescription(potion.type, potion.config)}
                       </p>
                       <span className="inline-block mt-1 text-[10px] text-muted-foreground">
-                        {t('inventory.quantity', 'Quantité :')} <span className="font-bold text-white">{potion.quantity}</span>
+                        {t('inventory.quantity')} <span className="font-bold text-white">{potion.quantity}</span>
                       </span>
                     </div>
                   </div>
@@ -295,7 +296,7 @@ export const ProfileInventory: React.FC = () => {
                       }`}
                     >
                       <Sparkles className="w-3.5 h-3.5 mr-1.5" />
-                      {activeMatch ? t('inventory.extend', 'Prolonger') : t('inventory.use', 'Utiliser')}
+                      {activeMatch ? t('inventory.extend') : t('inventory.use')}
                     </Button>
                   </div>
                 </div>

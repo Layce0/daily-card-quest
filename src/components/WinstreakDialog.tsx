@@ -37,7 +37,7 @@ const ExpiryCountdown = ({ updatedAt }: { updatedAt: string | undefined }) => {
       const remaining = Math.max(0, Math.floor((end - Date.now()) / 1000));
       if (remaining <= 0) {
         setExpired(true);
-        setLabel(t('winstreak.expired', 'Expirée'));
+        setLabel(t('winstreak.expired'));
         return;
       }
       setExpired(false);
@@ -60,7 +60,7 @@ const ExpiryCountdown = ({ updatedAt }: { updatedAt: string | undefined }) => {
     )}>
       <Clock className="w-3.5 h-3.5" />
       <span className="font-mono tabular-nums">{label}</span>
-      {!expired && <span className="text-muted-foreground/70 font-normal">{t('winstreak.beforeReset', 'avant reset')}</span>}
+      {!expired && <span className="text-muted-foreground/70 font-normal">{t('winstreak.beforeReset')}</span>}
     </div>
   );
 };
@@ -134,8 +134,8 @@ const DayCell = ({
   onClaim: () => void;
 }) => {
   const { t } = useTranslation();
-  const dayAbbr = t('winstreak.dayAbbr', 'J');
-  const claimText = t('winstreak.claim', 'Récupérer');
+  const dayAbbr = t('winstreak.dayAbbr');
+  const claimText = t('winstreak.claim');
   const RewardIcon = reward ? getRewardIcon(reward.reward_type) : null;
   const hasCustomIcon = reward?.icon_url && !isClaimed;
 
@@ -318,11 +318,11 @@ export const WinstreakDialog = ({ open, onOpenChange, streak }: WinstreakDialogP
                       {streak}
                     </span>
                     <span className="text-sm font-medium text-muted-foreground">
-                      {streak > 1 ? t('winstreak.days', 'jours') : t('winstreak.day', 'jour')}
+                      {streak > 1 ? t('winstreak.days') : t('winstreak.day')}
                     </span>
                   </div>
                   <span className="text-[10px] text-orange-400/70 font-medium tracking-wide uppercase -mt-0.5">
-                    {t('winstreak.currentStreak', 'Série en cours')}
+                    {t('winstreak.currentStreak')}
                   </span>
                 </div>
                 {streak >= 7 && (
@@ -400,7 +400,7 @@ export const WinstreakDialog = ({ open, onOpenChange, streak }: WinstreakDialogP
                     : "bg-gradient-to-r from-orange-400/10 via-amber-500/8 to-orange-400/10 text-orange-300 border-orange-400/20 shadow-[inset_0_0_20px_hsl(25_100%_50%_/_0.05)]"
                 )}>
                   {isClaimed
-                    ? <span className="flex items-center justify-center gap-1.5"><Check className="w-3.5 h-3.5" /> {t('winstreak.rewardClaimed', 'Récompense récupérée')}</span>
+                    ? <span className="flex items-center justify-center gap-1.5"><Check className="w-3.5 h-3.5" /> {t('winstreak.rewardClaimed')}</span>
                     : <span className="flex items-center justify-center gap-1.5"><Gift className="w-3.5 h-3.5" /> {getRewardLabel(currentReward.reward_type, currentReward.reward_config as Record<string, any>)}</span>
                   }
                 </div>
@@ -421,7 +421,7 @@ export const WinstreakDialog = ({ open, onOpenChange, streak }: WinstreakDialogP
             </Button>
             <div className="flex flex-col items-center">
               <span className="text-xs text-muted-foreground/80 font-mono tabular-nums">
-                {t('winstreak.daysRange', 'Jours')} {startDay}–{Math.min(startDay + DAYS_PER_PAGE - 1, MAX_DAYS)}
+                {t('winstreak.daysRange')} {startDay}–{Math.min(startDay + DAYS_PER_PAGE - 1, MAX_DAYS)}
               </span>
             </div>
             <Button

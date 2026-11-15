@@ -6,6 +6,7 @@ import { useUserCards, useAllCards, UserCardWithCount, applyUserCardTradeDelta }
 import { StoredPack, StoredPotion } from '@/types/inventory';
 import { GameCard } from '@/types/card';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
 import { recordTradeHistoryEntry } from '@/hooks/useTradeHistory';
 
@@ -63,6 +64,7 @@ export const generateTradeRoomCode = (): string => {
 };
 
 export const useP2PTrade = () => {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { packs, potions, removePack, removePotion, addPack, addPotion } = useInventory();
@@ -257,7 +259,7 @@ export const useP2PTrade = () => {
               partner: payload.payload.participant,
             };
             saveSession(updated);
-            toast.success(`${payload.payload.participant.username} a rejoint le salon d'échange !`);
+            toast.success(t('p2p.partnerJoined', { name: payload.payload.participant.username }));
           }
         }
       })
@@ -344,7 +346,7 @@ export const useP2PTrade = () => {
     saveSession(newSession);
     setCurrentCode(roomCode);
     setIsCreator(true);
-    toast.success('Salon d\'échange ' + roomCode + ' créé !');
+    toast.success(t('p2p.roomCreated', { code: roomCode }));
     return roomCode;
   }, [myId, myUsername, myAvatarUrl, saveSession]);
 
@@ -380,14 +382,14 @@ export const useP2PTrade = () => {
       setSession(provisionalSession);
       setCurrentCode(roomCode);
       setIsCreator(false);
-      toast.info('Connexion au salon ' + roomCode + '...');
+      toast.info(t('p2p.connectingToRoom', { code: roomCode }));
       return true;
     }
 
     try {
       const existing: TradeSession = JSON.parse(raw);
       if (existing.status === 'completed' || existing.status === 'cancelled') {
-        toast.error('Cet échange est déjà terminé.');
+        toast.error(t('p2p.alreadyEnded'));
         return false;
       }
 
@@ -395,7 +397,7 @@ export const useP2PTrade = () => {
         // Re-joining own created room
         setCurrentCode(roomCode);
         setIsCreator(true);
-        toast.info(`Retour dans votre salon ${roomCode}`);
+        toast.info(t('p2p.backInYourRoom', { code: roomCode }));
         return true;
       }
 
@@ -416,10 +418,10 @@ export const useP2PTrade = () => {
       saveSession(updated);
       setCurrentCode(roomCode);
       setIsCreator(false);
-      toast.success('Connecté au salon d\'échange ' + roomCode + ' !');
+      toast.success(t('p2p.connectedToRoom', { code: roomCode }));
       return true;
     } catch {
-      toast.error('Erreur lors de la connexion.');
+      toast.error(t('p2p.connectionError'));
       return false;
     }
   }, [myId, myUsername, myAvatarUrl, saveSession]);
@@ -440,7 +442,7 @@ export const useP2PTrade = () => {
       const limit = maxAvailable !== undefined ? maxAvailable : 99;
 
       if (currentQty >= limit) {
-        toast.info(`Quantité maximum atteinte (${limit}) pour cet objet.`);
+        toast.info(t('p2p.maxQuantityReached', { limit }));
         return;
       }
 
@@ -449,7 +451,7 @@ export const useP2PTrade = () => {
       );
     } else {
       if (currentParticipant.offer.length >= 10) {
-        toast.error("Limite de 10 types d'objets par offre atteinte !");
+        toast.error(t('p2p.maxItemTypes'));
         return;
       }
       newOffer = [...currentParticipant.offer, { ...item, quantity: item.quantity || 1 }];
@@ -691,7 +693,7 @@ export const useP2PTrade = () => {
       console.warn('Failed to record P2P trade history:', e);
     }
 
-    toast.success('🎉 Échange complété ! Vos éléments ont été mis à jour.');
+    toast.success(t('p2p.tradeCompletedToast'));
   }, [user?.id, removePack, removePotion, addPack, addPotion, refetchUserCards, queryClient]);
 
   // Execute Trade Finalization
@@ -722,7 +724,7 @@ export const useP2PTrade = () => {
     };
     saveSession(updated);
     setCurrentCode(null);
-    toast.info('Échange annulé.');
+    toast.info(t('p2p.tradeCancelledToast'));
   }, [session, saveSession]);
 
   const myParticipant = session ? (isCreator ? session.creator : session.partner) : null;

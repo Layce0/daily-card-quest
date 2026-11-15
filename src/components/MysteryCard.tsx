@@ -30,7 +30,7 @@ interface MysteryCardProps {
 }
 
 export const MysteryCard = memo(({ card, isRevealed = false, onReveal, size = 'md', isNew = false, persistFlip = false, flipOnClick = true }: MysteryCardProps) => {
-  const { getTitle, getDescription } = useLocalizedCard();
+  const { getTitle, getDescription, getRarityLabel } = useLocalizedCard();
   const { play } = useSfx();
   const [flipped, setFlipped] = useState(() => isRevealed);
   const [skipTransition, setSkipTransition] = useState(() => isRevealed);
@@ -147,9 +147,9 @@ export const MysteryCard = memo(({ card, isRevealed = false, onReveal, size = 'm
         <div className={cn(
           "flip-card-front absolute inset-0 rounded-2xl overflow-hidden card-shadow",
           !flipped && card.rarity === 'legendary' && "legendary-sweep",
-          !flipped && isChristmasRarity(card.custom_rarity) && "christmas-card-double-border-back"
+          ""
         )}>
-          <img src={card.card_back_url || ((isChristmasRarity(card.custom_rarity) || isChristmasEventActive()) ? christmasCardBack : cardBackImage)} alt="Card back" className="w-full h-full object-cover rounded-2xl" />
+          <img src={(isChristmasRarity(card.custom_rarity) || card.card_back_url?.includes('1e9703f2-7bf6-48e2-9096-d631549e8330') || (!card.card_back_url && isChristmasEventActive())) ? christmasCardBack : (card.card_back_url || cardBackImage)} alt="Card back" className="w-full h-full object-cover rounded-2xl" />
           {!flipped && isChristmasRarity(card.custom_rarity) && <ChristmasCardSnowOverlay isBack={true} />}
           {!flipped && card.rarity === 'legendary' && (
             <div className="absolute inset-0 rounded-2xl animate-pulse" style={{
@@ -203,7 +203,7 @@ export const MysteryCard = memo(({ card, isRevealed = false, onReveal, size = 'm
                   )}
                   style={{ color: card.rarity === 'legendary' ? 'hsl(240, 20%, 6%)' : 'white', ...rarityBadgeStyle(card) }}
                 >
-                  {card.custom_rarity || rarityConfig.label}
+                  {getRarityLabel(card)}
                 </span>
               </div>
 

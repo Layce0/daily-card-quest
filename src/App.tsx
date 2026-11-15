@@ -55,32 +55,32 @@ const queryClient = new QueryClient({
 
 const ROUTE_SEO: Record<string, { title: string; description: string }> = {
   "/": {
-    title: "FLIPZ â€” Cartes MystÃ¨res Ã  collectionner",
-    description: "DÃ©couvrez une nouvelle carte mystÃ¨re toutes les 12 heures et bÃ¢tissez votre collection lÃ©gendaire sur FLIPZ.",
+    title: "FLIPZ — Cartes Mystères à collectionner",
+    description: "Découvrez une nouvelle carte mystère toutes les 12 heures et bâtissez votre collection légendaire sur FLIPZ.",
   },
   "/collection": {
-    title: "Ma Collection â€” FLIPZ",
-    description: "Parcourez vos cartes par raretÃ© et complÃ©tez votre collection FLIPZ.",
+    title: "Ma Collection — FLIPZ",
+    description: "Parcourez vos cartes par rareté et complétez votre collection FLIPZ.",
   },
   "/packs": {
-    title: "Boosters & Packs â€” FLIPZ",
-    description: "Ouvrez des boosters gratuits et premium pour rÃ©vÃ©ler de nouvelles cartes mystÃ¨res.",
+    title: "Boosters & Packs — FLIPZ",
+    description: "Ouvrez des boosters gratuits et premium pour révéler de nouvelles cartes mystères.",
   },
   "/shop": {
-    title: "Boutique FLIPZ â€” Packs & Ã©changes",
-    description: "Achetez des packs, Ã©changez vos doublons et utilisez vos codes promo dans la boutique FLIPZ.",
+    title: "Boutique FLIPZ — Packs & échanges",
+    description: "Achetez des packs, échangez vos doublons et utilisez vos codes promo dans la boutique FLIPZ.",
   },
   "/profile": {
-    title: "Profil joueur â€” FLIPZ",
-    description: "Vos statistiques, votre winstreak et vos paramÃ¨tres de compte FLIPZ.",
+    title: "Profil joueur — FLIPZ",
+    description: "Vos statistiques, votre winstreak et vos paramètres de compte FLIPZ.",
   },
   "/auth": {
-    title: "Connexion â€” FLIPZ",
-    description: "Connectez-vous ou crÃ©ez un compte FLIPZ pour commencer votre collection.",
+    title: "Connexion — FLIPZ",
+    description: "Connectez-vous ou créez un compte FLIPZ pour commencer votre collection.",
   },
   "/reset-password": {
-    title: "RÃ©initialiser le mot de passe â€” FLIPZ",
-    description: "DÃ©finissez un nouveau mot de passe pour votre compte FLIPZ.",
+    title: "Réinitialiser le mot de passe — FLIPZ",
+    description: "Définissez un nouveau mot de passe pour votre compte FLIPZ.",
   },
 };
 
@@ -184,7 +184,8 @@ const AppContent = () => {
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
-            <Route path="/streak-restored" element={<StreakRestored />} />`r`n            <Route path="/noel" element={<AdventCalendar />} />
+            <Route path="/streak-restored" element={<StreakRestored />} />
+            <Route path="/noel" element={<AdventCalendar />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

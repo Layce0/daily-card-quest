@@ -226,11 +226,15 @@ export const useAppleBilling = () => {
               try { transaction.finish(); } catch (_) {}
 
               if (data?.alreadyProcessed) {
-                toast.info(t('shop.alreadyProcessed', 'Achat déjà traité'));
+                toast.info(t('shop.alreadyProcessed'));
               } else if (data?.cards && data.cards.length > 0) {
                 const derivedPackType = pending.packId.split('_')[0] || 'standard';
                 toast.success(t('shop.cardsReceived', { count: data.cardCount }));
                 pending.onSuccess(data.cards, derivedPackType);
+              } else {
+                // Acheté et vérifié mais aucune carte créditée
+                console.error('[AppleBilling] verified purchase with no cards:', data);
+                toast.error(t('shop.paymentError'));
               }
 
               pending.resolve();
@@ -340,7 +344,7 @@ export const useAppleBilling = () => {
 
       const productId = PACK_TO_PRODUCT[packId];
       if (!productId) {
-        toast.error('Produit inconnu');
+        toast.error(t('shop.unknownProduct'));
         return;
       }
 
@@ -357,7 +361,7 @@ export const useAppleBilling = () => {
           product = await waitForProduct(productId);
         } catch (_) {
           toast.error(
-            t('shop.productNotAvailable', "Ce produit n'est pas encore disponible. Réessayez dans quelques secondes.")
+            t('shop.productNotAvailable')
           );
           return;
         }

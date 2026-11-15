@@ -26,7 +26,7 @@ export const WinstreakBadge = memo(({ streak }: WinstreakBadgeProps) => {
   const handleRestore = async () => {
     try {
       await restoreStreak.mutateAsync();
-      toast.success('Série restaurée avec succès !');
+      toast.success(t('streakLost.restoredToast'));
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : 'Erreur lors de la restauration');
     }
@@ -54,8 +54,8 @@ export const WinstreakBadge = memo(({ streak }: WinstreakBadgeProps) => {
           )}
         </div>
         <span className="text-xs font-semibold text-gray-300 flex flex-col items-start leading-tight">
-          <span>{previousStreak} perdu</span>
-          <span className="text-[9px] text-gray-400">Restaurez !</span>
+          <span>{t('auth.lostStreakBadge', { count: previousStreak })}</span>
+          <span className="text-[9px] text-gray-400">{t('auth.restoreStreakAction')}</span>
         </span>
       </button>
     );

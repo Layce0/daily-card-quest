@@ -123,7 +123,7 @@ export const CardDetailDialog = ({
         {hasPrev && (
           <button
             onClick={(e) => { e.stopPropagation(); onPrev?.(); }}
-            aria-label="Carte précédente"
+            aria-label={t('cardDetail.prevCard')}
             className={cn(navBtnClass, "-left-4 sm:-left-6")}
           >
             <ChevronLeft className="w-6 h-6" />
@@ -132,7 +132,7 @@ export const CardDetailDialog = ({
         {hasNext && (
           <button
             onClick={(e) => { e.stopPropagation(); onNext?.(); }}
-            aria-label="Carte suivante"
+            aria-label={t('cardDetail.nextCard')}
             className={cn(navBtnClass, "-right-4 sm:-right-6")}
           >
             <ChevronRight className="w-6 h-6" />
@@ -143,7 +143,7 @@ export const CardDetailDialog = ({
         <div className="flex items-center justify-between px-1 mb-2">
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md text-[11px] font-semibold text-white/90 border border-white/10 shadow-lg">
             <Rotate3d className="w-3.5 h-3.5 text-primary animate-pulse" />
-            <span>Faites glisser pour bouger la carte en 3D</span>
+            <span>{t('cardDetail.dragToMove3D')}</span>
           </div>
 
           {/* Bouton fermer */}

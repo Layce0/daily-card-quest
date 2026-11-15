@@ -1,4 +1,5 @@
 import { memo, useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BookOpen, Users } from 'lucide-react';
 import { useCommunityEvent } from '@/hooks/useCommunityEvent';
 import { isChristmasEventActive } from '@/hooks/useAdventCalendar';
@@ -11,6 +12,7 @@ interface CommunityEventBadgeProps {
 }
 
 export const CommunityEventBadge = memo(({ isHalloween = false }: CommunityEventBadgeProps) => {
+  const { t } = useTranslation();
   const { data: config } = useCommunityEvent();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -52,7 +54,7 @@ export const CommunityEventBadge = memo(({ isHalloween = false }: CommunityEvent
               ? 'bg-gradient-to-r from-red-950/75 via-purple-950/65 to-emerald-950/75 border-yellow-400/50 hover:border-yellow-300/80 shadow-[0_0_15px_rgba(234,179,8,0.25)]'
               : 'bg-gradient-to-r from-primary/15 via-card/80 to-primary/15 border-primary/40 hover:border-primary/80 shadow-primary/10'
         )}
-        title="Événement Communautaire"
+        title={t('communityEvent.badgeTitle')}
       >
         {/* Glow d'arrière-plan */}
         <span
@@ -83,7 +85,7 @@ export const CommunityEventBadge = memo(({ isHalloween = false }: CommunityEvent
             isHalloween ? 'text-orange-200' : 'text-foreground'
           )}
         >
-          Événement communautaire
+          {t('communityEvent.badgeTitle')}
         </span>
 
         {/* Paliers complétés si existants */}

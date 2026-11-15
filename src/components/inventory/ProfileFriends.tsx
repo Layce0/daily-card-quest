@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useFriends, Friend } from '@/hooks/useFriends';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSfx } from '@/hooks/useSfx';
@@ -15,6 +16,7 @@ import {
 import { toast } from 'sonner';
 
 export const ProfileFriends: React.FC = () => {
+  const { t } = useTranslation();
   const { friends, totalFriends, myFriendCode, addFriend, removeFriend, renameFriend } = useFriends();
   const { user } = useAuth();
   const { play } = useSfx();
@@ -45,20 +47,20 @@ export const ProfileFriends: React.FC = () => {
 
     setCopied(true);
     play('navClick');
-    toast.success(`Code ami ${myFriendCode} copié !`);
+    toast.success(t('friends.codeCopied', { code: myFriendCode }));
     setTimeout(() => setCopied(false), 2000);
   };
 
   const handleShare = async () => {
-    const text = `Rejoins-moi sur FLIPZ ! Mon code ami : ${myFriendCode}`;
+    const text = t('friends.shareText', { code: myFriendCode });
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'Ajoute-moi sur FLIPZ !',
+          title: t('friends.shareTitle'),
           text,
           url: window.location.origin + '/shop',
         });
-        toast.success('Invitation partagée !');
+        toast.success(t('friends.inviteShared'));
         return;
       } catch {}
     }
@@ -68,7 +70,7 @@ export const ProfileFriends: React.FC = () => {
   const handleAddFriend = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!inputCode.trim()) {
-      toast.error('Entrez un code ami ou un pseudo !');
+      toast.error(t('friends.enterCodeError'));
       return;
     }
     setAdding(true);
@@ -87,7 +89,7 @@ export const ProfileFriends: React.FC = () => {
       name: friend.username,
       code: friend.friendCode,
     }));
-    toast.info(`Direction la boutique pour échanger avec ${friend.username} !`);
+    toast.info(t('friends.tradeRedirect', { name: friend.username }));
     navigate('/shop');
   };
 
@@ -110,14 +112,12 @@ export const ProfileFriends: React.FC = () => {
                 <Users className="w-4 h-4 text-purple-300" />
               </div>
               <div>
-                <CardTitle className="text-lg font-black text-white">Système d'Amis</CardTitle>
-                <CardDescription className="text-xs text-zinc-400">
-                  Partagez votre code et échangez vos cartes avec vos amis.
-                </CardDescription>
+                <CardTitle className="text-lg font-black text-white">{t('friends.systemTitle')}</CardTitle>
+                <CardDescription className="text-xs text-zinc-400">{t('friends.systemDesc')}</CardDescription>
               </div>
             </div>
             <Badge variant="outline" className="border-purple-500/40 text-purple-300 bg-purple-950/40 text-xs">
-              {totalFriends} ami{totalFriends > 1 ? 's' : ''}
+              {totalFriends > 1 ? t('friends.friendsCountPlural', { count: totalFriends }) : t('friends.friendsCount', { count: totalFriends })}
             </Badge>
           </div>
         </CardHeader>
@@ -126,7 +126,7 @@ export const ProfileFriends: React.FC = () => {
           <div className="p-3.5 rounded-2xl bg-black/40 border border-purple-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <span className="text-[11px] font-black uppercase tracking-wider text-purple-300/80 block">
-                Votre Code Ami
+                {t('friends.myFriendCode')}
               </span>
               <span className="font-mono text-2xl font-black text-yellow-300 tracking-widest select-all drop-shadow-[0_0_12px_rgba(253,224,71,0.4)]">
                 {myFriendCode}
@@ -141,7 +141,7 @@ export const ProfileFriends: React.FC = () => {
                 className="bg-white/10 hover:bg-white/15 text-white border border-white/15 rounded-xl font-bold text-xs"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-400 mr-1.5" /> : <Copy className="w-3.5 h-3.5 text-zinc-300 mr-1.5" />}
-                {copied ? 'Copié !' : 'Copier'}
+                {copied ? t('common.copied') : t('common.copy')}
               </Button>
 
               <Button
@@ -151,7 +151,7 @@ export const ProfileFriends: React.FC = () => {
                 className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:brightness-110 text-white rounded-xl font-bold text-xs shadow-md"
               >
                 <Share2 className="w-3.5 h-3.5 mr-1.5 text-yellow-300" />
-                Partager
+                {t('common.share')}
               </Button>
             </div>
           </div>
@@ -161,7 +161,7 @@ export const ProfileFriends: React.FC = () => {
             <div className="relative flex-1">
               <UserPlus className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <Input
-                placeholder="Entrez un code ami (ex: FPZ-A7K92B) ou pseudo..."
+                placeholder={t('friends.addPlaceholder')}
                 value={inputCode}
                 onChange={e => setInputCode(e.target.value)}
                 className="pl-9 h-10 bg-black/40 border-purple-500/25 focus:border-purple-400 text-white placeholder-zinc-500 text-xs rounded-xl"
@@ -172,7 +172,7 @@ export const ProfileFriends: React.FC = () => {
               disabled={adding || !inputCode.trim()}
               className="h-10 px-4 bg-gradient-to-r from-amber-500 to-yellow-400 hover:brightness-110 text-black font-extrabold text-xs rounded-xl shadow-[0_0_15px_rgba(234,179,8,0.3)]"
             >
-              {adding ? '...' : 'Ajouter'}
+              {adding ? '...' : t('common.add')}
             </Button>
           </form>
         </CardContent>
@@ -184,13 +184,13 @@ export const ProfileFriends: React.FC = () => {
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <UserCheck className="w-4 h-4 text-emerald-400" />
-              <CardTitle className="text-base font-bold text-white">Liste de vos amis</CardTitle>
+              <CardTitle className="text-base font-bold text-white">{t('friends.friendsList')}</CardTitle>
             </div>
             {friends.length > 3 && (
               <div className="relative w-40">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-zinc-500" />
                 <input
-                  placeholder="Filtrer..."
+                  placeholder={t('friends.filterPlaceholder')}
                   value={searchFilter}
                   onChange={e => setSearchFilter(e.target.value)}
                   className="w-full pl-7 pr-2 h-7 bg-black/40 border border-white/10 rounded-lg text-xs text-white placeholder-zinc-500 outline-none"
@@ -207,10 +207,10 @@ export const ProfileFriends: React.FC = () => {
                 <HeartHandshake className="w-6 h-6 text-purple-400/60" />
               </div>
               <p className="text-sm font-bold text-white mt-1">
-                {friends.length === 0 ? 'Aucun ami ajouté pour le moment' : 'Aucun ami ne correspond à votre recherche'}
+                {friends.length === 0 ? t('friends.noFriendsYet') : t('friends.noFilterMatch')}
               </p>
               <p className="text-xs text-zinc-400 max-w-xs">
-                Partagez votre code ami ci-dessus pour inviter des joueurs et commencer des échanges en direct !
+                {t('friends.shareDesc')}
               </p>
             </div>
           ) : (
@@ -237,7 +237,7 @@ export const ProfileFriends: React.FC = () => {
                               ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]'
                               : 'bg-zinc-600'
                           }`}
-                          title={friend.status === 'online' ? 'En ligne' : 'Hors ligne'}
+                          title={friend.status === 'online' ? t('friends.online') : t('friends.offline')}
                         />
                       </div>
 
@@ -278,9 +278,9 @@ export const ProfileFriends: React.FC = () => {
                         )}
                         <p className="text-[11px] text-zinc-400 mt-0.5">
                           {friend.status === 'online' ? (
-                            <span className="text-emerald-400 font-semibold">● En ligne</span>
+                            <span className="text-emerald-400 font-semibold">● {t('friends.online')}</span>
                           ) : (
-                            <span>Hors ligne</span>
+                            <span>{t('friends.offline')}</span>
                           )}
                         </p>
                       </div>
@@ -292,10 +292,10 @@ export const ProfileFriends: React.FC = () => {
                         size="sm"
                         onClick={() => handleStartTrade(friend)}
                         className="h-8 px-2.5 bg-gradient-to-r from-amber-500 to-yellow-400 hover:brightness-110 text-black font-extrabold text-xs rounded-xl shadow-sm"
-                        title="Lancer un échange"
+                        title={t('friends.trade')}
                       >
                         <Swords className="w-3.5 h-3.5 mr-1" />
-                        <span className="hidden sm:inline">Échanger</span>
+                        <span className="hidden sm:inline">{t('friends.trade')}</span>
                       </Button>
 
                       <button
@@ -305,7 +305,7 @@ export const ProfileFriends: React.FC = () => {
                           setEditName(friend.username);
                         }}
                         className="w-8 h-8 rounded-xl hover:bg-white/10 text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
-                        title="Renommer"
+                        title={t('friends.rename')}
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
@@ -314,7 +314,7 @@ export const ProfileFriends: React.FC = () => {
                         type="button"
                         onClick={() => removeFriend(friend.id)}
                         className="w-8 h-8 rounded-xl hover:bg-red-500/20 text-zinc-400 hover:text-red-400 flex items-center justify-center transition-colors cursor-pointer"
-                        title="Supprimer des amis"
+                        title={t('friends.delete')}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

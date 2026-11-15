@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSfx } from '@/hooks/useSfx';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -23,6 +24,7 @@ interface StreakLostDialogProps {
  * Offers 3 options: use a shield (if available), watch an ad, or pay 0.99 € (reuses standard_5).
  */
 export const StreakLostDialog = ({ open, onClose, previousStreak }: StreakLostDialogProps) => {
+  const { t } = useTranslation();
   const restore = useRestoreStreak();
   const { showRewardedAd } = useAdMob();
   const { user, isModerator } = useAuth();
@@ -47,7 +49,10 @@ export const StreakLostDialog = ({ open, onClose, previousStreak }: StreakLostDi
     if (usingShield || !user?.id) return;
     setUsingShield(true);
     try {
-      const today = new Date().toISOString().split('T')[0];
+      // Date LOCALE (pas UTC) : le RPC compare avec les dates de streak locales,
+      // sinon près de minuit les deux dates peuvent être décalées d'un jour.
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       const { data, error } = await supabase.rpc('challenge_consume_shield', {
         _user_id: user.id,
         _date: today,
@@ -58,7 +63,7 @@ export const StreakLostDialog = ({ open, onClose, previousStreak }: StreakLostDi
         await restore.mutateAsync();
       }
       play('collectSuccess');
-      toast.success('Série préservée grâce à votre Bouclier !');
+      toast.success(t('streakLost.shieldPreservedToast'));
       onClose();
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : 'Erreur lors de l’utilisation du bouclier');
@@ -74,12 +79,12 @@ export const StreakLostDialog = ({ open, onClose, previousStreak }: StreakLostDi
       const adWatched = await showRewardedAd();
       setWatchingAd(false);
       if (!adWatched) {
-        toast.error('Regarde la pub en entier pour restaurer ta série');
+        toast.error(t('streakLost.watchAdFullToast'));
         return;
       }
       await restore.mutateAsync();
       play('collectSuccess');
-      toast.success('Série restaurée avec succès !');
+      toast.success(t('streakLost.restoredToast'));
       onClose();
     } catch (e: unknown) {
       setWatchingAd(false);
@@ -96,7 +101,7 @@ export const StreakLostDialog = ({ open, onClose, previousStreak }: StreakLostDi
       if (appleBilling.isNativeIOS) {
         await appleBilling.purchase(packId, async () => {
           await restore.mutateAsync();
-          toast.success('Série restaurée !');
+          toast.success(t('streakLost.restoredToast'));
           onClose();
         });
         return;
@@ -104,7 +109,7 @@ export const StreakLostDialog = ({ open, onClose, previousStreak }: StreakLostDi
       if (googleBilling.isNative) {
         await googleBilling.purchase(packId, async () => {
           await restore.mutateAsync();
-          toast.success('Série restaurée !');
+          toast.success(t('streakLost.restoredToast'));
           onClose();
         });
         return;
@@ -112,7 +117,7 @@ export const StreakLostDialog = ({ open, onClose, previousStreak }: StreakLostDi
       if (isModerator) {
         await invokeEdgeFunction('simulate-payment', { body: { packId } });
         await restore.mutateAsync();
-        toast.success('Série restaurée (modérateur) !');
+        toast.success(t('streakLost.restoredToast'));
         onClose();
         return;
       }
@@ -120,9 +125,8 @@ export const StreakLostDialog = ({ open, onClose, previousStreak }: StreakLostDi
       if (res.data?.url) {
         window.location.href = res.data.url;
       } else {
-        await restore.mutateAsync();
-        toast.success('Série restaurée !');
-        onClose();
+        // Pas d'URL de checkout : le paiement n'a PAS démarré, pas de restauration gratuite
+        throw new Error(res.error?.message || 'Paiement indisponible, réessaie plus tard.');
       }
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : 'Paiement annulé');
@@ -137,11 +141,10 @@ export const StreakLostDialog = ({ open, onClose, previousStreak }: StreakLostDi
         <DialogHeader className="space-y-1.5 text-left">
           <DialogTitle className="text-base font-display font-bold text-foreground flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-amber-400" />
-            <span>Série interrompue</span>
+            <span>{t('streakLost.title')}</span>
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-            Ta série de <b className="text-foreground">{previousStreak} jour{previousStreak > 1 ? 's' : ''}</b> a été remise à zéro.
-            Tu peux la récupérer pour ne pas perdre tes récompenses !
+            {t('streakLost.description', { count: previousStreak, plural: previousStreak > 1 ? 's' : '' })}
           </DialogDescription>
         </DialogHeader>
 
@@ -156,7 +159,7 @@ export const StreakLostDialog = ({ open, onClose, previousStreak }: StreakLostDi
               disabled={usingShield || restore.isPending}
             >
               {usingShield ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Shield className="w-3.5 h-3.5 fill-white" />}
-              <span>Utiliser un Bouclier ({shields} en réserve)</span>
+              <span>{t('streakLost.useShield')} ({shields})</span>
             </Button>
           )}
 
@@ -169,7 +172,7 @@ export const StreakLostDialog = ({ open, onClose, previousStreak }: StreakLostDi
             disabled={restore.isPending || watchingAd || paying || usingShield}
           >
             {watchingAd ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-            <span>Regarder une pub (Gratuit)</span>
+            <span>{t('streakLost.watchAd')}</span>
           </Button>
 
           {/* Option 0,99 € */}
@@ -181,15 +184,15 @@ export const StreakLostDialog = ({ open, onClose, previousStreak }: StreakLostDi
             disabled={restore.isPending || paying || watchingAd || usingShield}
           >
             {paying ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />}
-            <span>Restaurer pour 0,99 €</span>
+            <span>{t('streakLost.restorePrice')}</span>
           </Button>
 
           <button
             type="button"
             onClick={onClose}
-            className="mt-1 text-[11px] text-muted-foreground/70 hover:text-muted-foreground text-center py-1"
+            className="mt-1 text-[11px] text-muted-foreground/70 hover:text-muted-foreground text-center py-1 cursor-pointer"
           >
-            Non merci
+            {t('common.cancel')}
           </button>
         </div>
       </DialogContent>

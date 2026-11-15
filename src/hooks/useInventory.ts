@@ -3,7 +3,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import { StoredPack, StoredPotion, ActivePotion, InventoryData } from '@/types/inventory';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { useMinigame } from '@/hooks/useMinigame';
+import i18n from '@/i18n';
 
 const getInventoryKey = (userId: string | undefined) => `flipz_inventory_${userId || 'anonymous'}`;
 
@@ -71,29 +73,31 @@ const loadFromStorage = (key: string): InventoryData => {
 
 export const getPotionLabel = (type: string, config: Record<string, any>) => {
   if (type === 'boost_luck') {
-    return `Potion de Chance x${config?.multiplier || 2}`;
+    return i18n.t('inventory.potionLuck', { multiplier: config?.multiplier || 2 });
   }
   if (type === 'boost_pack') {
-    if (config?.bonus) return `Potion d'Abondance (+${config.bonus} cartes)`;
-    if (config?.multiplier) return `Potion d'Abondance (x${config.multiplier} cartes)`;
-    return "Potion de Boost Pack";
+    if (config?.bonus) return i18n.t('inventory.potionAbundanceCards', { count: config.bonus });
+    if (config?.multiplier) return i18n.t('inventory.potionAbundanceMultiplier', { multiplier: config.multiplier });
+    return i18n.t('inventory.potionBoostPack');
   }
-  return 'Potion Mystique';
+  return i18n.t('inventory.potionMystic');
 };
 
 export const getPotionDescription = (type: string, config: Record<string, any>) => {
+  const hours = config?.duration_hours || 1;
   if (type === 'boost_luck') {
-    return `Augmente les chances d'obtenir des cartes epiques et legendaires pendant ${config?.duration_hours || 1}h.`;
+    return i18n.t('inventory.potionLuckDesc', { hours });
   }
   if (type === 'boost_pack') {
-    if (config?.bonus) return `Ajoute +${config.bonus} cartes a chaque booster ouvert pendant ${config?.duration_hours || 1}h.`;
-    if (config?.multiplier) return `Multiplie par ${config.multiplier} les cartes recues par booster pendant ${config?.duration_hours || 1}h.`;
-    return `Bonus de cartes par booster pendant ${config?.duration_hours || 1}h.`;
+    if (config?.bonus) return i18n.t('inventory.potionAbundanceCardsDesc', { count: config.bonus, hours });
+    if (config?.multiplier) return i18n.t('inventory.potionAbundanceMultiplierDesc', { multiplier: config.multiplier, hours });
+    return i18n.t('inventory.potionBoostDesc', { hours });
   }
-  return 'Effet magique actif pendant 1h.';
+  return i18n.t('inventory.potionMysticDesc', { hours });
 };
 
 export const useInventory = () => {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const challenge = useMinigame();
@@ -247,14 +251,14 @@ export const useInventory = () => {
   // Use 1 potion from stock: decrement quantity by 1, then activate or extend duration by 1h
   const usePotion = useCallback(async (potionId: string) => {
     if (potionId.startsWith("challenge:")) {
-      try { await challenge.action({ action: "activate", inventoryId: potionId.slice(10) }); toast.success("Potion activée."); } catch (e) { toast.error(e instanceof Error ? e.message : "Activation impossible."); }
+      try { await challenge.action({ action: "activate", inventoryId: potionId.slice(10) }); toast.success(t('minigame.potionActivated')); } catch (e) { toast.error(e instanceof Error ? e.message : t('inventory.activationFailed')); }
       return;
     }
     const current = loadFromStorage(storageKeyRef.current);
     const potion = current.potions.find(p => p.id === potionId);
 
     if (!potion || potion.quantity <= 0) {
-      toast.error('Potion introuvable ou quantite epuisee');
+      toast.error(t('inventory.potionNotFound'));
       return;
     }
 
@@ -297,9 +301,9 @@ export const useInventory = () => {
     setInventory(next);
     persist(next);
     if (existingActive) {
-      toast.success(`${potion.name} prolongee de +${durationHours}h !`);
+      toast.success(t('inventory.potionExtended', { name: potion.name, hours: durationHours }));
     } else {
-      toast.success(`${potion.name} activee pour ${durationHours}h !`);
+      toast.success(t('inventory.potionActivatedFor', { name: potion.name, hours: durationHours }));
     }
   }, [persist, challenge.action]);
 

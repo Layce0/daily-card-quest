@@ -110,11 +110,15 @@ export const useGoogleBilling = () => {
         if (error) throw error;
 
         if (data?.alreadyProcessed) {
-          toast.info(t('shop.alreadyProcessed', 'Achat déjà traité'));
+          toast.info(t('shop.alreadyProcessed'));
         } else if (data?.cards && data.cards.length > 0) {
           const derivedPackType = packId.split('_')[0] || 'standard';
           toast.success(t('shop.cardsReceived', { count: data.cardCount }));
           onSuccess(data.cards, derivedPackType);
+        } else {
+          // Acheté et vérifié mais aucune carte créditée
+          console.error('[GoogleBilling] verified purchase with no cards:', data);
+          toast.error(t('shop.paymentError'));
         }
       } catch (err: any) {
         const code = err?.code || err?.message || 'UNKNOWN';

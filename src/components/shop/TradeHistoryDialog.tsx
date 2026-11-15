@@ -117,7 +117,7 @@ export const HistoryItemCard: React.FC<{ item: TradeHistoryItem; variant: 'given
             </span>
           )}
           <span className="text-[9px] text-zinc-500">
-            {isCard ? t('tradeHistory.itemCard', 'Carte') : isPotion ? t('tradeHistory.itemPotion', 'Potion') : t('tradeHistory.itemBooster', 'Booster')}
+            {isCard ? t('tradeHistory.itemCard') : isPotion ? t('tradeHistory.itemPotion') : t('tradeHistory.itemBooster')}
           </span>
         </div>
       </div>
@@ -166,10 +166,10 @@ export const TradeHistoryContent: React.FC<{
             </div>
             <div>
               <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
-                {t('tradeHistory.title', 'Historique des Transactions')}
+                {t('tradeHistory.title')}
               </h3>
               <p className="text-[11px] text-zinc-400">
-                {t('tradeHistory.subtitle', 'Consultez vos échanges et enchères passés')}
+                {t('tradeHistory.subtitle')}
               </p>
             </div>
           </div>
@@ -179,11 +179,11 @@ export const TradeHistoryContent: React.FC<{
               <button
                 type="button"
                 onClick={() => {
-                  if (confirm(t('tradeHistory.confirmClear', "Voulez-vous effacer l'historique des transactions ?"))) {
+                  if (confirm(t('tradeHistory.confirmClear'))) {
                     clearHistory();
                   }
                 }}
-                title={t('tradeHistory.clearHistory', "Effacer l'historique")}
+                title={t('tradeHistory.clearHistory')}
                 className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
               >
                 <Trash2 className="w-4 h-4" />
@@ -212,7 +212,7 @@ export const TradeHistoryContent: React.FC<{
                 : "text-zinc-400 hover:text-white hover:bg-zinc-800/60"
             )}
           >
-            {t('tradeHistory.tabAll', 'Tous')}
+            {t('tradeHistory.tabAll')}
             <span className={cn(
               "px-1.5 py-0.2 rounded-full text-[9px] font-black",
               activeTab === 'all' ? "bg-black/20 text-black" : "bg-white/10 text-zinc-300"
@@ -231,7 +231,7 @@ export const TradeHistoryContent: React.FC<{
             )}
           >
             <Gavel className="w-3 h-3" />
-            {t('tradeHistory.tabAuctions', 'Enchères')}
+            {t('tradeHistory.tabAuctions')}
             {counts.auctions > 0 && (
               <span className={cn(
                 "px-1.5 py-0.2 rounded-full text-[9px] font-black",
@@ -252,7 +252,7 @@ export const TradeHistoryContent: React.FC<{
             )}
           >
             <ArrowLeftRight className="w-3 h-3" />
-            {t('tradeHistory.tabMarket', 'Marché')}
+            {t('tradeHistory.tabMarket')}
             {counts.direct > 0 && (
               <span className={cn(
                 "px-1.5 py-0.2 rounded-full text-[9px] font-black",
@@ -273,7 +273,7 @@ export const TradeHistoryContent: React.FC<{
             )}
           >
             <Users className="w-3 h-3" />
-            {t('tradeHistory.tabP2P', 'Échanges P2P')}
+            {t('tradeHistory.tabP2P')}
             {counts.p2p > 0 && (
               <span className={cn(
                 "px-1.5 py-0.2 rounded-full text-[9px] font-black",
@@ -294,9 +294,9 @@ export const TradeHistoryContent: React.FC<{
               <Inbox className="w-6 h-6" />
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-bold text-white">{t('tradeHistory.emptyTitle', "Aucun échange dans l'historique")}</p>
+              <p className="text-sm font-bold text-white">{t('tradeHistory.emptyTitle')}</p>
               <p className="text-xs text-zinc-400 max-w-xs mx-auto">
-                {t('tradeHistory.emptyDesc', 'Vos transactions complétées (enchères validées, échanges du marché ou échanges entre amis) apparaîtront ici automatiquement.')}
+                {t('tradeHistory.emptyDesc')}
               </p>
             </div>
           </div>
@@ -325,10 +325,10 @@ export const TradeHistoryContent: React.FC<{
                       {isAuction && <Gavel className="w-2.5 h-2.5" />}
                       {isDirect && <ArrowLeftRight className="w-2.5 h-2.5" />}
                       {isP2P && <Users className="w-2.5 h-2.5" />}
-                      {isAuction ? t('tradeHistory.badgeAuction', 'Enchère') : isDirect ? t('tradeHistory.badgeDirect', 'Échange Marché') : t('tradeHistory.badgeP2P', 'Échange P2P')}
+                      {isAuction ? t('tradeHistory.badgeAuction') : isDirect ? t('tradeHistory.badgeDirect') : t('tradeHistory.badgeP2P')}
                     </span>
                     <span className="text-[11px] font-bold text-zinc-300">
-                      {entry.partnerName ? t('tradeHistory.withPartner', { partner: entry.partnerName, defaultValue: `Avec ${entry.partnerName}` }) : t('tradeHistory.tradeCompleted', 'Échange validé')}
+                      {entry.partnerName ? t('tradeHistory.withPartner', { partner: entry.partnerName }) : t('tradeHistory.tradeCompleted')}
                     </span>
                   </div>
 
@@ -350,7 +350,7 @@ export const TradeHistoryContent: React.FC<{
                   <div className="space-y-1">
                     <div className="flex items-center gap-1 text-[10px] font-bold text-rose-400 uppercase tracking-wider">
                       <ArrowUpRight className="w-3 h-3" />
-                      <span>{t('tradeHistory.youGave', { count: entry.givenItems.length, defaultValue: `Vous avez donné (${entry.givenItems.length})` })}</span>
+                      <span>{t('tradeHistory.youGave', { count: entry.givenItems.length })}</span>
                     </div>
                     <div className="space-y-1">
                       {entry.givenItems.map((item, idx) => (
@@ -363,7 +363,7 @@ export const TradeHistoryContent: React.FC<{
                   <div className="space-y-1">
                     <div className="flex items-center gap-1 text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
                       <ArrowDownLeft className="w-3 h-3" />
-                      <span>{t('tradeHistory.youReceived', { count: entry.receivedItems.length, defaultValue: `Vous avez reçu (${entry.receivedItems.length})` })}</span>
+                      <span>{t('tradeHistory.youReceived', { count: entry.receivedItems.length })}</span>
                     </div>
                     <div className="space-y-1">
                       {entry.receivedItems.map((item, idx) => (
@@ -386,11 +386,12 @@ export const TradeHistoryDialog: React.FC<TradeHistoryDialogProps> = ({
   onOpenChange,
   defaultTab = 'all',
 }) => {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg w-[95vw] max-h-[85vh] p-0 bg-[#0d0e1b] border border-zinc-800 text-white rounded-2xl flex flex-col overflow-hidden shadow-2xl">
-        <DialogTitle className="sr-only">Historique des transactions</DialogTitle>
-        <DialogDescription className="sr-only">Liste de tous vos échanges et enchères passés</DialogDescription>
+        <DialogTitle className="sr-only">{t('tradeHistory.title')}</DialogTitle>
+        <DialogDescription className="sr-only">{t('tradeHistory.subtitle')}</DialogDescription>
         <TradeHistoryContent defaultTab={defaultTab} onClose={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>

@@ -25,6 +25,8 @@ import { PackPurchasedDialog, getPackImage } from '@/components/shop/PackPurchas
 import { useInventory } from '@/hooks/useInventory';
 import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
 import { drawHalloweenPackCards } from '@/lib/halloweenBooster';
+import { drawChristmasPackCards } from '@/lib/christmasBooster';
+import { isChristmasEventActive } from '@/hooks/useAdventCalendar';
 
 const Shop = () => {
   const { user, isModerator } = useAuth();
@@ -33,6 +35,7 @@ const Shop = () => {
   const { data: userCards = [], isLoading: cardsLoading, refetch: refetchCards } = useUserCards(user?.id);
   const { data: activeDailyBooster } = useActiveDailyBooster();
   const isHalloweenActive = !!activeDailyBooster?.is_daily_replacement;
+  const isChristmasActive = isChristmasEventActive();
   const tradeCards = useTradeCards();
   const googleBilling = useGoogleBilling();
   const appleBilling = useAppleBilling();
@@ -127,6 +130,10 @@ const Shop = () => {
 
         handlePurchaseSuccess(finalCards, pType, pId);
         toast.success(t('shop.cardsReceived', { count: finalCards.length }));
+      } else {
+        // Paiement validé mais aucune carte retournée : ne pas laisser l'utilisateur sans rien
+        console.error('[Shop] verify-pack-purchase returned no cards:', data);
+        toast.error(t('shop.purchaseError'));
       }
     } catch (error: any) {
       toast.error(t('shop.purchaseError'));
@@ -169,11 +176,25 @@ const Shop = () => {
       halloween_lucky_10: 'lucky_10',
       halloween_lucky_50: 'lucky_50',
     };
-    const packIdToCharge = HALLOWEEN_TO_BASE_PACK[packId] || packId;
+        const NOEL_TO_BASE_PACK: Record<string, string> = {
+      noel_10: 'standard_10',
+      noel_50: 'standard_50',
+      noel_lucky_10: 'lucky_10',
+      noel_lucky_50: 'lucky_50',
+    };
+    const packIdToCharge = NOEL_TO_BASE_PACK[packId] || HALLOWEEN_TO_BASE_PACK[packId] || packId;
 
     try {
       if (isModerator) {
-        if (packId.startsWith('halloween_')) {
+                if (packId.startsWith('noel_')) {
+          const nCards = await drawChristmasPackCards({
+            count: packId.endsWith('_50') ? 50 : 10,
+            luck: packId.includes('lucky') ? 2 : 1,
+            userId: user.id,
+          });
+          handlePurchaseSuccess(nCards, 'noel', packId);
+          toast.success(t('shop.cardsReceived', { count: nCards.length }));
+        } else if (packId.startsWith('halloween_')) {
           // Tirer directement les cartes depuis le booster d'événement Halloween et enregistrer en base
           const hCards = await drawHalloweenPackCards(packId, user.id, activeDailyBooster);
           handlePurchaseSuccess(hCards, 'halloween', packId);
@@ -250,6 +271,7 @@ const Shop = () => {
   const luckyPacks = useMemo(() => getPacksByType('lucky'), []);
   const ultraPacks = useMemo(() => getPacksByType('ultra'), []);
   const halloweenPacks = useMemo(() => getPacksByType('halloween'), []);
+  const noelPacks = useMemo(() => getPacksByType('noel'), []);
 
   // Resolve a human-readable pack name from a packId
   const resolvePackName = (packId: string): string => {
@@ -290,7 +312,7 @@ const Shop = () => {
             className="gap-2 border-amber-500/30 hover:border-amber-400/60 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 hover:text-amber-200 transition-all font-bold"
           >
             <History className="w-4 h-4 text-amber-400" />
-            {t('shop.history', 'Historique')}
+            {t('shop.history')}
           </Button>
           <PackProbabilitiesDialog />
         </div>
@@ -299,9 +321,9 @@ const Shop = () => {
       <main className="px-4 space-y-8 mt-6 relative z-10">
         {!user && (
           <div className="flex items-center justify-between p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs">
-            <span>{t('shop.guestBanner', 'Connectez-vous pour acheter des boosters et sauvegarder votre collection en ligne.')}</span>
+            <span>{t('shop.guestBanner')}</span>
             <Link to="/auth" className="px-3 py-1.5 bg-amber-400 text-black font-bold rounded-xl hover:bg-amber-300 flex-shrink-0 ml-2">
-              {t('shop.login', 'Connexion')}
+              {t('shop.login')}
             </Link>
           </div>
         )}
@@ -318,7 +340,7 @@ const Shop = () => {
             {appleBilling.isNativeIOS && !appleBilling.isStoreReady && !storeError && (
               <div className="flex items-center gap-2 text-sm text-muted-foreground py-3 px-4 rounded-xl bg-white/5 border border-white/10">
                 <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
-                <span>{t('shop.storeLoading', "Connexion à l'App Store…")}</span>
+                <span>{t('shop.storeLoading')}</span>
               </div>
             )}
             {/* Store slow to answer: discrete retry, no alarming error box */}
@@ -331,8 +353,34 @@ const Shop = () => {
                   className="text-muted-foreground hover:text-foreground"
                 >
                   <RefreshCw className="w-3 h-3 mr-1" />
-                  {t('shop.retry', 'Réessayer')}
+                  {t('shop.retry')}
                 </Button>
+              </div>
+            )}
+
+            {isChristmasActive && (
+              <div className="p-4 rounded-2xl border-2 border-red-500/50 bg-gradient-to-br from-red-950/50 via-card to-emerald-950/40 shadow-[0_0_30px_rgba(220,38,38,0.25)] space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xl">🎄</span>
+                    <div>
+                      <h2 className="font-display text-lg font-bold text-red-200">{t('shop.christmasShopTitle')}</h2>
+                      <p className="text-xs text-red-300/80">{t('shop.christmasShopDesc')}</p>
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-red-500/20 text-red-400 border border-red-500/40 animate-pulse">
+                    {t('common.event')}
+                  </span>
+                </div>
+                <PackSection
+                  title={t('shop.noelPacksTitle')}
+                  description={t('shop.noelPacksDesc')}
+                  packs={noelPacks}
+                  onPurchase={handlePurchase}
+                  isLoading={!!loadingPackId || googleBilling.loading || appleBilling.loading}
+                  loadingPackId={loadingPackId || googleBilling.loadingPackId || appleBilling.loadingPackId}
+                  localPrices={{ ...googleBilling.prices, ...appleBilling.prices }}
+                />
               </div>
             )}
 
@@ -342,17 +390,17 @@ const Shop = () => {
                   <div className="flex items-center gap-2">
                     <span className="text-xl">🎃</span>
                     <div>
-                      <h2 className="font-display text-lg font-bold text-orange-200">Boutique Spéciale Halloween</h2>
-                      <p className="text-xs text-orange-300/70">Boosters exclusifs disponibles pendant l'événement !</p>
+                      <h2 className="font-display text-lg font-bold text-orange-200">{t('shop.halloweenShopTitle')}</h2>
+                      <p className="text-xs text-orange-300/70">{t('shop.halloweenShopDesc')}</p>
                     </div>
                   </div>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-orange-500/20 text-orange-400 border border-orange-500/40 animate-pulse">
-                    Événement
+                    {t('common.event')}
                   </span>
                 </div>
                 <PackSection
-                  title="Boosters Halloween"
-                  description="Débloquez des cartes exclusives d'Halloween avec ou sans bonus de chance !"
+                  title={t('shop.halloweenPacksTitle')}
+                  description={t('shop.halloweenPacksDesc')}
                   packs={halloweenPacks}
                   onPurchase={handlePurchase}
                   isLoading={!!loadingPackId || googleBilling.loading || appleBilling.loading}
@@ -418,7 +466,7 @@ const Shop = () => {
               cardCount: p.cards.length,
               cards: p.cards,
             });
-            toast.success(t('inventory.packSentToInventory', 'Booster ajouté à votre inventaire !'));
+            toast.success(t('inventory.packSentToInventory'));
           }}
         />
       )}

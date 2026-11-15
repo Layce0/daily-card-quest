@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Seo } from "@/components/Seo";
+import { useTranslation } from "react-i18next";
 
 // Narrow local type for the Supabase auth.oauth beta namespace.
 type OAuthNs = {
@@ -13,6 +14,7 @@ type OAuthNs = {
 const oauthNs = () => (supabase.auth as unknown as { oauth: OAuthNs }).oauth;
 
 export default function OAuthConsent() {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const authorizationId = params.get("authorization_id") ?? "";
   const [details, setDetails] = useState<any>(null);
@@ -23,7 +25,7 @@ export default function OAuthConsent() {
     let active = true;
     (async () => {
       if (!authorizationId) {
-        setError("Requête d'autorisation invalide.");
+        setError(t('oauth.invalidRequest'));
         return;
       }
       const { data: sess } = await supabase.auth.getSession();
@@ -65,7 +67,7 @@ export default function OAuthConsent() {
     const target = data?.redirect_url ?? data?.redirect_to;
     if (!target) {
       setBusy(false);
-      setError("Aucune redirection renvoyée par le serveur d'autorisation.");
+      setError(t('oauth.noRedirect'));
       return;
     }
     window.location.href = target;
@@ -77,18 +79,18 @@ export default function OAuthConsent() {
       <div className="w-full max-w-sm rounded-2xl border border-primary/20 bg-card p-6 shadow-xl">
         {error ? (
           <>
-            <h1 className="text-lg font-display font-bold text-destructive mb-2">Erreur</h1>
+            <h1 className="text-lg font-display font-bold text-destructive mb-2">{t('common.error')}</h1>
             <p className="text-sm text-muted-foreground">{error}</p>
           </>
         ) : !details ? (
-          <p className="text-sm text-muted-foreground text-center">Chargement…</p>
+          <p className="text-sm text-muted-foreground text-center">{t('common.loading')}</p>
         ) : (
           <>
             <h1 className="text-xl font-display font-bold text-foreground mb-2">
-              Autoriser {details.client?.name ?? "cette application"} ?
+              {t('oauth.authorizeApp', { app: details.client?.name ?? t('oauth.thisApp') })}
             </h1>
             <p className="text-sm text-muted-foreground mb-6">
-              L'application demande à lire ta collection, ton streak et ton profil FLIPZ en ton nom.
+              {t('oauth.scopeDesc')}
             </p>
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1" disabled={busy} onClick={() => decide(false)}>

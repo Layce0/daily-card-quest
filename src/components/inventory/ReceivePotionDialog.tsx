@@ -53,7 +53,7 @@ export const ReceivePotionDialog: React.FC<ReceivePotionDialogProps> = ({
             className="w-full h-10 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs transition-all active:scale-95 flex items-center justify-center gap-2"
           >
             <Zap className="w-4 h-4" />
-            <span>{t('inventory.useNow', 'Utiliser maintenant')}</span>
+            <span>{t('inventory.useNow')}</span>
           </Button>
 
           <Button
@@ -62,7 +62,7 @@ export const ReceivePotionDialog: React.FC<ReceivePotionDialogProps> = ({
             className="w-full h-10 rounded-xl border border-border bg-muted/40 hover:bg-muted text-foreground font-medium text-xs transition-all active:scale-95 flex items-center justify-center gap-2"
           >
             <img src={inventoryBagImg} alt="Inventaire" className="w-4 h-4 object-contain" />
-            <span>{t('inventory.sendToInventory', 'Garder dans l\'inventaire')}</span>
+            <span>{t('inventory.sendToInventory')}</span>
           </Button>
         </div>
       </DialogContent>

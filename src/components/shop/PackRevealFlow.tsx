@@ -295,7 +295,7 @@ export const PackRevealFlow = ({ cards, isOpen, onClose, initialOwnedCardIds, pa
       {cardRevealed && (
         <div className="mt-4 flex items-center gap-1 text-muted-foreground text-sm animate-fade-in">
           <ChevronLeft className="w-4 h-4 animate-[pulse_1.5s_ease-in-out_infinite]" />
-          <span>{isLast ? t('common.finish', 'Terminer') : t('packs.swipeHint', 'Swipez pour continuer')}</span>
+          <span>{isLast ? t('common.finish') : t('packs.swipeHint')}</span>
         </div>
       )}
 
@@ -307,7 +307,7 @@ export const PackRevealFlow = ({ cards, isOpen, onClose, initialOwnedCardIds, pa
         className="absolute bottom-6 left-1/2 -translate-x-1/2 gap-2 bg-card/20 hover:bg-card/30 backdrop-blur-sm border border-border/20 text-muted-foreground/70"
       >
         <FastForward className="w-4 h-4" />
-        {t('packs.skipReveal', 'Passer')}
+        {t('packs.skipReveal')}
       </Button>
     </div>
   );

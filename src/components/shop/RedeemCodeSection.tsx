@@ -119,20 +119,20 @@ export const RedeemCodeSection = ({ userCards }: RedeemCodeSectionProps) => {
         <div className="flex items-center gap-2 mb-3">
           <Ticket className="w-5 h-5 text-primary" />
           <h2 className="font-display text-lg text-foreground">
-            {t('shop.redeemCodeTitle', 'Code Promo')}
+            {t('shop.redeemCodeTitle')}
           </h2>
         </div>
         <div className="p-4 rounded-2xl bg-card/60 border border-border">
           <p className="text-xs text-muted-foreground mb-3 leading-snug">
             {isNativeIOS
-              ? t('shop.redeemCodeDescIOS', "Entre un code cadeau gratuit offert par l'équipe FLIPZ ou lors d'un événement.")
-              : t('shop.redeemCodeDesc', "Entre un code cadeau distribué sur nos réseaux sociaux ou caché dans l'application.")}
+              ? t('shop.redeemCodeDescIOS')
+              : t('shop.redeemCodeDesc')}
           </p>
           <div className="flex gap-2">
             <Input
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder={t('shop.redeemPlaceholder', 'Entrer un code...')}
+              placeholder={t('shop.redeemPlaceholder')}
               className="bg-background border-border uppercase font-mono tracking-wider"
               maxLength={30}
               onKeyDown={(e) => e.key === 'Enter' && handleRedeem()}
@@ -175,13 +175,13 @@ export const RedeemCodeSection = ({ userCards }: RedeemCodeSectionProps) => {
             const p = pendingPotion;
             setPendingPotion(null);
             activatePotionDirectly(p);
-            toast.success(`${p.name} activée pour 1h !`);
+            toast.success(t('shop.potionActivated1h', { name: p.name }));
           }}
           onSendToInventory={() => {
             const p = pendingPotion;
             setPendingPotion(null);
             addPotion(p);
-            toast.success(`${p.name} ajoutée à votre inventaire !`);
+            toast.success(t('shop.potionAddedInventory', { name: p.name }));
           }}
         />
       )}

@@ -1,4 +1,4 @@
-export type PackType = 'standard' | 'lucky' | 'ultra' | 'halloween';
+export type PackType = 'standard' | 'lucky' | 'ultra' | 'halloween' | 'noel';
 
 export interface PackConfig {
   id: string;
@@ -9,9 +9,16 @@ export interface PackConfig {
   multiplier: number;
   description: string;
   isHalloween?: boolean;
+  isChristmas?: boolean;
 }
 
 export const PACK_CONFIGS: PackConfig[] = [
+  // Packs Spéciaux Événement Noël
+  { id: 'noel_10', name: 'Booster de Noël', cardCount: 10, price: 179, type: 'noel', multiplier: 1, description: '10 cartes exclusives de Noël', isChristmas: true },
+  { id: 'noel_50', name: 'Booster de Noël', cardCount: 50, price: 649, type: 'noel', multiplier: 1, description: '50 cartes exclusives de Noël', isChristmas: true },
+  { id: 'noel_lucky_10', name: 'Booster de Noël x2 Chance', cardCount: 10, price: 299, type: 'noel', multiplier: 2, description: '10 cartes de Noël avec x2 chance', isChristmas: true },
+  { id: 'noel_lucky_50', name: 'Booster de Noël x2 Chance', cardCount: 50, price: 1049, type: 'noel', multiplier: 2, description: '50 cartes de Noël avec x2 chance', isChristmas: true },
+
   // Packs Spéciaux Événement Halloween (réutilisent exactement les prix des packs existants)
   // 1. Booster Halloween 10 cartes = même prix que standard_10 (1,79 €)
   { id: 'halloween_10', name: 'Booster Halloween', cardCount: 10, price: 179, type: 'halloween', multiplier: 1, description: '10 cartes exclusives Halloween', isHalloween: true },

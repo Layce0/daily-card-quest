@@ -2,15 +2,16 @@ import cardBackImage from '@/assets/card-back.png';
 import type { GameCard } from '@/types/card';
 import { RARITY_CONFIG } from '@/types/card';
 import { cardDisplayColor } from '@/lib/boosterAppearance';
-import { rarityLabel } from '@/lib/minigameRules';
 import { useSfx } from '@/hooks/useSfx';
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useLocalizedCard } from '@/hooks/useLocalizedCard';
+import { useTranslation } from 'react-i18next';
 
 /** Clean, authentic FLIPZ collectible card face */
 export function ChallengeCardFace({ card }: { card: GameCard }) {
-  const { getTitle } = useLocalizedCard();
+  const { t } = useTranslation();
+  const { getTitle, getRarityLabel } = useLocalizedCard();
   const rarityConfig = RARITY_CONFIG[card.rarity] || RARITY_CONFIG.common;
   const borderColor = cardDisplayColor(card);
   const title = getTitle(card);
@@ -28,7 +29,7 @@ export function ChallengeCardFace({ card }: { card: GameCard }) {
             card.custom_rarity ? 'rarity-special' : rarityConfig.bgClass
           )}
         >
-          {card.custom_rarity ? 'Événement' : rarityConfig.label}
+          {card.custom_rarity ? t('rarity.event') : getRarityLabel(card)}
         </span>
       </div>
 
@@ -51,7 +52,7 @@ export function ChallengeCardFace({ card }: { card: GameCard }) {
         </h4>
         <div className="flex items-center justify-between text-[10px] text-muted-foreground font-bold mt-0.5">
           <span className="tracking-widest opacity-60">FLIPZ</span>
-          <span style={{ color: borderColor }} className="font-extrabold">{rarityLabel(card)}</span>
+          <span style={{ color: borderColor }} className="font-extrabold">{getRarityLabel(card)}</span>
         </div>
       </div>
     </div>
@@ -70,6 +71,8 @@ export function ChallengeFlipCard({
   className?: string; 
   onComplete?: () => void;
 }) {
+  const { t } = useTranslation();
+  const { getTitle, getRarityLabel } = useLocalizedCard();
   const { play } = useSfx();
   const [readyUrl, setReadyUrl] = useState('');
   const complete = useRef(onComplete);
@@ -107,7 +110,7 @@ export function ChallengeFlipCard({
   return (
     <div 
       className={cn('cflip', className)} 
-      aria-label={showFace ? `${card.title}, ${rarityLabel(card)}` : 'Carte mystère'}
+      aria-label={showFace ? `${getTitle(card)}, ${getRarityLabel(card)}` : t('collection.mysteryCard')}
     >
       <div 
         className={cn('cflip-inner', showFace && 'is-flipped')} 

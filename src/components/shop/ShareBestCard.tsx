@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { GameCard, RARITY_CONFIG } from '@/types/card';
+import { GameCard } from '@/types/card';
 import { Button } from '@/components/ui/button';
 import { Share2, Copy, Check, Gift, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { useReferral } from '@/hooks/useReferral';
+import { useTranslation } from 'react-i18next';
+import { useLocalizedCard } from '@/hooks/useLocalizedCard';
 
 interface ShareBestCardProps {
   cards: GameCard[];
@@ -19,6 +21,8 @@ const RARITY_POWER: Record<string, number> = {
 };
 
 export const ShareBestCard: React.FC<ShareBestCardProps> = ({ cards, isHalloween = false }) => {
+  const { t } = useTranslation();
+  const { getTitle, getRarityLabel } = useLocalizedCard();
   const { myReferralCode } = useReferral();
   const [copied, setCopied] = useState(false);
 
@@ -35,21 +39,26 @@ export const ShareBestCard: React.FC<ShareBestCardProps> = ({ cards, isHalloween
     return pB - pA;
   })[0];
 
-  const rarityInfo = RARITY_CONFIG[bestCard.rarity];
-  const rarityLabel = bestCard.custom_rarity || rarityInfo?.label || bestCard.rarity;
+  const rarityLabel = getRarityLabel(bestCard);
+  const bestTitle = getTitle(bestCard);
 
-  const shareText = `🔥 Regarde ma meilleure carte obtenue sur FLIPZ : "${bestCard.title}" (${rarityLabel}) ! Rejoins le jeu avec mon code de parrainage ${myReferralCode} pour recevoir ${isHalloween ? 'un Pack Spécial de 5 cartes Halloween' : 'un Pack Géant de 15 cartes'} offert ! 🎁`;
+  const shareText = t('shop.shareBestText', {
+    title: bestTitle,
+    rarity: rarityLabel,
+    code: myReferralCode,
+    reward: isHalloween ? t('shop.shareHalloweenReward') : t('shop.shareStandardReward'),
+  });
   const shareUrl = `${window.location.origin}/auth?ref=${encodeURIComponent(myReferralCode)}`;
 
   const handleShare = async () => {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `Ma meilleure carte sur FLIPZ : ${bestCard.title}`,
+          title: t('shop.shareBestShareTitle', { title: bestTitle }),
           text: shareText,
           url: shareUrl,
         });
-        toast.success('Carte et invitation partagées !');
+        toast.success(t('shop.cardAndInviteShared'));
         return;
       } catch (err: any) {
         if (err.name !== 'AbortError') {
@@ -64,7 +73,7 @@ export const ShareBestCard: React.FC<ShareBestCardProps> = ({ cards, isHalloween
     const fullMessage = `${shareText}\n${shareUrl}`;
     navigator.clipboard.writeText(fullMessage);
     setCopied(true);
-    toast.success('Lien et code de parrainage copiés !');
+    toast.success(t('shop.linkAndCodeCopied'));
     setTimeout(() => setCopied(false), 2500);
   };
 
@@ -80,7 +89,7 @@ export const ShareBestCard: React.FC<ShareBestCardProps> = ({ cards, isHalloween
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-10 rounded-md overflow-hidden bg-black/40 flex-shrink-0 border border-white/10 shadow-sm">
             {bestCard.image_url ? (
-              <img src={bestCard.image_url} alt={bestCard.title} className="w-full h-full object-cover" />
+              <img src={bestCard.image_url} alt={bestTitle} className="w-full h-full object-cover" />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-[10px] font-bold">?</div>
             )}
@@ -88,7 +97,7 @@ export const ShareBestCard: React.FC<ShareBestCardProps> = ({ cards, isHalloween
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] font-bold text-foreground truncate max-w-[140px] sm:max-w-[180px]">
-                {bestCard.title}
+                {bestTitle}
               </span>
               <span className={cn(
                 'text-[9px] font-semibold px-1.5 py-0.2 rounded-full border shrink-0',
@@ -101,7 +110,7 @@ export const ShareBestCard: React.FC<ShareBestCardProps> = ({ cards, isHalloween
             </div>
             <p className="text-[10px] text-muted-foreground flex items-center gap-1 mt-0.5">
               <Gift className="w-2.5 h-2.5 text-primary shrink-0" />
-              <span>Partager (+{isHalloween ? '5 cartes' : '15 cartes'})</span>
+              <span>{t('shop.shareCta', { count: isHalloween ? 5 : 15 })}</span>
             </p>
           </div>
         </div>
@@ -115,7 +124,7 @@ export const ShareBestCard: React.FC<ShareBestCardProps> = ({ cards, isHalloween
             className="h-7 px-2.5 text-[11px] font-bold gap-1 rounded-lg shadow-sm"
           >
             <Share2 className="w-3 h-3" />
-            <span>Partager</span>
+            <span>{t('shop.share')}</span>
           </Button>
 
           <Button
@@ -123,7 +132,7 @@ export const ShareBestCard: React.FC<ShareBestCardProps> = ({ cards, isHalloween
             size="icon"
             variant="ghost"
             className="h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-white/5 rounded-lg"
-            title="Copier le code de parrainage"
+            title={t('shop.copyReferralCode')}
           >
             {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
           </Button>

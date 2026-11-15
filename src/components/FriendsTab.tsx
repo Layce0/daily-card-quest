@@ -38,10 +38,10 @@ export const FriendsTab: React.FC = () => {
     try {
       await navigator.clipboard.writeText(myFriendCode);
       setCopied(true);
-      toast.success(t('friends.copiedToast', 'Code ami copié dans le presse-papier !'));
+      toast.success(t('friends.copiedToast'));
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error('Impossible de copier le code.');
+      toast.error(t('friends.copyCodeError'));
     }
   };
 
@@ -104,9 +104,9 @@ export const FriendsTab: React.FC = () => {
                 <Sparkles className='w-5 h-5' />
               </div>
               <div>
-                <CardTitle className='text-lg'>{t('friends.myCodeTitle', 'Mon Code Ami')}</CardTitle>
+                <CardTitle className='text-lg'>{t('friends.myCodeTitle')}</CardTitle>
                 <CardDescription className='text-xs'>
-                  {t('friends.myCodeDesc', "Partage ce code pour que d'autres joueurs puissent t'ajouter")}
+                  {t('friends.myCodeDesc')}
                 </CardDescription>
               </div>
             </div>
@@ -115,7 +115,7 @@ export const FriendsTab: React.FC = () => {
         <CardContent className='space-y-3 pt-0'>
           <div className='flex items-center justify-between p-3.5 rounded-xl bg-background/80 border border-border shadow-inner gap-3'>
             <div className='flex flex-col'>
-              <span className='text-[10px] font-semibold text-muted-foreground uppercase tracking-wider'>{t('friends.uniqueCode', 'Ton Code Unique')}</span>
+              <span className='text-[10px] font-semibold text-muted-foreground uppercase tracking-wider'>{t('friends.uniqueCode')}</span>
               <span className='text-xl sm:text-2xl font-black tracking-widest text-primary font-mono select-all'>
                 {myFriendCode}
               </span>
@@ -129,7 +129,7 @@ export const FriendsTab: React.FC = () => {
                 className='h-9 px-3 gap-1.5 font-semibold text-xs border-primary/30 hover:bg-primary/10'
               >
                 {copied ? <Check className='w-3.5 h-3.5 text-green-500' /> : <Copy className='w-3.5 h-3.5' />}
-                <span>{copied ? t('friends.copied', 'Copié') : t('friends.copy', 'Copier')}</span>
+                <span>{copied ? t('friends.copied') : t('friends.copy')}</span>
               </Button>
               <Button
                 size='sm'
@@ -137,7 +137,7 @@ export const FriendsTab: React.FC = () => {
                 className='h-9 px-3 gap-1.5 font-semibold text-xs bg-primary hover:bg-primary/90 text-primary-foreground'
               >
                 <Share2 className='w-3.5 h-3.5' />
-                <span className='hidden sm:inline'>{t('friends.share', 'Partager')}</span>
+                <span className='hidden sm:inline'>{t('friends.share')}</span>
               </Button>
             </div>
           </div>
@@ -152,9 +152,9 @@ export const FriendsTab: React.FC = () => {
               <UserPlus className='w-5 h-5' />
             </div>
             <div>
-              <CardTitle className='text-lg'>{t('friends.addFriendTitle', 'Ajouter un Ami')}</CardTitle>
+              <CardTitle className='text-lg'>{t('friends.addFriendTitle')}</CardTitle>
               <CardDescription className='text-xs'>
-                {t('friends.addFriendDesc', 'Entre le code ami (ex: FPZ-XXXXXX) ou le pseudo du joueur')}
+                {t('friends.addFriendDesc')}
               </CardDescription>
             </div>
           </div>
@@ -164,7 +164,7 @@ export const FriendsTab: React.FC = () => {
             <div className='flex flex-col sm:flex-row gap-2'>
               <div className='relative flex-1'>
                 <Input
-                  placeholder={t('friends.friendInputPlaceholder', 'Code ami (ex: FPZ-A1B2C3) ou Pseudo...')}
+                  placeholder={t('friends.friendInputPlaceholder')}
                   value={friendInput}
                   onChange={(e) => setFriendInput(e.target.value)}
                   className='bg-background/80 pr-4 font-mono sm:font-sans uppercase placeholder:normal-case placeholder:font-sans text-sm'
@@ -172,7 +172,7 @@ export const FriendsTab: React.FC = () => {
               </div>
               <div className='relative sm:w-48'>
                 <Input
-                  placeholder={t('friends.nicknamePlaceholder', 'Surnom (optionnel)...')}
+                  placeholder={t('friends.nicknamePlaceholder')}
                   value={nicknameInput}
                   onChange={(e) => setNicknameInput(e.target.value)}
                   className='bg-background/80 text-sm'
@@ -184,7 +184,7 @@ export const FriendsTab: React.FC = () => {
                 className='gap-2 shrink-0 bg-blue-600 hover:bg-blue-700 text-white font-semibold'
               >
                 <UserPlus className='w-4 h-4' />
-                <span>{adding ? t('friends.searching', 'Recherche...') : t('friends.add', 'Ajouter')}</span>
+                <span>{adding ? t('friends.searching') : t('friends.add')}</span>
               </Button>
             </div>
           </form>
@@ -201,13 +201,13 @@ export const FriendsTab: React.FC = () => {
               </div>
               <div>
                 <div className='flex items-center gap-2'>
-                  <CardTitle className='text-lg'>{t('friends.myFriends', 'Mes Amis')}</CardTitle>
+                  <CardTitle className='text-lg'>{t('friends.myFriends')}</CardTitle>
                   <span className='px-2 py-0.5 rounded-full text-xs font-bold bg-primary/20 text-primary border border-primary/30'>
                     {totalFriends}
                   </span>
                 </div>
                 <CardDescription className='text-xs'>
-                  {t('friends.myFriendsDesc', 'Tes compagnons de jeu FlipzCards')}
+                  {t('friends.myFriendsDesc')}
                 </CardDescription>
               </div>
             </div>
@@ -216,7 +216,7 @@ export const FriendsTab: React.FC = () => {
               <div className='relative w-full sm:w-48'>
                 <Search className='w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground' />
                 <Input
-                  placeholder={t('friends.filterPlaceholder', 'Filtrer...')}
+                  placeholder={t('friends.filterPlaceholder')}
                   value={searchFilter}
                   onChange={(e) => setSearchFilter(e.target.value)}
                   className='h-8 pl-8 text-xs bg-background/60'
@@ -229,14 +229,14 @@ export const FriendsTab: React.FC = () => {
           {friends.length === 0 ? (
             <div className='py-8 px-4 text-center rounded-xl border border-dashed border-border/70 bg-muted/20'>
               <HeartHandshake className='w-10 h-10 text-muted-foreground/40 mx-auto mb-2' />
-              <p className='text-sm font-semibold text-foreground'>{t('friends.noFriendsTitle', "Tu n'as pas encore d'amis ajoutés")}</p>
+              <p className='text-sm font-semibold text-foreground'>{t('friends.noFriendsTitle')}</p>
               <p className='text-xs text-muted-foreground max-w-sm mx-auto mt-1'>
-                {t('friends.noFriendsDesc', 'Partage ton code ami avec tes proches ou saisis le leur ci-dessus pour bâtir ta communauté !')}
+                {t('friends.noFriendsDesc')}
               </p>
             </div>
           ) : filteredFriends.length === 0 ? (
             <div className='py-6 text-center text-xs text-muted-foreground'>
-              {t('friends.noFriendsFilterMatch', 'Aucun ami ne correspond à ta recherche.')}
+              {t('friends.noFriendsFilterMatch')}
             </div>
           ) : (
             <div className='divide-y divide-border/40'>

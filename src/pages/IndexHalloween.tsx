@@ -23,6 +23,7 @@ import { StreakLostDialog } from '@/components/StreakLostDialog';
 import { useSfx } from '@/hooks/useSfx';
 import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
 import { useGenerateBoosterPack, saveCardsToUserCollection } from '@/hooks/useCollectBoosterDailyCard';
+import { CHRISTMAS_BOOSTER_IMAGE_URL } from '@/lib/christmasBooster';
 import packBoosterImg from '@/assets/pack-booster.png';
 import inventoryBagImg from '@/assets/inventory-bag.png';
 import { useQueryClient } from '@tanstack/react-query';
@@ -87,13 +88,13 @@ const CountdownTimer = ({
           <>
             <Sparkles className="w-4 h-4 text-green-400" />
             <span className="font-semibold text-green-400 drop-shadow-[0_0_8px_rgba(74,222,128,0.5)]">
-              {t('home.cardAvailable', 'Pack disponible !')}
+              {t('home.cardAvailable')}
             </span>
           </>
         ) : (
           <>
             <Clock className="w-4 h-4 text-orange-400" />
-            <span className="text-sm text-orange-200/90">{t('home.nextCard', 'Prochain pack')}</span>
+            <span className="text-sm text-orange-200/90">{t('home.nextCard')}</span>
             <span ref={timerRef} className="font-mono text-orange-400 font-bold drop-shadow-[0_0_6px_rgba(255,119,0,0.5)]">
               00:00:00
             </span>
@@ -157,7 +158,7 @@ export const IndexHalloween = () => {
     if (isClaiming) return;
 
     if (storedCards <= 0) {
-      toast.info("Le prochain booster n'est pas encore prÃªt !");
+      toast.info("Le prochain booster n'est pas encore prêt !");
       return;
     }
 
@@ -185,7 +186,7 @@ export const IndexHalloween = () => {
       setShowPackReveal(true);
       play('packTear');
     } catch (error: any) {
-      toast.error(error.message || t('common.error', 'Erreur lors de la rÃ©cupÃ©ration'));
+      toast.error(error.message || t('common.error'));
     } finally {
       setIsClaiming(false);
     }
@@ -211,7 +212,7 @@ export const IndexHalloween = () => {
   const handleCatAnimationEnd = useCallback(() => setIsRunning(false), []);
 
 
-  const boosterImage = activeBooster?.image_url || (isChristmas ? '/christmas/pack-noel.png' : packBoosterImg);
+  const boosterImage = activeBooster?.image_url || (isChristmas ? CHRISTMAS_BOOSTER_IMAGE_URL : packBoosterImg);
   const boosterName = activeBooster?.name || "Booster Halloween";
   const boosterCardCount = Math.max(1, activeBooster?.card_count || 5);
 
@@ -269,7 +270,7 @@ export const IndexHalloween = () => {
               {/* Pastille de stock et cycle dÃ©placÃ©e en bas */}
               <div className="mt-1 mb-1">
                 <span className="text-[11px] text-amber-300/90 font-medium bg-orange-950/60 px-3.5 py-1 rounded-full border border-orange-500/40 shadow-md">
-                  {t('home.storedStock', { current: storedCards, max: 2, defaultValue: `${storedCards}/2 en rÃ©serve` })} â€¢ Cycle {cycleHours}h
+                  {t('home.storedStock', { current: storedCards, max: 2 })} • Cycle {cycleHours}h
                 </span>
               </div>
 
@@ -283,12 +284,12 @@ export const IndexHalloween = () => {
                   {isClaiming ? (
                     <>
                       <Loader2 className="w-3.5 h-3.5 animate-spin text-orange-400" />
-                      <span>PrÃ©paration...</span>
+                      <span>Préparation...</span>
                     </>
                   ) : (
                     <>
                       <Package className="w-3.5 h-3.5 text-orange-400" />
-                      <span>RÃ©cupÃ©rer mon pack</span>
+                      <span>Récupérer mon pack</span>
                       <span className="ml-1 px-1.5 py-0.5 rounded-full bg-orange-500/20 border border-orange-500/40 text-[10px] text-orange-300 font-bold">
                         {storedCards} dispo
                       </span>
