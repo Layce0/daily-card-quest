@@ -266,7 +266,7 @@ export default function AdventCalendarPage() {
     ? christmasTreeCompletedImg
     : (TREE_BACKGROUNDS[sceneDay] || christmasTreeImg);
 
-  const treeFocus = { x: 50, y: 46 };
+  const treeFocus = { x: 50, y: 43 };
   const focus = isDay25Claimed
     ? treeFocus
     : getGiftPosition(activeDay, sceneDay);
@@ -290,7 +290,7 @@ export default function AdventCalendarPage() {
 
     // Zoomed view: focus on active gift or tree
     const coverScale = Math.max(W / 1024, H / 576);
-    const zoomScale = coverScale * (isDay25Claimed ? 1.4 : 1.35);
+    const zoomScale = coverScale * (isDay25Claimed ? 1.15 : 1.35);
     const renderedW = 1024 * zoomScale;
     const renderedH = 576 * zoomScale;
 
@@ -516,24 +516,6 @@ export default function AdventCalendarPage() {
             );
           })}
         </div>
-
-        {/* Celebratory Floating Joyeux Noël Banner */}
-        {isDay25Claimed && (
-          <div 
-            onClick={(e) => {
-              e.stopPropagation();
-              play('legendaryReveal');
-              setShowMerryChristmasModal(true);
-            }}
-            className="absolute top-16 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-red-600/90 via-amber-500/90 to-emerald-600/90 border border-yellow-300/60 shadow-[0_0_20px_rgba(234,179,8,0.4)] backdrop-blur-md cursor-pointer animate-pulse active:scale-95 transition-transform"
-          >
-            <Sparkles className="w-4 h-4 text-yellow-300 animate-spin" style={{ animationDuration: '4s' }} />
-            <span className="text-xs font-black tracking-wider text-yellow-100 uppercase drop-shadow">
-              {t('christmas.merryChristmas')}
-            </span>
-            <Sparkles className="w-4 h-4 text-yellow-300" />
-          </div>
-        )}
 
         {/* Floating Zoom Toggle Pill (Top-Right under header) */}
         <button
