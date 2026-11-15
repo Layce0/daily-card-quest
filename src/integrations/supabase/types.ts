@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      advent_claims: {
+        Row: {
+          claimed_at: string | null
+          day: number
+          id: string
+          reward: Json | null
+          user_id: string
+        }
+        Insert: {
+          claimed_at?: string | null
+          day: number
+          id?: string
+          reward?: Json | null
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string | null
+          day?: number
+          id?: string
+          reward?: Json | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       app_config: {
         Row: {
           id: string
