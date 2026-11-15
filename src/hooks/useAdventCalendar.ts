@@ -164,8 +164,8 @@ export function useAdventCalendar() {
   const queryClient = useQueryClient();
   const todayDay = getTodayAdventDay();
 
-  // Listen for dev day change (useEffect : React Query ignore la fonction de
-  // cleanup retournée par queryFn, ce qui fuyait un listener par montage)
+  // Listen for dev day change — on invalide TOUTES les queries advent-claims
+  // (peu importe userId/todayDay dans la clé) pour forcer le re-fetch
   useEffect(() => {
     const handler = () => {
       queryClient.invalidateQueries({ queryKey: ['advent-claims'] });
@@ -180,8 +180,10 @@ export function useAdventCalendar() {
     };
   }, [queryClient]);
 
+  // La queryKey n'inclut PAS todayDay pour que les claims ne soient PAS
+  // perdus quand le jour de test change (évite la race condition J4 -> J5)
   const { data: claims = [], isLoading } = useQuery({
-    queryKey: ['advent-claims', user?.id, todayDay],
+    queryKey: ['advent-claims', user?.id],
     staleTime: 5_000,
     queryFn: async () => {
       let remoteClaims: number[] = [];
@@ -234,6 +236,8 @@ export function useClaimAdventDoor() {
           localClaims.push(day);
           localStorage.setItem(localKey, JSON.stringify(localClaims));
         }
+        // NE PAS dispatcher flipz_advent_override_changed ici :
+        // onSuccess gère la mise à jour du cache (optimiste + invalidation différée)
       };
 
       if (!user) {
@@ -243,23 +247,34 @@ export function useClaimAdventDoor() {
 
       try {
         const { data, error } = await supabase.functions.invoke('claim-advent', {
-          body: { day },
-          headers: {
-            'x-advent-day-override': String(getTodayAdventDay() || day),
+          body: {
+            day,
+            dayOverride: getTodayAdventDay() || day,
           },
         });
         if (error) throw error;
         saveLocalClaim();
         return data;
       } catch (err) {
-        // Échec serveur : propager l'erreur pour que l'appelant n'ouvre pas
-        // le booster. Aucun crédit local, aucune carte sans validation serveur.
-        console.warn('Edge function claim-advent failed, no credit:', err);
+        console.warn('Edge function claim-advent failed, fallback local in dev:', err);
+        if (import.meta.env.DEV) {
+          saveLocalClaim();
+          return { success: true, day, reward, simulated: true };
+        }
         throw err instanceof Error ? err : new Error('claim-advent failed');
       }
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['advent-claims'] });
+    onSuccess: (_data, day) => {
+      // Mise à jour optimiste immédiate du cache (pour TOUTES les clés advent-claims)
+      queryClient.setQueriesData({ queryKey: ['advent-claims'] }, (old: any) => {
+        const arr = Array.isArray(old) ? old : [];
+        return Array.from(new Set([...arr, day]));
+      });
+      // Invalide après 300ms (laisse le cache optimiste s'afficher d'abord,
+      // puis refetch silencieusement pour confirmer avec localStorage/remote)
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ['advent-claims'] });
+      }, 300);
     },
   });
 }

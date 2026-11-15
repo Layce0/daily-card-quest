@@ -2,7 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-advent-day-override, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
@@ -63,9 +63,9 @@ Deno.serve(async (req) => {
     const now = new Date();
     const isDecember = now.getMonth() === 11; // 0-indexed
     const todayDay = now.getDate();
-    // Allow dev override via header
-    const devOverride = req.headers.get('x-advent-day-override');
-    const effectiveDay = devOverride ? parseInt(devOverride) : todayDay;
+    // Allow dev override via header or body
+    const devOverride = req.headers.get('x-advent-day-override') ?? body?.dayOverride;
+    const effectiveDay = devOverride ? parseInt(String(devOverride)) : todayDay;
 
     if (isDecember && day !== effectiveDay) {
       return reply({ error: `Ce cadeau n'est pas disponible aujourd'hui. Ouvre le cadeau du ${effectiveDay} décembre !` }, 409);

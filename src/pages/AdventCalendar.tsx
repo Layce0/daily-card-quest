@@ -336,12 +336,11 @@ export default function AdventCalendarPage() {
   const isDoor12Claimed = door12.status === 'claimed';
 
   // Active day focus:
-  // If todayDay is explicitly set > 1, use it.
-  // Otherwise, automatically progress based on claimed doors:
-  const activeDay = (todayDay && todayDay > 1)
-    ? todayDay
-    : (isDoor12Claimed ? 13 : isDoor11Claimed ? 12 : isDoor10Claimed ? 11 : isDoor9Claimed ? 10 : isDoor8Claimed ? 9 : isDoor7Claimed ? 8 : isDoor6Claimed ? 7 : isDoor5Claimed ? 6 : isDoor4Claimed ? 5 : isDoor3Claimed ? 4 : isDoor2Claimed ? 3 : isDoor1Claimed ? 2 : 1);
-  const focus = DAY_FOCUS[activeDay] || (activeDay === 12 ? { x: 31, y: 68 } : activeDay === 11 ? { x: 21.5, y: 68 } : activeDay === 10 ? { x: 39, y: 68 } : activeDay === 9 ? { x: 30, y: 70 } : activeDay === 8 ? { x: 21, y: 68 } : activeDay === 7 ? { x: 12, y: 70 } : activeDay === 6 ? { x: 67, y: 83 } : activeDay === 5 ? { x: 55, y: 84 } : activeDay === 4 ? { x: 43, y: 84 } : activeDay === 3 ? { x: 31, y: 84 } : activeDay === 2 ? { x: 21, y: 83 } : { x: 8.5, y: 83 });
+  // Automatically progress to the first unclaimed door across all 25 days:
+  // Day 1 -> Day 2 -> Day 3 -> Day 4 -> Day 5 ... -> Day 25!
+  const firstUnclaimedDoor = doors.find(d => !d.claimed);
+  const activeDay = firstUnclaimedDoor ? firstUnclaimedDoor.day : 25;
+  const focus = DAY_FOCUS[activeDay] || { x: 50, y: 70 };
 
   // Background scene progression:
   const currentBgImage = isDoor12Claimed
@@ -411,181 +410,45 @@ export default function AdventCalendarPage() {
     return { scale: zoomScale, tx, ty };
   }, [containerSize, isZoomed, focus]);
 
-  // Click on Gift #1
-  const handleOpenGift1 = (e?: React.MouseEvent) => {
+  // Universal handler for ANY gift from 1 to 25
+  const handleOpenGift = (day: number, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     play('navClick');
-    if (isDoor1Claimed) {
-      toast.info(t('christmas.giftAlreadyClaimed', { day: 1, reward: rewardName(door1.reward) }));
-    } else {
-      setOpeningDoor(door1);
-    }
-  };
 
-  // Click on Gift #2
-  const handleOpenGift2 = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    play('navClick');
-    if (!isDoor1Claimed) {
-      toast.info(t('christmas.openFirstGift'));
-      return;
-    }
-    if (isDoor2Claimed) {
-      toast.info(t('christmas.giftAlreadyClaimed', { day: 2, reward: rewardName(door2.reward) }));
-    } else {
-      setOpeningDoor(door2);
-    }
-  };
-
-  // Click on Gift #3
-  const handleOpenGift3 = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    play('navClick');
-    if (!isDoor1Claimed || !isDoor2Claimed) {
+    const previousUnclaimed = doors.filter(d => d.day < day && !d.claimed);
+    if (previousUnclaimed.length > 0) {
       toast.info(t('christmas.openPreviousGifts'));
       return;
     }
-    if (isDoor3Claimed) {
-      toast.info(t('christmas.giftAlreadyClaimed', { day: 3, reward: rewardName(door3.reward) }));
+
+    const door = doors.find(d => d.day === day);
+    if (!door) return;
+
+    if (door.claimed) {
+      toast.info(t('christmas.giftAlreadyClaimed', { day, reward: rewardName(door.reward) }));
     } else {
-      setOpeningDoor(door3);
+      setOpeningDoor(door);
     }
   };
 
-    // Click on Gift #4
-  const handleOpenGift4 = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    play('navClick');
-    if (!isDoor1Claimed || !isDoor2Claimed || !isDoor3Claimed) {
-      toast.info(t('christmas.openPreviousGifts'));
-      return;
-    }
-    if (isDoor4Claimed) {
-      toast.info(t('christmas.giftAlreadyClaimed', { day: 4, reward: rewardName(door4.reward) }));
-    } else {
-      setOpeningDoor(door4);
-    }
+  // Click on the currently focused active gift
+  const handleOpenActiveGift = (e?: React.MouseEvent) => {
+    handleOpenGift(activeDay, e);
   };
 
-  // Click on Gift #5
-  const handleOpenGift5 = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    play('navClick');
-    if (!isDoor1Claimed || !isDoor2Claimed || !isDoor3Claimed || !isDoor4Claimed) {
-      toast.info(t('christmas.openPreviousGifts'));
-      return;
-    }
-    if (isDoor5Claimed) {
-      toast.info(t('christmas.giftAlreadyClaimed', { day: 5, reward: rewardName(door5.reward) }));
-    } else {
-      setOpeningDoor(door5);
-    }
-  };
-
-  // Click on Gift #6
-  const handleOpenGift6 = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    play('navClick');
-    if (!isDoor1Claimed || !isDoor2Claimed || !isDoor3Claimed || !isDoor4Claimed || !isDoor5Claimed) {
-      toast.info(t('christmas.openPreviousGifts'));
-      return;
-    }
-    if (isDoor6Claimed) {
-      toast.info(t('christmas.giftAlreadyClaimed', { day: 6, reward: rewardName(door6.reward) }));
-    } else {
-      setOpeningDoor(door6);
-    }
-  };
-
-  // Click on Gift #7
-  const handleOpenGift7 = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    play('navClick');
-    if (!isDoor1Claimed || !isDoor2Claimed || !isDoor3Claimed || !isDoor4Claimed || !isDoor5Claimed || !isDoor6Claimed) {
-      toast.info(t('christmas.openPreviousGifts'));
-      return;
-    }
-    if (isDoor7Claimed) {
-      toast.info(t('christmas.giftAlreadyClaimed', { day: 7, reward: rewardName(door7.reward) }));
-    } else {
-      setOpeningDoor(door7);
-    }
-  };
-
-  // Click on Gift #8
-  const handleOpenGift8 = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    play('navClick');
-    if (!isDoor1Claimed || !isDoor2Claimed || !isDoor3Claimed || !isDoor4Claimed || !isDoor5Claimed || !isDoor6Claimed || !isDoor7Claimed) {
-      toast.info(t('christmas.openPreviousGifts'));
-      return;
-    }
-    if (isDoor8Claimed) {
-      toast.info(t('christmas.giftAlreadyClaimed', { day: 8, reward: rewardName(door8.reward) }));
-    } else {
-      setOpeningDoor(door8);
-    }
-  };
-
-  // Click on Gift #9
-  const handleOpenGift9 = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    play('navClick');
-    if (!isDoor1Claimed || !isDoor2Claimed || !isDoor3Claimed || !isDoor4Claimed || !isDoor5Claimed || !isDoor6Claimed || !isDoor7Claimed || !isDoor8Claimed) {
-      toast.info(t('christmas.openPreviousGifts'));
-      return;
-    }
-    if (isDoor9Claimed) {
-      toast.info(t('christmas.giftAlreadyClaimed', { day: 9, reward: rewardName(door9.reward) }));
-    } else {
-      setOpeningDoor(door9);
-    }
-  };
-
-  // Click on Gift #10
-  const handleOpenGift10 = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    play('navClick');
-    if (!isDoor1Claimed || !isDoor2Claimed || !isDoor3Claimed || !isDoor4Claimed || !isDoor5Claimed || !isDoor6Claimed || !isDoor7Claimed || !isDoor8Claimed || !isDoor9Claimed) {
-      toast.info(t('christmas.openPreviousGifts'));
-      return;
-    }
-    if (isDoor10Claimed) {
-      toast.info(t('christmas.giftAlreadyClaimed', { day: 10, reward: rewardName(door10.reward) }));
-    } else {
-      setOpeningDoor(door10);
-    }
-  };
-
-  // Click on Gift #11
-  const handleOpenGift11 = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    play('navClick');
-    if (!isDoor1Claimed || !isDoor2Claimed || !isDoor3Claimed || !isDoor4Claimed || !isDoor5Claimed || !isDoor6Claimed || !isDoor7Claimed || !isDoor8Claimed || !isDoor9Claimed || !isDoor10Claimed) {
-      toast.info(t('christmas.openPreviousGifts'));
-      return;
-    }
-    if (isDoor11Claimed) {
-      toast.info(t('christmas.giftAlreadyClaimed', { day: 11, reward: rewardName(door11.reward) }));
-    } else {
-      setOpeningDoor(door11);
-    }
-  };
-
-  // Click on Gift #12
-  const handleOpenGift12 = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    play('navClick');
-    if (!isDoor1Claimed || !isDoor2Claimed || !isDoor3Claimed || !isDoor4Claimed || !isDoor5Claimed || !isDoor6Claimed || !isDoor7Claimed || !isDoor8Claimed || !isDoor9Claimed || !isDoor10Claimed || !isDoor11Claimed) {
-      toast.info(t('christmas.openPreviousGifts'));
-      return;
-    }
-    if (isDoor12Claimed) {
-      toast.info(t('christmas.giftAlreadyClaimed', { day: 12, reward: rewardName(door12.reward) }));
-    } else {
-      setOpeningDoor(door12);
-    }
-  };
+  // Click handlers for gifts 1 to 12
+  const handleOpenGift1 = (e?: React.MouseEvent) => handleOpenGift(1, e);
+  const handleOpenGift2 = (e?: React.MouseEvent) => handleOpenGift(2, e);
+  const handleOpenGift3 = (e?: React.MouseEvent) => handleOpenGift(3, e);
+  const handleOpenGift4 = (e?: React.MouseEvent) => handleOpenGift(4, e);
+  const handleOpenGift5 = (e?: React.MouseEvent) => handleOpenGift(5, e);
+  const handleOpenGift6 = (e?: React.MouseEvent) => handleOpenGift(6, e);
+  const handleOpenGift7 = (e?: React.MouseEvent) => handleOpenGift(7, e);
+  const handleOpenGift8 = (e?: React.MouseEvent) => handleOpenGift(8, e);
+  const handleOpenGift9 = (e?: React.MouseEvent) => handleOpenGift(9, e);
+  const handleOpenGift10 = (e?: React.MouseEvent) => handleOpenGift(10, e);
+  const handleOpenGift11 = (e?: React.MouseEvent) => handleOpenGift(11, e);
+  const handleOpenGift12 = (e?: React.MouseEvent) => handleOpenGift(12, e);
 
   // Click anywhere else on the scene / other gifts
   const handleOtherGiftsClick = () => {
@@ -744,6 +607,23 @@ export default function AdventCalendarPage() {
             className="w-full h-full object-fill select-none pointer-events-none transition-opacity duration-500"
             draggable={false}
           />
+
+          {/* Active Focused Gift Click Target (covers all days 1 to 25!) */}
+          {activeDay && (
+            <button
+              type="button"
+              onClick={handleOpenActiveGift}
+              style={{
+                left: `${Math.max(0, (focus.x ?? 50) - 7.5)}%`,
+                top: `${Math.max(0, (focus.y ?? 75) - 11)}%`,
+                width: '15%',
+                height: '22%',
+              }}
+              className="absolute z-25 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
+              title={t('christmas.giftNumber', { day: activeDay })}
+              aria-label={t('christmas.giftAria', { day: activeDay })}
+            />
+          )}
 
           {/* Invisible Hitbox on Gift #1 (Bottom Left, visible only when not yet claimed) */}
           {!isDoor1Claimed && (
