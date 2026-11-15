@@ -201,7 +201,9 @@ export default function AdventCalendarPage() {
     claimed: false,
     status: 'available' as const,
   };
-  const isDoor1Claimed = door1.status === 'claimed';
+  // Utilise .claimed (boolean) et non .status pour éviter le bug où
+  // status='future' quand todayDay < day (en DEV, todayDay=1 par défaut)
+  const isDoor1Claimed = door1.claimed;
 
   // Door #2 data
   const door2 = doors.find(d => d.day === 2) || {
@@ -213,7 +215,7 @@ export default function AdventCalendarPage() {
     claimed: false,
     status: 'available' as const,
   };
-  const isDoor2Claimed = door2.status === 'claimed';
+  const isDoor2Claimed = door2.claimed;
 
   // Door #3 data
   const door3 = doors.find(d => d.day === 3) || {
@@ -225,7 +227,7 @@ export default function AdventCalendarPage() {
     claimed: false,
     status: 'available' as const,
   };
-  const isDoor3Claimed = door3.status === 'claimed';
+  const isDoor3Claimed = door3.claimed;
 
   // Door #4 data
   const door4 = doors.find(d => d.day === 4) || {
@@ -237,7 +239,7 @@ export default function AdventCalendarPage() {
     claimed: false,
     status: 'available' as const,
   };
-  const isDoor4Claimed = door4.status === 'claimed';
+  const isDoor4Claimed = door4.claimed;
 
   // Door #5 data
   const door5 = doors.find(d => d.day === 5) || {
@@ -249,7 +251,7 @@ export default function AdventCalendarPage() {
     claimed: false,
     status: 'available' as const,
   };
-  const isDoor5Claimed = door5.status === 'claimed';
+  const isDoor5Claimed = door5.claimed;
 
   // Door #6 data
   const door6 = doors.find(d => d.day === 6) || {
@@ -261,7 +263,7 @@ export default function AdventCalendarPage() {
     claimed: false,
     status: 'available' as const,
   };
-  const isDoor6Claimed = door6.status === 'claimed';
+  const isDoor6Claimed = door6.claimed;
 
   // Door #7 data
   const door7 = doors.find(d => d.day === 7) || {
@@ -273,7 +275,7 @@ export default function AdventCalendarPage() {
     claimed: false,
     status: 'available' as const,
   };
-  const isDoor7Claimed = door7.status === 'claimed';
+  const isDoor7Claimed = door7.claimed;
 
   // Door #8 data
   const door8 = doors.find(d => d.day === 8) || {
@@ -285,7 +287,7 @@ export default function AdventCalendarPage() {
     claimed: false,
     status: 'available' as const,
   };
-  const isDoor8Claimed = door8.status === 'claimed';
+  const isDoor8Claimed = door8.claimed;
 
   // Door #9 data
   const door9 = doors.find(d => d.day === 9) || {
@@ -297,7 +299,7 @@ export default function AdventCalendarPage() {
     claimed: false,
     status: 'available' as const,
   };
-  const isDoor9Claimed = door9.status === 'claimed';
+  const isDoor9Claimed = door9.claimed;
 
   // Door #10 data
   const door10 = doors.find(d => d.day === 10) || {
@@ -309,7 +311,7 @@ export default function AdventCalendarPage() {
     claimed: false,
     status: 'available' as const,
   };
-  const isDoor10Claimed = door10.status === 'claimed';
+  const isDoor10Claimed = door10.claimed;
 
   // Door #11 data
   const door11 = doors.find(d => d.day === 11) || {
@@ -321,7 +323,7 @@ export default function AdventCalendarPage() {
     claimed: false,
     status: 'available' as const,
   };
-  const isDoor11Claimed = door11.status === 'claimed';
+  const isDoor11Claimed = door11.claimed;
 
   // Door #12 data
   const door12 = doors.find(d => d.day === 12) || {
@@ -333,7 +335,7 @@ export default function AdventCalendarPage() {
     claimed: false,
     status: 'available' as const,
   };
-  const isDoor12Claimed = door12.status === 'claimed';
+  const isDoor12Claimed = door12.claimed;
 
   // Active day focus:
   // Automatically progress to the first unclaimed door across all 25 days:
