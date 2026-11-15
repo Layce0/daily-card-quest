@@ -40,6 +40,7 @@ import christmasTreeDay12Img from '/christmas-tree-gifts-day12.jpg';
 import christmasTreeDay13Img from '/christmas-tree-gifts-day13.jpg';
 import christmasTreeDay14Img from '/christmas-tree-gifts-day14.jpg';
 import christmasTreeDay15Img from '/christmas-tree-gifts-day15.jpg';
+import christmasTreeDay16Img from '/christmas-tree-gifts-day16.jpg';
 
 const TREE_BACKGROUNDS: Record<number, string> = {
   1: christmasTreeImg,
@@ -57,6 +58,7 @@ const TREE_BACKGROUNDS: Record<number, string> = {
   13: christmasTreeDay13Img,
   14: christmasTreeDay14Img,
   15: christmasTreeDay15Img,
+  16: christmasTreeDay16Img,
 };
 
 // Focal coordinates (x%, y%) for each gift in the 1024x576 scene
@@ -188,11 +190,11 @@ export default function AdventCalendarPage() {
     ? todayDay
     : (firstUnclaimedDoor ? firstUnclaimedDoor.day : 25);
 
-  // Background scene progression: image updates based on test override or highest claimed day (up to day 15)
+  // Background scene progression: image updates based on test override or highest claimed day (up to day 16)
   const maxClaimedDay = claims.length > 0 ? Math.max(...claims) : 0;
   const sceneDay = hasOverride && todayDay
-    ? Math.min(15, todayDay)
-    : Math.min(15, maxClaimedDay + 1);
+    ? Math.min(16, todayDay)
+    : Math.min(16, maxClaimedDay + 1);
   const currentBgImage = TREE_BACKGROUNDS[sceneDay] || christmasTreeImg;
   const focus = getGiftPosition(activeDay, sceneDay);
 
