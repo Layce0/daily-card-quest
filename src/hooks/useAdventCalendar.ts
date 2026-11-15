@@ -218,7 +218,7 @@ export function useAdventCalendar() {
     return { day, reward: ADVENT_REWARDS[day] ?? {}, claimed, status };
   });
 
-  return { doors, isLoading, todayDay };
+  return { doors, claims, isLoading, todayDay };
 }
 
 export function useClaimAdventDoor() {
@@ -249,7 +249,7 @@ export function useClaimAdventDoor() {
         const { data, error } = await supabase.functions.invoke('claim-advent', {
           body: {
             day,
-            dayOverride: getTodayAdventDay() || day,
+            dayOverride: day,
           },
         });
         if (error) throw error;

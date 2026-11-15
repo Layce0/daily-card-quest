@@ -139,7 +139,7 @@ export default function AdventCalendarPage() {
   const { t } = useTranslation();
   const { user, isAdmin, isModerator } = useAuth();
   const { play } = useSfx();
-  const { doors, todayDay } = useAdventCalendar();
+  const { doors, claims = [], todayDay } = useAdventCalendar();
   const { mutateAsync: claimDoor, isPending: isClaiming } = useClaimAdventDoor();
   const { data: allCards = [] } = useAllCards();
 
@@ -338,10 +338,10 @@ export default function AdventCalendarPage() {
   const isDoor12Claimed = door12.claimed;
 
   // Active day focus:
-  // Automatically progress to the first unclaimed door across all 25 days:
-  // Day 1 -> Day 2 -> Day 3 -> Day 4 -> Day 5 ... -> Day 25!
+  // If user explicitly set a test override (todayDay), focus that day!
+  // Otherwise, automatically progress to the first unclaimed door across all 25 days:
   const firstUnclaimedDoor = doors.find(d => !d.claimed);
-  const activeDay = firstUnclaimedDoor ? firstUnclaimedDoor.day : 25;
+  const activeDay = (todayDay && todayDay >= 1 && todayDay <= 25) ? todayDay : (firstUnclaimedDoor ? firstUnclaimedDoor.day : 25);
   const focus = DAY_FOCUS[activeDay] || { x: 50, y: 70 };
 
   // Background scene progression:
@@ -417,17 +417,25 @@ export default function AdventCalendarPage() {
     if (e) e.stopPropagation();
     play('navClick');
 
-    const previousUnclaimed = doors.filter(d => d.day < day && !d.claimed);
-    if (previousUnclaimed.length > 0) {
-      toast.info(t('christmas.openPreviousGifts'));
-      return;
-    }
-
     const door = doors.find(d => d.day === day);
     if (!door) return;
 
+    // En mode developpement/admin/moderateur, on permet d'ouvrir N'IMPORTE QUEL cadeau directement !
+    if (!isDevOrMod) {
+      const previousUnclaimed = doors.filter(d => d.day < day && !d.claimed);
+      if (previousUnclaimed.length > 0) {
+        toast.info(t('christmas.openPreviousGifts'));
+        return;
+      }
+    }
+
     if (door.claimed) {
-      toast.info(t('christmas.giftAlreadyClaimed', { day, reward: rewardName(door.reward) }));
+      // En mode dev/admin, autoriser la réouverture pour tester l'animation et le booster
+      if (isDevOrMod) {
+        setOpeningDoor(door);
+      } else {
+        toast.info(t('christmas.giftAlreadyClaimed', { day, reward: rewardName(door.reward) }));
+      }
     } else {
       setOpeningDoor(door);
     }
@@ -437,20 +445,6 @@ export default function AdventCalendarPage() {
   const handleOpenActiveGift = (e?: React.MouseEvent) => {
     handleOpenGift(activeDay, e);
   };
-
-  // Click handlers for gifts 1 to 12
-  const handleOpenGift1 = (e?: React.MouseEvent) => handleOpenGift(1, e);
-  const handleOpenGift2 = (e?: React.MouseEvent) => handleOpenGift(2, e);
-  const handleOpenGift3 = (e?: React.MouseEvent) => handleOpenGift(3, e);
-  const handleOpenGift4 = (e?: React.MouseEvent) => handleOpenGift(4, e);
-  const handleOpenGift5 = (e?: React.MouseEvent) => handleOpenGift(5, e);
-  const handleOpenGift6 = (e?: React.MouseEvent) => handleOpenGift(6, e);
-  const handleOpenGift7 = (e?: React.MouseEvent) => handleOpenGift(7, e);
-  const handleOpenGift8 = (e?: React.MouseEvent) => handleOpenGift(8, e);
-  const handleOpenGift9 = (e?: React.MouseEvent) => handleOpenGift(9, e);
-  const handleOpenGift10 = (e?: React.MouseEvent) => handleOpenGift(10, e);
-  const handleOpenGift11 = (e?: React.MouseEvent) => handleOpenGift(11, e);
-  const handleOpenGift12 = (e?: React.MouseEvent) => handleOpenGift(12, e);
 
   // Click anywhere else on the scene / other gifts
   const handleOtherGiftsClick = () => {
@@ -464,6 +458,11 @@ export default function AdventCalendarPage() {
       await claimDoor(day);
       play('collectSuccess');
       setOpeningDoor(null);
+
+      // Si l'utilisateur avait sélectionné ce jour en test, on avance au jour suivant
+      if (todayDay && todayDay === day && day < 25) {
+        setAdventDayOverride(day + 1);
+      }
 
       const door = doors.find(d => d.day === day);
       const isBoosterOrPack = !!(door?.reward.booster || door?.reward.pack);
@@ -553,20 +552,13 @@ export default function AdventCalendarPage() {
         </div>
 
         {/* Claimed badge */}
-        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/80 border border-slate-700/60 text-[11px] font-bold shadow-md">
-          <span className="text-yellow-300 font-black">{t('christmas.dayLabel', { day: activeDay })}</span>
-          {isDoor1Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 1 })}>J1✓</span>}
-          {isDoor2Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 2 })}>J2✓</span>}
-          {isDoor3Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 3 })}>J3✓</span>}
-          {isDoor4Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 4 })}>J4✓</span>}
-          {isDoor5Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 5 })}>J5✓</span>}
-          {isDoor6Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 6 })}>J6✓</span>}
-          {isDoor7Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 7 })}>J7✓</span>}
-          {isDoor8Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 8 })}>J8✓</span>}
-          {isDoor9Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 9 })}>J9✓</span>}
-          {isDoor10Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 10 })}>J10✓</span>}
-          {isDoor11Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 11 })}>J11✓</span>}
-          {isDoor12Claimed && <span className="text-emerald-400 font-black" title={t('christmas.dayClaimed', { day: 12 })}>J12✓</span>}
+        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/80 border border-slate-700/60 text-[11px] font-bold shadow-md max-w-[50vw] overflow-x-auto no-scrollbar">
+          <span className="text-yellow-300 font-black shrink-0">{t('christmas.dayLabel', { day: activeDay })}</span>
+          {claims.slice().sort((a, b) => a - b).map(d => (
+            <span key={d} className="text-emerald-400 font-black shrink-0" title={t('christmas.dayClaimed', { day: d })}>
+              J{d}✓
+            </span>
+          ))}
         </div>
       </header>
 
@@ -610,206 +602,34 @@ export default function AdventCalendarPage() {
             draggable={false}
           />
 
-          {/* Active Focused Gift Click Target (covers all days 1 to 25!) */}
-          {activeDay && (
-            <button
-              type="button"
-              onClick={handleOpenActiveGift}
-              style={{
-                left: `${Math.max(0, (focus.x ?? 50) - 7.5)}%`,
-                top: `${Math.max(0, (focus.y ?? 75) - 11)}%`,
-                width: '15%',
-                height: '22%',
-              }}
-              className="absolute z-25 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-              title={t('christmas.giftNumber', { day: activeDay })}
-              aria-label={t('christmas.giftAria', { day: activeDay })}
-            />
-          )}
+          {/* Interactive Hitbox for ALL 25 Gifts across the scene */}
+          {Array.from({ length: 25 }, (_, i) => i + 1).map((day) => {
+            const coord = DAY_FOCUS[day];
+            if (!coord) return null;
+            const door = doors.find(d => d.day === day);
+            const isClaimed = !!door?.claimed;
+            const isActive = activeDay === day;
 
-          {/* Invisible Hitbox on Gift #1 (Bottom Left, visible only when not yet claimed) */}
-          {!isDoor1Claimed && (
-            <button
-              type="button"
-              onClick={handleOpenGift1}
-              style={{
-                left: '1%',
-                top: '72%',
-                width: '14.8%',
-                height: '22%',
-              }}
-              className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-              title={t('christmas.giftNumber', { day: 1 })}
-              aria-label={t('christmas.giftAria', { day: 1 })}
-            />
-          )}
-
-          {/* Invisible Hitbox on Gift #2 (Blue Box with #2 in front row, active when not yet claimed) */}
-          {!isDoor2Claimed && (
-            <button
-              type="button"
-              onClick={handleOpenGift2}
-              style={{
-                left: '15.2%',
-                top: '72.5%',
-                width: '12.2%',
-                height: '21.5%',
-              }}
-              className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-              title={t('christmas.giftNumber', { day: 2 })}
-              aria-label={t('christmas.giftAria', { day: 2 })}
-            />
-          )}
-
-          {/* Invisible Hitbox on Gift #3 (Orange Box with #3 in front row) */}
-          <button
-            type="button"
-            onClick={handleOpenGift3}
-            style={{
-              left: '25.5%',
-              top: '73%',
-              width: '11.8%',
-              height: '21%',
-            }}
-            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-            title={isDoor3Claimed ? t('christmas.giftClaimedTitle', { day: 3 }) : t('christmas.giftNumber', { day: 3 })}
-            aria-label={t('christmas.giftAria', { day: 3 })}
-          />
-
-          {/* Invisible Hitbox on Gift #4 (Green Box with #4 in front row) */}
-          <button
-            type="button"
-            onClick={handleOpenGift4}
-            style={{
-              left: '36.5%',
-              top: '73%',
-              width: '12%',
-              height: '21%',
-            }}
-            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-            title={isDoor4Claimed ? t('christmas.giftClaimedTitle', { day: 4 }) : t('christmas.giftNumber', { day: 4 })}
-            aria-label={t('christmas.giftAria', { day: 4 })}
-          />
-
-          {/* Invisible Hitbox on Gift #5 (Purple Box with #5 in front row) */}
-          <button
-            type="button"
-            onClick={handleOpenGift5}
-            style={{
-              left: '48.5%',
-              top: '73%',
-              width: '12%',
-              height: '21%',
-            }}
-            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-            title={isDoor5Claimed ? t('christmas.giftClaimedTitle', { day: 5 }) : t('christmas.giftNumber', { day: 5 })}
-            aria-label={t('christmas.giftAria', { day: 5 })}
-          />
-
-          {/* Invisible Hitbox on Gift #6 (Cyan Box with #6 in front row) */}
-          <button
-            type="button"
-            onClick={handleOpenGift6}
-            style={{
-              left: '60.5%',
-              top: '73%',
-              width: '12%',
-              height: '21%',
-            }}
-            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-            title={isDoor6Claimed ? t('christmas.giftClaimedTitle', { day: 6 }) : t('christmas.giftNumber', { day: 6 })}
-            aria-label={t('christmas.giftAria', { day: 6 })}
-          />
-
-          {/* Invisible Hitbox on Gift #7 (Blue Box with #7 on middle row left) */}
-          <button
-            type="button"
-            onClick={handleOpenGift7}
-            style={{
-              left: '6.8%',
-              top: '63%',
-              width: '10.5%',
-              height: '16%',
-            }}
-            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-            title={isDoor7Claimed ? t('christmas.giftClaimedTitle', { day: 7 }) : t('christmas.giftNumber', { day: 7 })}
-            aria-label={t('christmas.giftAria', { day: 7 })}
-          />
-
-          {/* Invisible Hitbox on Gift #8 (Purple Box with #8 on middle row left) */}
-          <button
-            type="button"
-            onClick={handleOpenGift8}
-            style={{
-              left: '15%',
-              top: '61.5%',
-              width: '10.5%',
-              height: '16.5%',
-            }}
-            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-            title={isDoor8Claimed ? t('christmas.giftClaimedTitle', { day: 8 }) : t('christmas.giftNumber', { day: 8 })}
-            aria-label={t('christmas.giftAria', { day: 8 })}
-          />
-
-          {/* Invisible Hitbox on Gift #9 (Green Box with #9) */}
-          <button
-            type="button"
-            onClick={handleOpenGift9}
-            style={{
-              left: '24%',
-              top: '61.5%',
-              width: '10.5%',
-              height: '16.5%',
-            }}
-            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-            title={isDoor9Claimed ? t('christmas.giftClaimedTitle', { day: 9 }) : t('christmas.giftNumber', { day: 9 })}
-            aria-label={t('christmas.giftAria', { day: 9 })}
-          />
-
-          {/* Invisible Hitbox on Gift #10 (Orange/Red Box with #10) */}
-          <button
-            type="button"
-            onClick={handleOpenGift10}
-            style={{
-              left: '34%',
-              top: '60.5%',
-              width: '10.5%',
-              height: '17%',
-            }}
-            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-            title={isDoor10Claimed ? t('christmas.giftClaimedTitle', { day: 10 }) : t('christmas.giftNumber', { day: 10 })}
-            aria-label={t('christmas.giftAria', { day: 10 })}
-          />
-
-          {/* Invisible Hitbox on Gift #11 (Green Box with #11) */}
-          <button
-            type="button"
-            onClick={handleOpenGift11}
-            style={{
-              left: '15%',
-              top: '58%',
-              width: '12.5%',
-              height: '18.5%',
-            }}
-            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-            title={isDoor11Claimed ? t('christmas.giftClaimedTitle', { day: 11 }) : t('christmas.giftNumber', { day: 11 })}
-            aria-label={t('christmas.giftAria', { day: 11 })}
-          />
-
-          {/* Invisible Hitbox on Gift #12 (Blue Box with #12) */}
-          <button
-            type="button"
-            onClick={handleOpenGift12}
-            style={{
-              left: '25%',
-              top: '57%',
-              width: '11.5%',
-              height: '19%',
-            }}
-            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-            title={isDoor12Claimed ? t('christmas.giftClaimedTitle', { day: 12 }) : t('christmas.giftNumber', { day: 12 })}
-            aria-label={t('christmas.giftAria', { day: 12 })}
-          />
+            return (
+              <button
+                key={day}
+                type="button"
+                onClick={(e) => handleOpenGift(day, e)}
+                style={{
+                  left: `${Math.max(0, coord.x - (isActive ? 7.5 : 6))}%`,
+                  top: `${Math.max(0, coord.y - (isActive ? 11 : 9))}%`,
+                  width: isActive ? '15%' : '12%',
+                  height: isActive ? '22%' : '18%',
+                }}
+                className={cn(
+                  "absolute select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-all",
+                  isActive ? "z-25" : "z-20"
+                )}
+                title={isClaimed ? t('christmas.giftClaimedTitle', { day }) : t('christmas.giftNumber', { day })}
+                aria-label={t('christmas.giftAria', { day })}
+              />
+            );
+          })}
         </div>
 
         {/* Floating Zoom Toggle Pill (Top-Right under header) */}
@@ -854,7 +674,7 @@ export default function AdventCalendarPage() {
             <span>•</span>
             <button
               onClick={() => {
-                const nextDay = activeDay === 1 ? 2 : activeDay === 2 ? 3 : activeDay === 3 ? 25 : 1;
+                const nextDay = activeDay < 25 ? activeDay + 1 : 1;
                 setAdventDayOverride(nextDay);
                 toast.info(t('christmas.focusDay', { day: nextDay }));
               }}
