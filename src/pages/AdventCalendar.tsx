@@ -103,14 +103,18 @@ function getGiftPosition(day: number, sceneDay: number): { x: number; y: number 
     return { x: 76.5, y: 86 };
   }
   // Day 13: In day 13 image, red box labeled 13 is on the left of 25
-  if (day === 13 && sceneDay >= 12) {
-    return { x: 38, y: 69 };
+  if (day === 13 && sceneDay >= 13) {
+    return { x: 38.5, y: 69 };
   }
-  // Day 12: In day 11/12 images, blue box labeled 12
-  if (day === 12 && sceneDay >= 11) {
+  // Day 12: In day 12 image, front box is at bottom center-left
+  if (day === 12 && sceneDay >= 12) {
+    return { x: 38.5, y: 84 };
+  }
+  // Day 11: In day 11 image, gift is at the blue box on the tree
+  if (day === 11 && sceneDay >= 11) {
     return { x: 36.5, y: 56 };
   }
-  // Day 11: In day 10/11 images, on left stand
+  // Day 11 on left stand in day 10 image
   if (day === 11 && sceneDay >= 10) {
     return { x: 26.5, y: 56.5 };
   }
