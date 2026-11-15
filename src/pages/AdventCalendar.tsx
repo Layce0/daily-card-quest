@@ -38,6 +38,8 @@ import christmasTreeDay10Img from '/christmas-tree-gifts-day10.jpg';
 import christmasTreeDay11Img from '/christmas-tree-gifts-day11.jpg';
 import christmasTreeDay12Img from '/christmas-tree-gifts-day12.jpg';
 import christmasTreeDay13Img from '/christmas-tree-gifts-day13.jpg';
+import christmasTreeDay14Img from '/christmas-tree-gifts-day14.jpg';
+import christmasTreeDay15Img from '/christmas-tree-gifts-day15.jpg';
 
 const TREE_BACKGROUNDS: Record<number, string> = {
   1: christmasTreeImg,
@@ -53,6 +55,8 @@ const TREE_BACKGROUNDS: Record<number, string> = {
   11: christmasTreeDay11Img,
   12: christmasTreeDay12Img,
   13: christmasTreeDay13Img,
+  14: christmasTreeDay14Img,
+  15: christmasTreeDay15Img,
 };
 
 // Focal coordinates (x%, y%) for each gift in the 1024x576 scene
@@ -91,16 +95,32 @@ const DAY_FOCUS_BASE: Record<number, { x: number; y: number }> = {
 
 /** Returns the exact focus and hitbox position depending on current scene progression */
 function getGiftPosition(day: number, sceneDay: number): { x: number; y: number } {
-  // When gifts 8, 9, 10 are claimed, gifts 11 & 12 dropped down to the floor in day10-12 images
-  if (day === 11 && sceneDay >= 10) {
-    return { x: 20.5, y: 68 };
+  // Day 14 & 15: In day 14/15 images, gift 14 is blue box and gift 15 is green box in front right
+  if (day === 14 && sceneDay >= 14) {
+    return { x: 67, y: 86 };
   }
-  if (day === 12 && sceneDay >= 10) {
-    return { x: 30.5, y: 68 };
+  if (day === 15 && sceneDay >= 14) {
+    return { x: 76.5, y: 86 };
   }
-  // In day 13 image, gift 13 appears on the floor next to 25
+  // Day 13: In day 13 image, red box labeled 13 is on the left of 25
   if (day === 13 && sceneDay >= 12) {
-    return { x: 37, y: 68 };
+    return { x: 38, y: 69 };
+  }
+  // Day 12: In day 11/12 images, blue box labeled 12
+  if (day === 12 && sceneDay >= 11) {
+    return { x: 36.5, y: 56 };
+  }
+  // Day 11: In day 10/11 images, on left stand
+  if (day === 11 && sceneDay >= 10) {
+    return { x: 26.5, y: 56.5 };
+  }
+  // Day 10: In day 10 image, red box labeled 10 in front center-left
+  if (day === 10 && sceneDay >= 9) {
+    return { x: 38.5, y: 69 };
+  }
+  // Day 9: In day 9 image, green box labeled 9 in front left
+  if (day === 9 && sceneDay >= 8) {
+    return { x: 29.5, y: 70 };
   }
   return DAY_FOCUS_BASE[day] || { x: 50, y: 70 };
 }
@@ -167,11 +187,11 @@ export default function AdventCalendarPage() {
     ? todayDay
     : (firstUnclaimedDoor ? firstUnclaimedDoor.day : 25);
 
-  // Background scene progression: image updates based on test override or highest claimed day (up to day 13)
+  // Background scene progression: image updates based on test override or highest claimed day (up to day 15)
   const maxClaimedDay = claims.length > 0 ? Math.max(...claims) : 0;
   const sceneDay = hasOverride && todayDay
-    ? Math.min(13, todayDay)
-    : Math.min(13, maxClaimedDay + 1);
+    ? Math.min(15, todayDay)
+    : Math.min(15, maxClaimedDay + 1);
   const currentBgImage = TREE_BACKGROUNDS[sceneDay] || christmasTreeImg;
   const focus = getGiftPosition(activeDay, sceneDay);
 
@@ -425,9 +445,8 @@ export default function AdventCalendarPage() {
               onClick={async () => {
                 await resetAdventTestClaims(user?.id);
                 setAdventDayOverride(null);
-                queryClient.setQueriesData({ queryKey: ['advent-claims', user?.id] }, []);
-                queryClient.setQueriesData({ queryKey: ['advent-claims'] }, []);
-                await queryClient.invalidateQueries({ queryKey: ['advent-claims'] });
+                queryClient.setQueryData(['advent-claims', user?.id, 'preview'], []);
+                await queryClient.invalidateQueries({ queryKey: ['advent-claims', user?.id] });
                 setOpeningDoor(null);
                 toast.info(t('christmas.testResetDone'));
               }}
