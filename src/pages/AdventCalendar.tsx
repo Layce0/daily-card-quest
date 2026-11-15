@@ -90,7 +90,7 @@ const DAY_FOCUS_BASE: Record<number, { x: number; y: number }> = {
 };
 
 /** Returns the exact focus and hitbox position depending on current scene progression */
-export function getGiftPosition(day: number, sceneDay: number): { x: number; y: number } {
+function getGiftPosition(day: number, sceneDay: number): { x: number; y: number } {
   // When gifts 8, 9, 10 are claimed, gifts 11 & 12 dropped down to the floor in day10-12 images
   if (day === 11 && sceneDay >= 10) {
     return { x: 20.5, y: 68 };
@@ -383,7 +383,7 @@ export default function AdventCalendarPage() {
                 }}
                 className={cn(
                   "absolute select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-all",
-                  isActive ? "z-30" : isClaimed ? "z-10 pointer-events-none" : "z-20"
+                  isActive ? "z-[25]" : isClaimed && !isPreview ? "z-10 pointer-events-none" : "z-20"
                 )}
                 title={isClaimed ? t('christmas.giftClaimedTitle', { day }) : t('christmas.giftNumber', { day })}
                 aria-label={t('christmas.giftAria', { day })}
