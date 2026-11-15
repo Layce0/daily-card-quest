@@ -869,7 +869,12 @@
     "rewardFallback": "Reward",
     "badgeLabel": "Advent Calendar",
     "badgeTitle": "FLIPZ Advent Calendar",
-    "openAdventAria": "Open the Advent Calendar"
+    "openAdventAria": "Open the Advent Calendar",
+    "merryChristmas": "🎄 Merry Christmas! 🎅",
+    "merryChristmasSubtitle": "All Advent Calendar doors have been opened!",
+    "merryChristmasMessage": "Congratulations on completing the FLIPZ Advent Calendar! May holiday magic brighten your card collection.",
+    "admireTree": "Admire the Tree 🌟",
+    "treeFocus": "Tree Focus 🎄"
   },
   "confirmEmail": {
     "title": "Confirm your email address",

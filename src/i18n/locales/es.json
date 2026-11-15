@@ -869,7 +869,12 @@
     "rewardFallback": "Recompensa",
     "badgeLabel": "Calendario de Adviento",
     "badgeTitle": "Calendario de Adviento FLIPZ",
-    "openAdventAria": "Abrir el calendario de Adviento"
+    "openAdventAria": "Abrir el calendario de Adviento",
+    "merryChristmas": "🎄 ¡Feliz Navidad! 🎅",
+    "merryChristmasSubtitle": "¡Todas las puertas del Calendario han sido abiertas!",
+    "merryChristmasMessage": "¡Felicitaciones por completar el Calendario de Adviento FLIPZ! Que la magia de las fiestas ilumine tu colección.",
+    "admireTree": "Admirar el Árbol 🌟",
+    "treeFocus": "Foco Árbol 🎄"
   },
   "confirmEmail": {
     "title": "Confirma tu correo electrónico",

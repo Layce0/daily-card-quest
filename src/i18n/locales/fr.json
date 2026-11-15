@@ -869,7 +869,12 @@
     "rewardFallback": "Récompense",
     "badgeLabel": "Calendrier de l'Avent",
     "badgeTitle": "Calendrier de l'Avent FLIPZ",
-    "openAdventAria": "Ouvrir le calendrier de l'Avent"
+    "openAdventAria": "Ouvrir le calendrier de l'Avent",
+    "merryChristmas": "🎄 Joyeux Noël ! 🎅",
+    "merryChristmasSubtitle": "Toutes les fenêtres du Calendrier ont été ouvertes !",
+    "merryChristmasMessage": "Félicitations pour avoir complété le Calendrier de l'Avent FLIPZ ! Que la magie des fêtes illumine votre collection de cartes.",
+    "admireTree": "Admirer le Sapin 🌟",
+    "treeFocus": "Focus Sapin 🎄"
   },
   "confirmEmail": {
     "title": "Confirmez votre adresse email",

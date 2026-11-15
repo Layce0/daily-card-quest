@@ -18,7 +18,7 @@ import { useSfx } from '@/hooks/useSfx';
 import type { PackAnimationType } from '@/components/PackOpeningAnimation';
 import type { GameCard } from '@/types/card';
 import { toast } from 'sonner';
-import { ChevronLeft, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ZoomIn, ZoomOut, RotateCcw, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { drawChristmasPackCards, CHRISTMAS_BOOSTER_IMAGE_URL } from '@/lib/christmasBooster';
 import { localizePackName, localizePotionName } from '@/lib/catalogI18n';
@@ -50,6 +50,8 @@ import christmasTreeDay22Img from '/christmas-tree-gifts-day22.jpg';
 import christmasTreeDay23Img from '/christmas-tree-gifts-day23.jpg';
 import christmasTreeDay24Img from '/christmas-tree-gifts-day24.jpg';
 import christmasTreeDay25Img from '/christmas-tree-gifts-day25.jpg';
+import christmasTreeCompletedImg from '/christmas-tree-completed.jpg';
+import { MerryChristmasDialog } from '@/components/christmas/MerryChristmasDialog';
 
 const TREE_BACKGROUNDS: Record<number, string> = {
   1: christmasTreeImg,
@@ -201,6 +203,8 @@ export default function AdventCalendarPage() {
 
   const [openingDoor, setOpeningDoor] = useState<AdventDoor | null>(null);
   const [isZoomed, setIsZoomed] = useState(true);
+  const [showMerryChristmasModal, setShowMerryChristmasModal] = useState(false);
+  const lastClaimedDayRef = useRef<number | null>(null);
 
   // Pack reveal state (opens full booster flow)
   const [packRevealCards, setPackRevealCards] = useState<GameCard[]>([]);
@@ -251,12 +255,21 @@ export default function AdventCalendarPage() {
     : (firstUnclaimedDoor ? firstUnclaimedDoor.day : 25);
 
   // Background scene progression: image updates based on test override or highest claimed day (up to day 25)
+  const isDay25Claimed = claims.includes(25);
   const maxClaimedDay = claims.length > 0 ? Math.max(...claims) : 0;
   const sceneDay = hasOverride && todayDay
     ? Math.min(25, todayDay)
     : Math.min(25, maxClaimedDay + 1);
-  const currentBgImage = TREE_BACKGROUNDS[sceneDay] || christmasTreeImg;
-  const focus = getGiftPosition(activeDay, sceneDay);
+
+  // If day 25 is claimed, display the completed tree with NO gifts!
+  const currentBgImage = isDay25Claimed
+    ? christmasTreeCompletedImg
+    : (TREE_BACKGROUNDS[sceneDay] || christmasTreeImg);
+
+  const treeFocus = { x: 50, y: 46 };
+  const focus = isDay25Claimed
+    ? treeFocus
+    : getGiftPosition(activeDay, sceneDay);
 
   // Camera transform calculations
   const { scale, tx, ty } = useMemo(() => {
@@ -275,16 +288,16 @@ export default function AdventCalendarPage() {
       };
     }
 
-    // Zoomed view: focus on active gift
+    // Zoomed view: focus on active gift or tree
     const coverScale = Math.max(W / 1024, H / 576);
-    const zoomScale = coverScale * 1.35;
+    const zoomScale = coverScale * (isDay25Claimed ? 1.4 : 1.35);
     const renderedW = 1024 * zoomScale;
     const renderedH = 576 * zoomScale;
 
     const targetX = (focus.x / 100) * renderedW;
     const targetY = (focus.y / 100) * renderedH;
     const desiredX = W * 0.5;
-    const desiredY = H * 0.74;
+    const desiredY = isDay25Claimed ? H * 0.48 : H * 0.74;
 
     let targetTx = desiredX - targetX;
     let targetTy = desiredY - targetY;
@@ -292,7 +305,7 @@ export default function AdventCalendarPage() {
     targetTy = Math.min(0, Math.max(H - renderedH, targetTy));
 
     return { scale: zoomScale, tx: targetTx, ty: targetTy };
-  }, [containerSize, isZoomed, focus]);
+  }, [containerSize, isZoomed, focus, isDay25Claimed]);
 
   // Handle gift click (universal for days 1 to 25)
   const handleOpenGift = (day: number, e?: React.MouseEvent) => {
@@ -335,7 +348,9 @@ export default function AdventCalendarPage() {
   // Claim reward -> immediately opens the Booster Pack reveal flow!
   const handleClaim = async (day: number) => {
     try {
+      lastClaimedDayRef.current = day;
       const receipt = await claimDoor(day);
+      const isDay25 = day === 25;
       const cards = receipt.simulated
         ? await drawChristmasPackCards({
           count: receipt.reward.pack?.cardCount ?? 5,
@@ -362,8 +377,14 @@ export default function AdventCalendarPage() {
         play('packTear');
       } else if (receipt.alreadyClaimed) {
         toast.info(t('christmas.giftAlreadyClaimed', { day, reward: rewardName(receipt.reward) }));
+        if (isDay25) {
+          setShowMerryChristmasModal(true);
+        }
       } else {
         toast.success(t('christmas.giftClaimedSuccess', { day }));
+        if (isDay25) {
+          setShowMerryChristmasModal(true);
+        }
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t('christmas.claimError'));
@@ -446,8 +467,29 @@ export default function AdventCalendarPage() {
             draggable={false}
           />
 
-          {/* Interactive Hitbox for ALL 25 Gifts across the scene */}
-          {Array.from({ length: 25 }, (_, i) => i + 1).map((day) => {
+          {/* Interactive Tree Hitbox when completed (day 25 claimed) */}
+          {isDay25Claimed && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                play('legendaryReveal');
+                setShowMerryChristmasModal(true);
+              }}
+              style={{
+                left: '28%',
+                top: '12%',
+                width: '44%',
+                height: '70%',
+              }}
+              className="absolute select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:scale-95 transition-transform z-30"
+              title={t('christmas.admireTree')}
+              aria-label={t('christmas.merryChristmas')}
+            />
+          )}
+
+          {/* Interactive Hitbox for gifts across the scene (hidden when all gifts are opened) */}
+          {!isDay25Claimed && Array.from({ length: 25 }, (_, i) => i + 1).map((day) => {
             const coord = getGiftPosition(day, sceneDay);
             const door = doors.find(d => d.day === day);
             const isClaimed = !!door?.claimed;
@@ -475,6 +517,24 @@ export default function AdventCalendarPage() {
           })}
         </div>
 
+        {/* Celebratory Floating Joyeux Noël Banner */}
+        {isDay25Claimed && (
+          <div 
+            onClick={(e) => {
+              e.stopPropagation();
+              play('legendaryReveal');
+              setShowMerryChristmasModal(true);
+            }}
+            className="absolute top-16 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-red-600/90 via-amber-500/90 to-emerald-600/90 border border-yellow-300/60 shadow-[0_0_20px_rgba(234,179,8,0.4)] backdrop-blur-md cursor-pointer animate-pulse active:scale-95 transition-transform"
+          >
+            <Sparkles className="w-4 h-4 text-yellow-300 animate-spin" style={{ animationDuration: '4s' }} />
+            <span className="text-xs font-black tracking-wider text-yellow-100 uppercase drop-shadow">
+              {t('christmas.merryChristmas')}
+            </span>
+            <Sparkles className="w-4 h-4 text-yellow-300" />
+          </div>
+        )}
+
         {/* Floating Zoom Toggle Pill (Top-Right under header) */}
         <button
           type="button"
@@ -493,7 +553,7 @@ export default function AdventCalendarPage() {
           ) : (
             <>
               <ZoomIn className="w-3.5 h-3.5 text-yellow-300" />
-              <span>{t('christmas.zoomDay', { day: activeDay })}</span>
+              <span>{isDay25Claimed ? t('christmas.treeFocus') : t('christmas.zoomDay', { day: activeDay })}</span>
             </>
           )}
         </button>
@@ -528,6 +588,18 @@ export default function AdventCalendarPage() {
             >
               {t('christmas.focusDayShort', { day: activeDay })}
             </button>
+            <span>•</span>
+            <button
+              onClick={async () => {
+                if (!claims.includes(25)) {
+                  await claimDoor(25);
+                }
+                setShowMerryChristmasModal(true);
+              }}
+              className="hover:text-amber-100 underline transition-colors"
+            >
+              J25 Noël 🎉
+            </button>
           </div>
         )}
 
@@ -550,10 +622,19 @@ export default function AdventCalendarPage() {
         onClose={() => {
           setIsPackRevealing(false);
           setPackRevealCards([]);
+          if (lastClaimedDayRef.current === 25 || isDay25Claimed) {
+            setShowMerryChristmasModal(true);
+          }
         }}
         packType={packRevealType}
         packName={packRevealName}
         packImageUrl={packRevealImage}
+      />
+
+      {/* Grand "Joyeux Noël" Celebration Dialog */}
+      <MerryChristmasDialog
+        isOpen={showMerryChristmasModal}
+        onClose={() => setShowMerryChristmasModal(false)}
       />
 
       {/* Bottom Navigation */}
