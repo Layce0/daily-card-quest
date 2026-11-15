@@ -95,12 +95,13 @@ const DAY_FOCUS_BASE: Record<number, { x: number; y: number }> = {
 
 /** Returns the exact focus and hitbox position depending on current scene progression */
 function getGiftPosition(day: number, sceneDay: number): { x: number; y: number } {
-  // Day 14 & 15: In day 14/15 images, gift 14 is blue box and gift 15 is green box in front right
+  // Day 14: In day 14 image, green box labeled 14 in front right
   if (day === 14 && sceneDay >= 14) {
-    return { x: 67, y: 86 };
+    return { x: 76.5, y: 84.5 };
   }
+  // Day 15: Red box labeled 15 in front right
   if (day === 15 && sceneDay >= 14) {
-    return { x: 76.5, y: 86 };
+    return { x: 85, y: 84.5 };
   }
   // Day 13: In day 13 image, purple box labeled 13 is in the front right row
   if (day === 13 && sceneDay >= 13) {
