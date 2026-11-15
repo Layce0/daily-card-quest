@@ -1,14 +1,12 @@
-import { useState, useMemo, memo } from 'react';
+import { useState, useMemo, useRef, memo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Search, Sparkles, Check, Crown } from 'lucide-react';
 import { GameCard } from '@/types/card';
-import { useAllCards, saveCardObtainedAt } from '@/hooks/useCards';
-import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/integrations/supabase/client';
+import { useAllCards } from '@/hooks/useCards';
 import { useSfx } from '@/hooks/useSfx';
-import { cardDisplayColor, isChristmasRarity } from '@/lib/boosterAppearance';
+import { cardDisplayColor } from '@/lib/boosterAppearance';
 import { toast } from 'sonner';
 
 interface CardSelectorDialogProps {
@@ -16,7 +14,8 @@ interface CardSelectorDialogProps {
   onOpenChange: (open: boolean) => void;
   targetRarity: 'rare' | 'epic' | 'legendary' | 'event';
   title?: string;
-  onCardSelected?: (card: GameCard) => void;
+  eligibleCardIds: string[];
+  onCardSelected: (card: GameCard) => void | Promise<void>;
 }
 
 export const CardSelectorDialog = memo(({
@@ -24,25 +23,21 @@ export const CardSelectorDialog = memo(({
   onOpenChange,
   targetRarity,
   title,
+  eligibleCardIds,
   onCardSelected,
 }: CardSelectorDialogProps) => {
   const { data: allCards = [] } = useAllCards();
-  const { user } = useAuth();
   const { play } = useSfx();
   const [search, setSearch] = useState('');
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLock = useRef(false);
 
   // Filter cards by rarity
   const eligibleCards = useMemo(() => {
-    return allCards.filter(card => {
-      const isEvent = isChristmasRarity(card.custom_rarity) || !!card.custom_rarity || !!card.booster_id;
-      if (targetRarity === 'event') {
-        return isEvent;
-      }
-      return !card.booster_id && card.rarity === targetRarity;
-    });
-  }, [allCards, targetRarity]);
+    const allowed = new Set(eligibleCardIds);
+    return allCards.filter(card => allowed.has(card.id));
+  }, [allCards, eligibleCardIds]);
 
   // Search filter
   const filteredCards = useMemo(() => {
@@ -55,18 +50,20 @@ export const CardSelectorDialog = memo(({
   }, [eligibleCards, search]);
 
   const handleClaim = async () => {
+    if (submitLock.current) return;
     const card = eligibleCards.find(c => c.id === selectedCardId);
     if (!card) return;
 
+    submitLock.current = true;
     setIsSubmitting(true);
     try {
       play('navClick');
-      if (onCardSelected) {
-        onCardSelected(card);
-      }
-      if (!onCardSelected) onOpenChange(false);
+      await onCardSelected(card);
       setSelectedCardId(null);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Choix impossible.');
     } finally {
+      submitLock.current = false;
       setIsSubmitting(false);
     }
   };

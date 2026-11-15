@@ -90,7 +90,7 @@ export async function autoTranslateCardUniversal(input: CardInputForTranslation)
     title_en,
     title_es,
     description: desc_fr,
-    description_en,
-    description_es,
+    description_en: desc_en,
+    description_es: desc_es,
   };
 }

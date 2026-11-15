@@ -7,7 +7,7 @@ export type RarityGuess = 'higher' | 'lower_or_equal';
 export type ChallengeRunStatus = 'active' | 'lost' | 'cashed' | 'won' | 'abandoned';
 
 export const CHALLENGE_RARITIES: ChallengeRarity[] = ['common', 'rare', 'epic', 'legendary'];
-export const CHALLENGE_MAX_STREAK = 10;
+export const CHALLENGE_MAX_STREAK = 20;
 
 export interface ChallengeTier {
   level: number;
@@ -55,6 +55,21 @@ export const CHALLENGE_TIERS: ChallengeTier[] = [
   {
     level: 10,
     coins: 50000,
+    pack: { type: 'ultra', name: 'Coffre Suprême', cardCount: 15 },
+    cardRarity: 'legendary',
+  },
+  { level: 11, coins: 65000 },
+  { level: 12, coins: 85000 },
+  { level: 13, coins: 110000 },
+  { level: 14, coins: 140000 },
+  { level: 15, coins: 180000 },
+  { level: 16, coins: 225000 },
+  { level: 17, coins: 280000 },
+  { level: 18, coins: 340000 },
+  { level: 19, coins: 415000 },
+  {
+    level: 20,
+    coins: 500000,
     pack: { type: 'ultra', name: 'Coffre Suprême', cardCount: 15 },
     cardRarity: 'legendary',
   },

@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      advent_claims: {
+        Row: {
+          claimed_at: string | null
+          day: number
+          id: string
+          reward: Json | null
+          user_id: string
+        }
+        Insert: {
+          claimed_at?: string | null
+          day: number
+          id?: string
+          reward?: Json | null
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string | null
+          day?: number
+          id?: string
+          reward?: Json | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       app_config: {
         Row: {
           id: string
@@ -202,6 +226,24 @@ export type Database = {
           kind?: string
           payload?: Json
           user_id?: string
+        }
+        Relationships: []
+      }
+      challenge_market_prices: {
+        Row: {
+          item_id: string
+          price: number
+          updated_at: string
+        }
+        Insert: {
+          item_id: string
+          price: number
+          updated_at?: string
+        }
+        Update: {
+          item_id?: string
+          price?: number
+          updated_at?: string
         }
         Relationships: []
       }
@@ -1009,6 +1051,7 @@ export type Database = {
         Args: { _cycle_id: number; _item_id: string; _user_id: string }
         Returns: undefined
       }
+      challenge_revive_run: { Args: { _run_id: string }; Returns: Json }
       claim_daily_card_cooldown: {
         Args: {
           _claimed_at: string

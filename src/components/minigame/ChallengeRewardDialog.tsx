@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { PackRevealFlow } from '@/components/shop/PackRevealFlow';
@@ -11,6 +11,7 @@ export function ChallengeRewardDialog({ result, onClose }: { result: ChallengeSt
   const { action } = useMinigame();
   const [busy, setBusy] = useState<string | null>(null);
   const [opened, setOpened] = useState<StoredPack | null>(null);
+  const useLock = useRef(false);
 
   const entries = result?.inventory.filter(entry => !entry.consumed_at) || [];
   // Show only newly delivered entries, not the player's older inventory.
@@ -18,7 +19,8 @@ export function ChallengeRewardDialog({ result, onClose }: { result: ChallengeSt
   const directCards = (result as any)?.cards || [];
 
   const useItem = async (id: string, kind: 'pack' | 'potion') => {
-    if (busy) return;
+    if (useLock.current) return;
+    useLock.current = true;
     setBusy(id);
     try {
       const reply = await action({ action: kind === 'pack' ? 'open' : 'activate', inventoryId: id });
@@ -32,6 +34,7 @@ export function ChallengeRewardDialog({ result, onClose }: { result: ChallengeSt
     } catch (error) { 
       toast.error(error instanceof Error ? error.message : 'Action impossible.'); 
     } finally { 
+      useLock.current = false;
       setBusy(null); 
     }
   };
