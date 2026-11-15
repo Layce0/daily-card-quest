@@ -46,6 +46,7 @@ import christmasTreeDay18Img from '/christmas-tree-gifts-day18.jpg';
 import christmasTreeDay19Img from '/christmas-tree-gifts-day19.jpg';
 import christmasTreeDay20Img from '/christmas-tree-gifts-day20.jpg';
 import christmasTreeDay21Img from '/christmas-tree-gifts-day21.jpg';
+import christmasTreeDay22Img from '/christmas-tree-gifts-day22.jpg';
 
 const TREE_BACKGROUNDS: Record<number, string> = {
   1: christmasTreeImg,
@@ -69,6 +70,7 @@ const TREE_BACKGROUNDS: Record<number, string> = {
   19: christmasTreeDay19Img,
   20: christmasTreeDay20Img,
   21: christmasTreeDay21Img,
+  22: christmasTreeDay22Img,
 };
 
 // Focal coordinates (x%, y%) for each gift in the 1024x576 scene
@@ -107,21 +109,20 @@ const DAY_FOCUS_BASE: Record<number, { x: number; y: number }> = {
 
 /** Returns the exact focus and hitbox position depending on current scene progression */
 function getGiftPosition(day: number, sceneDay: number): { x: number; y: number } {
-  // Day 21+: Shifted positions for remaining boxes once sceneDay >= 20
-  if (day === 21 && sceneDay >= 20) {
-    return { x: 79.0, y: 64.8 };
+  // Day 22+: Layout for remaining boxes in day 22 image
+  if (sceneDay >= 21) {
+    if (day === 22) return { x: 37.1, y: 65.8 };
+    if (day === 23) return { x: 70.6, y: 65.3 };
+    if (day === 24) return { x: 58.6, y: 64.7 };
+    if (day === 25) return { x: 51.6, y: 73.0 };
   }
-  if (day === 22 && sceneDay >= 20) {
-    return { x: 70.0, y: 72.8 };
-  }
-  if (day === 23 && sceneDay >= 20) {
-    return { x: 37.1, y: 73.0 };
-  }
-  if (day === 24 && sceneDay >= 20) {
-    return { x: 62.2, y: 60.0 };
-  }
-  if (day === 25 && sceneDay >= 20) {
-    return { x: 51.0, y: 72.7 };
+  // Day 21 layout
+  if (sceneDay >= 20) {
+    if (day === 21) return { x: 79.0, y: 64.8 };
+    if (day === 22) return { x: 70.0, y: 72.8 };
+    if (day === 23) return { x: 37.1, y: 73.0 };
+    if (day === 24) return { x: 62.2, y: 60.0 };
+    if (day === 25) return { x: 51.0, y: 72.7 };
   }
   // Day 20: In day 20 image, blue box labeled 20
   if (day === 20 && sceneDay >= 19) {
@@ -228,11 +229,11 @@ export default function AdventCalendarPage() {
     ? todayDay
     : (firstUnclaimedDoor ? firstUnclaimedDoor.day : 25);
 
-  // Background scene progression: image updates based on test override or highest claimed day (up to day 21)
+  // Background scene progression: image updates based on test override or highest claimed day (up to day 22)
   const maxClaimedDay = claims.length > 0 ? Math.max(...claims) : 0;
   const sceneDay = hasOverride && todayDay
-    ? Math.min(21, todayDay)
-    : Math.min(21, maxClaimedDay + 1);
+    ? Math.min(22, todayDay)
+    : Math.min(22, maxClaimedDay + 1);
   const currentBgImage = TREE_BACKGROUNDS[sceneDay] || christmasTreeImg;
   const focus = getGiftPosition(activeDay, sceneDay);
 
