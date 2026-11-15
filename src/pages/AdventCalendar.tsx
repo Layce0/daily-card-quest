@@ -2,7 +2,6 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { supabase } from '@/integrations/supabase/client';
 import { Navigation } from '@/components/Navigation';
 import { AdventOpeningDialog } from '@/components/christmas/AdventOpeningDialog';
 import { PackRevealFlow } from '@/components/shop/PackRevealFlow';
@@ -16,13 +15,16 @@ import {
 } from '@/hooks/useAdventCalendar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSfx } from '@/hooks/useSfx';
-import { useAllCards } from '@/hooks/useCards';
-import { saveCardsToUserCollection } from '@/hooks/useCollectBoosterDailyCard';
 import type { PackAnimationType } from '@/components/PackOpeningAnimation';
 import type { GameCard } from '@/types/card';
 import { toast } from 'sonner';
 import { ChevronLeft, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { drawChristmasPackCards, CHRISTMAS_BOOSTER_IMAGE_URL } from '@/lib/christmasBooster';
+import { localizePackName, localizePotionName } from '@/lib/catalogI18n';
+import packNoelImg from '@/assets/pack-noel.png';
+
+// Tree images (progressively updated as gifts are opened)
 import christmasTreeImg from '/christmas-tree-gifts.jpg';
 import christmasTreeDay2Img from '/christmas-tree-gifts-day2.jpg';
 import christmasTreeDay3Img from '/christmas-tree-gifts-day3.jpg';
@@ -37,13 +39,21 @@ import christmasTreeDay11Img from '/christmas-tree-gifts-day11.jpg';
 import christmasTreeDay12Img from '/christmas-tree-gifts-day12.jpg';
 import christmasTreeDay13Img from '/christmas-tree-gifts-day13.jpg';
 
-// Pack assets
-import packStandardImg from '@/assets/pack-standard-5.png';
-import packLuckyImg from '@/assets/pack-lucky-5.png';
-import packUltraImg from '@/assets/pack-ultra-5.png';
-import packNoelImg from '@/assets/pack-noel.png';
-import { drawChristmasPackCards, CHRISTMAS_BOOSTER_IMAGE_URL } from '@/lib/christmasBooster';
-import { localizePackName, localizePotionName } from '@/lib/catalogI18n';
+const TREE_BACKGROUNDS: Record<number, string> = {
+  1: christmasTreeImg,
+  2: christmasTreeDay2Img,
+  3: christmasTreeDay3Img,
+  4: christmasTreeDay4Img,
+  5: christmasTreeDay5Img,
+  6: christmasTreeDay6Img,
+  7: christmasTreeDay7Img,
+  8: christmasTreeDay8Img,
+  9: christmasTreeDay9Img,
+  10: christmasTreeDay10Img,
+  11: christmasTreeDay11Img,
+  12: christmasTreeDay12Img,
+  13: christmasTreeDay13Img,
+};
 
 // Focal coordinates (x%, y%) for each gift in the 1024x576 scene
 const DAY_FOCUS: Record<number, { x: number; y: number }> = {
@@ -74,65 +84,6 @@ const DAY_FOCUS: Record<number, { x: number; y: number }> = {
   25: { x: 50, y: 68 },
 };
 
-// Generates cards with weighted rarities for booster opening
-async function fetchAndGenerateBoosterCards(
-  cachedCards: GameCard[],
-  count = 5,
-  luckMultiplier = 1
-): Promise<GameCard[]> {
-  let pool = cachedCards;
-  if (!pool || pool.length === 0) {
-    const { data } = await supabase.from('cards').select('*');
-    pool = (data || []) as GameCard[];
-  }
-  if (!pool || pool.length === 0) return [];
-
-  const weights: Record<string, number> = {
-    common: 60,
-    rare: Math.round(25 * luckMultiplier),
-    epic: Math.round(12 * luckMultiplier),
-    legendary: Math.round(3 * luckMultiplier),
-  };
-
-  const cardsByRarity: Record<string, GameCard[]> = {
-    common: [],
-    rare: [],
-    epic: [],
-    legendary: [],
-  };
-
-  pool.forEach(c => {
-    const r = (c.rarity || 'common').toLowerCase();
-    if (cardsByRarity[r]) {
-      cardsByRarity[r].push(c);
-    } else {
-      cardsByRarity.common.push(c);
-    }
-  });
-
-  const availableRarities = Object.keys(weights).filter(r => cardsByRarity[r].length > 0);
-  const totalWeight = availableRarities.reduce((sum, r) => sum + (weights[r] || 0), 0);
-
-  const pickRarity = (): string => {
-    let roll = Math.random() * totalWeight;
-    for (const r of availableRarities) {
-      roll -= weights[r];
-      if (roll <= 0) return r;
-    }
-    return availableRarities[0] || 'common';
-  };
-
-  const selected: GameCard[] = [];
-  for (let i = 0; i < count; i++) {
-    const rarity = pickRarity();
-    const subPool = cardsByRarity[rarity];
-    const card = subPool[Math.floor(Math.random() * subPool.length)];
-    selected.push(card);
-  }
-
-  return selected;
-}
-
 export default function AdventCalendarPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -141,17 +92,11 @@ export default function AdventCalendarPage() {
   const { play } = useSfx();
   const { doors, claims = [], todayDay } = useAdventCalendar();
   const { mutateAsync: claimDoor, isPending: isClaiming } = useClaimAdventDoor();
-  const { data: allCards = [] } = useAllCards();
+
+  const isDevOrMod = import.meta.env.DEV || isAdmin || isModerator;
 
   const [openingDoor, setOpeningDoor] = useState<AdventDoor | null>(null);
   const [isZoomed, setIsZoomed] = useState(true);
-
-  useEffect(() => {
-    if (!isChristmasEventActive()) {
-      toast.info(t('christmas.notActive'));
-      navigate('/', { replace: true });
-    }
-  }, [navigate, t]);
 
   // Pack reveal state (opens full booster flow)
   const [packRevealCards, setPackRevealCards] = useState<GameCard[]>([]);
@@ -160,27 +105,30 @@ export default function AdventCalendarPage() {
   const [packRevealName, setPackRevealName] = useState<string>('Booster Standard');
   const [packRevealImage, setPackRevealImage] = useState<string | null>(null);
 
+  // Redirect if event is explicitly turned off
+  useEffect(() => {
+    if (!isChristmasEventActive()) {
+      toast.info(t('christmas.notActive'));
+      navigate('/', { replace: true });
+    }
+  }, [navigate, t]);
+
+  // Container viewport dimensions for camera transform
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerSize, setContainerSize] = useState({
     width: typeof window !== 'undefined' ? window.innerWidth : 390,
     height: typeof window !== 'undefined' ? window.innerHeight - 120 : 700,
   });
 
-  // Track container dimensions dynamically on resize and orientation changes
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-
     const updateSize = () => {
       const rect = el.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
-        setContainerSize({
-          width: rect.width,
-          height: rect.height,
-        });
+        setContainerSize({ width: rect.width, height: rect.height });
       }
     };
-
     updateSize();
     const ro = new ResizeObserver(updateSize);
     ro.observe(el);
@@ -191,204 +139,37 @@ export default function AdventCalendarPage() {
     };
   }, []);
 
-  // Door #1 data
-  const door1 = doors.find(d => d.day === 1) || {
-    day: 1,
-    reward: { 
-      pack: { type: 'noel_common' as const, cardCount: 10, luck: 1.0, name: 'Double Booster de Noël (10 cartes)' }, 
-      message: "🎄 Joyeux 1er Décembre ! Le Calendrier de l'Avent FLIPZ est ouvert !" 
-    },
-    claimed: false,
-    status: 'available' as const,
-  };
-  // Utilise .claimed (boolean) et non .status pour éviter le bug où
-  // status='future' quand todayDay < day (en DEV, todayDay=1 par défaut)
-  const isDoor1Claimed = door1.claimed;
-
-  // Door #2 data
-  const door2 = doors.find(d => d.day === 2) || {
-    day: 2,
-    reward: { 
-      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.2, name: 'Booster de Noël Chanceux' },
-      message: "✨ Booster de Noël Chanceux pour ce 2ème jour !" 
-    },
-    claimed: false,
-    status: 'available' as const,
-  };
-  const isDoor2Claimed = door2.claimed;
-
-  // Door #3 data
-  const door3 = doors.find(d => d.day === 3) || {
-    day: 3,
-    reward: { 
-      pack: { type: 'noel_common' as const, cardCount: 10, luck: 1.0, name: 'Double Booster de Noël (10 cartes)' },
-      message: "🎄 Cadeau du 3 Décembre : Double Booster de Noël (10 cartes) !" 
-    },
-    claimed: false,
-    status: 'available' as const,
-  };
-  const isDoor3Claimed = door3.claimed;
-
-  // Door #4 data
-  const door4 = doors.find(d => d.day === 4) || {
-    day: 4,
-    reward: { 
-      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.2, name: 'Booster de Noël Chanceux' },
-      message: "✨ Booster de Noël Chanceux pour ce 4ème jour !" 
-    },
-    claimed: false,
-    status: 'available' as const,
-  };
-  const isDoor4Claimed = door4.claimed;
-
-  // Door #5 data
-  const door5 = doors.find(d => d.day === 5) || {
-    day: 5,
-    reward: { 
-      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.2, name: 'Booster de Noël Chanceux' },
-      message: "✨ Booster de Noël Chanceux pour ce 5ème jour !" 
-    },
-    claimed: false,
-    status: 'available' as const,
-  };
-  const isDoor5Claimed = door5.claimed;
-
-  // Door #6 data
-  const door6 = doors.find(d => d.day === 6) || {
-    day: 6,
-    reward: { 
-      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.2, name: 'Booster de Noël Chanceux' },
-      message: "✨ Booster de Noël Chanceux pour ce 6ème jour !" 
-    },
-    claimed: false,
-    status: 'available' as const,
-  };
-  const isDoor6Claimed = door6.claimed;
-
-  // Door #7 data
-  const door7 = doors.find(d => d.day === 7) || {
-    day: 7,
-    reward: { 
-      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.2, name: 'Booster de Noël Chanceux' },
-      message: "✨ Booster de Noël Chanceux pour ce 7ème jour !" 
-    },
-    claimed: false,
-    status: 'available' as const,
-  };
-  const isDoor7Claimed = door7.claimed;
-
-  // Door #8 data
-  const door8 = doors.find(d => d.day === 8) || {
-    day: 8,
-    reward: { 
-      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.2, name: 'Booster de Noël Chanceux' },
-      message: "✨ Booster de Noël Chanceux pour ce 8ème jour !" 
-    },
-    claimed: false,
-    status: 'available' as const,
-  };
-  const isDoor8Claimed = door8.claimed;
-
-  // Door #9 data
-  const door9 = doors.find(d => d.day === 9) || {
-    day: 9,
-    reward: { 
-      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.2, name: 'Booster de Noël Chanceux' },
-      message: "✨ Booster de Noël Chanceux pour ce 9ème jour !" 
-    },
-    claimed: false,
-    status: 'available' as const,
-  };
-  const isDoor9Claimed = door9.claimed;
-
-  // Door #10 data
-  const door10 = doors.find(d => d.day === 10) || {
-    day: 10,
-    reward: { 
-      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.3, name: 'Booster de Noël Super Chanceux' },
-      message: "🔥 Booster Super Chanceux pour ce 10ème jour !" 
-    },
-    claimed: false,
-    status: 'available' as const,
-  };
-  const isDoor10Claimed = door10.claimed;
-
-  // Door #11 data
-  const door11 = doors.find(d => d.day === 11) || {
-    day: 11,
-    reward: { 
-      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.3, name: 'Booster de Noël Chanceux' },
-      message: "✨ Booster de Noël Chanceux pour ce 11ème jour !" 
-    },
-    claimed: false,
-    status: 'available' as const,
-  };
-  const isDoor11Claimed = door11.claimed;
-
-  // Door #12 data
-  const door12 = doors.find(d => d.day === 12) || {
-    day: 12,
-    reward: { 
-      pack: { type: 'noel_common' as const, cardCount: 5, luck: 1.4, name: 'Booster de Noël Ultra Chanceux' },
-      message: "🌟 Booster Ultra Chanceux pour ce 12ème jour !" 
-    },
-    claimed: false,
-    status: 'available' as const,
-  };
-  const isDoor12Claimed = door12.claimed;
-
-  // Active day focus:
-  // If user explicitly set a test override (todayDay), focus that day!
-  // Otherwise, automatically progress to the first unclaimed door across all 25 days:
+  // Compute active day:
+  // If user selected an override in test tools, focus that day.
+  // Otherwise, automatically focus the first unclaimed door (Day 1 -> Day 2 -> ... -> Day 25).
   const firstUnclaimedDoor = doors.find(d => !d.claimed);
-  const activeDay = (todayDay && todayDay >= 1 && todayDay <= 25) ? todayDay : (firstUnclaimedDoor ? firstUnclaimedDoor.day : 25);
+  const activeDay = (todayDay && todayDay >= 1 && todayDay <= 25)
+    ? todayDay
+    : (firstUnclaimedDoor ? firstUnclaimedDoor.day : 25);
   const focus = DAY_FOCUS[activeDay] || { x: 50, y: 70 };
 
-  // Background scene progression:
-  const currentBgImage = isDoor12Claimed
-    ? christmasTreeDay13Img
-    : isDoor11Claimed
-      ? christmasTreeDay12Img
-      : isDoor10Claimed
-        ? christmasTreeDay11Img
-        : isDoor9Claimed
-          ? christmasTreeDay10Img
-          : isDoor8Claimed
-            ? christmasTreeDay9Img
-            : isDoor7Claimed
-              ? christmasTreeDay8Img
-              : isDoor6Claimed
-                ? christmasTreeDay7Img
-                : isDoor5Claimed
-                  ? christmasTreeDay6Img
-                  : isDoor4Claimed
-                    ? christmasTreeDay5Img
-                    : isDoor3Claimed
-                      ? christmasTreeDay4Img
-                      : isDoor2Claimed 
-                        ? christmasTreeDay3Img 
-                        : isDoor1Claimed 
-                          ? christmasTreeDay2Img 
-                          : christmasTreeImg;
+  // Background scene progression: image updates based on highest claimed day (up to day 13)
+  const maxClaimedDay = claims.length > 0 ? Math.max(...claims) : 0;
+  const currentBgImage = TREE_BACKGROUNDS[Math.min(13, maxClaimedDay + 1)] || christmasTreeImg;
 
-  // Compute camera stage transform:
-  // - In Full View (!isZoomed): fit entire 1024x576 scene (contain) so ALL 25 gifts + tree are 100% visible
-  // - In Zoom View (isZoomed): cover entire screen + extra zoom focused on the day's gift
+  // Camera transform calculations
   const { scale, tx, ty } = useMemo(() => {
     const W = containerSize.width;
     const H = containerSize.height;
 
     if (!isZoomed) {
-      // Full view (contain): fit the entire 1024x576 scene inside the viewport
+      // Full view: contain entire 1024x576 scene
       const fullScale = Math.min(W / 1024, H / 576);
       const renderedW = 1024 * fullScale;
       const renderedH = 576 * fullScale;
-      const tx = (W - renderedW) / 2;
-      const ty = (H - renderedH) / 2;
-      return { scale: fullScale, tx, ty };
+      return {
+        scale: fullScale,
+        tx: (W - renderedW) / 2,
+        ty: (H - renderedH) / 2,
+      };
     }
 
-    // Zoomed view: cover 100% of the screen + 1.35x zoom on the day's gift
+    // Zoomed view: focus on active gift
     const coverScale = Math.max(W / 1024, H / 576);
     const zoomScale = coverScale * 1.35;
     const renderedW = 1024 * zoomScale;
@@ -396,23 +177,18 @@ export default function AdventCalendarPage() {
 
     const targetX = (focus.x / 100) * renderedW;
     const targetY = (focus.y / 100) * renderedH;
-
-    // Center gift horizontally in viewport
     const desiredX = W * 0.5;
-    // Position gift comfortably in lower area (approx 74% of viewport height) so the tree is framed above
     const desiredY = H * 0.74;
 
-    let tx = desiredX - targetX;
-    let ty = desiredY - targetY;
+    let targetTx = desiredX - targetX;
+    let targetTy = desiredY - targetY;
+    targetTx = Math.min(0, Math.max(W - renderedW, targetTx));
+    targetTy = Math.min(0, Math.max(H - renderedH, targetTy));
 
-    // Clamp so stage edges never reveal empty background when zoomed
-    tx = Math.min(0, Math.max(W - renderedW, tx));
-    ty = Math.min(0, Math.max(H - renderedH, ty));
-
-    return { scale: zoomScale, tx, ty };
+    return { scale: zoomScale, tx: targetTx, ty: targetTy };
   }, [containerSize, isZoomed, focus]);
 
-  // Universal handler for ANY gift from 1 to 25
+  // Handle gift click (universal for days 1 to 25)
   const handleOpenGift = (day: number, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     play('navClick');
@@ -420,7 +196,7 @@ export default function AdventCalendarPage() {
     const door = doors.find(d => d.day === day);
     if (!door) return;
 
-    // En mode developpement/admin/moderateur, on permet d'ouvrir N'IMPORTE QUEL cadeau directement !
+    // In dev / test mode, allow opening ANY door freely without restriction
     if (!isDevOrMod) {
       const previousUnclaimed = doors.filter(d => d.day < day && !d.claimed);
       if (previousUnclaimed.length > 0) {
@@ -430,8 +206,8 @@ export default function AdventCalendarPage() {
     }
 
     if (door.claimed) {
-      // En mode dev/admin, autoriser la réouverture pour tester l'animation et le booster
       if (isDevOrMod) {
+        // In dev mode, allow re-opening already claimed doors to review animations & cards
         setOpeningDoor(door);
       } else {
         toast.info(t('christmas.giftAlreadyClaimed', { day, reward: rewardName(door.reward) }));
@@ -441,15 +217,13 @@ export default function AdventCalendarPage() {
     }
   };
 
-  // Click on the currently focused active gift
-  const handleOpenActiveGift = (e?: React.MouseEvent) => {
-    handleOpenGift(activeDay, e);
-  };
-
-  // Click anywhere else on the scene / other gifts
-  const handleOtherGiftsClick = () => {
-    play('navClick');
-    toast.info(t('christmas.waitMore'));
+  const rewardName = (reward: AdventDoor['reward']) => {
+    if (reward.pack) return localizePackName(reward.pack.name, t);
+    if (reward.booster) return localizePackName(reward.booster.name, t);
+    if (reward.potion) return localizePotionName(reward.potion.name, t);
+    if (reward.shields) return t(reward.shields > 1 ? 'christmas.shieldsCountPlural' : 'christmas.shieldsCount', { count: reward.shields });
+    if (reward.badge) return t('christmas.badgeExclusive');
+    return t('christmas.rewardFallback');
   };
 
   // Claim reward -> immediately opens the Booster Pack reveal flow!
@@ -459,7 +233,7 @@ export default function AdventCalendarPage() {
       play('collectSuccess');
       setOpeningDoor(null);
 
-      // Si l'utilisateur avait sélectionné ce jour en test, on avance au jour suivant
+      // If user had a test day override, smoothly advance focus to the next day
       if (todayDay && todayDay === day && day < 25) {
         setAdventDayOverride(day + 1);
       }
@@ -488,8 +262,6 @@ export default function AdventCalendarPage() {
           pImage = packNoelImg;
         }
 
-        // Generate the 5 cards with proper rarity weights
-        // Tirage officiel depuis le booster spécial Noël créé dans l'admin !
         const generatedCards = await drawChristmasPackCards({
           count: cardCount,
           luck,
@@ -518,17 +290,6 @@ export default function AdventCalendarPage() {
     }
   };
 
-  const rewardName = (reward: AdventDoor['reward']) => {
-    if (reward.pack) return localizePackName(reward.pack.name, t);
-    if (reward.booster) return localizePackName(reward.booster.name, t);
-    if (reward.potion) return localizePotionName(reward.potion.name, t);
-    if (reward.shields) return t(reward.shields > 1 ? 'christmas.shieldsCountPlural' : 'christmas.shieldsCount', { count: reward.shields });
-    if (reward.badge) return t('christmas.badgeExclusive');
-    return t('christmas.rewardFallback');
-  };
-
-  const isDevOrMod = import.meta.env.DEV || isAdmin || isModerator;
-
   return (
     <div className="h-[100dvh] w-full flex flex-col bg-[#0a1628] text-white overflow-hidden pb-16 select-none relative">
       {/* Floating Header */}
@@ -551,7 +312,7 @@ export default function AdventCalendarPage() {
           <p className="text-[10px] text-red-200 font-bold tracking-wide drop-shadow-md">{t('christmas.editionTitle')}</p>
         </div>
 
-        {/* Claimed badge */}
+        {/* Claimed badge chips */}
         <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/80 border border-slate-700/60 text-[11px] font-bold shadow-md max-w-[50vw] overflow-x-auto no-scrollbar">
           <span className="text-yellow-300 font-black shrink-0">{t('christmas.dayLabel', { day: activeDay })}</span>
           {claims.slice().sort((a, b) => a - b).map(d => (
@@ -562,10 +323,13 @@ export default function AdventCalendarPage() {
         </div>
       </header>
 
-      {/* Full-Screen Interactive Viewport: fills 100% of space between header & bottom nav */}
+      {/* Full-Screen Interactive Viewport */}
       <div 
         ref={containerRef}
-        onClick={handleOtherGiftsClick}
+        onClick={() => {
+          play('navClick');
+          toast.info(t('christmas.waitMore'));
+        }}
         className="relative flex-1 w-full h-full overflow-hidden bg-[#070e1b] cursor-pointer"
       >
         {/* Ambient Falling Snowflakes */}
@@ -585,7 +349,7 @@ export default function AdventCalendarPage() {
           ))}
         </div>
 
-        {/* Zoom & Pan Camera Stage (1024x576 native, hardware-accelerated transform) */}
+        {/* Zoom & Pan Camera Stage (1024x576 native scene) */}
         <div
           className="absolute top-0 left-0 transition-transform duration-700 ease-out origin-top-left will-change-transform"
           style={{
@@ -594,7 +358,7 @@ export default function AdventCalendarPage() {
             transform: `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`,
           }}
         >
-          {/* Christmas Tree & Gifts Background Image (Switches to Day 2 scene after Claiming J1) */}
+          {/* Christmas Tree & Gifts Background Image */}
           <img
             src={currentBgImage}
             alt={t('christmas.treeAlt')}
