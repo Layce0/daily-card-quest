@@ -220,6 +220,14 @@ const STAGE_IMAGES_DAY24 = [
   '/christmas/gift-opening/gift24-stage-3.png',
 ] as const;
 
+// Stage images Day 25 (Grand Yellow/Gold box #25 with red ribbon)
+const STAGE_IMAGES_DAY25 = [
+  '/christmas/gift-opening/gift25-stage-0.png',
+  '/christmas/gift-opening/gift25-stage-1.png',
+  '/christmas/gift-opening/gift25-stage-2.png',
+  '/christmas/gift-opening/gift25-stage-3.png',
+] as const;
+
 function getRewardImage(reward: AdventDoor['reward']): string {
   // All Advent boosters are Christmas Boosters with the Christmas pack artwork!
   if (reward.pack || reward.booster) {
@@ -271,6 +279,7 @@ export const AdventOpeningDialog = ({ door, onClose, onClaim, isClaiming }: Adve
       ...STAGE_IMAGES_DAY22,
       ...STAGE_IMAGES_DAY23,
       ...STAGE_IMAGES_DAY24,
+      ...STAGE_IMAGES_DAY25,
     ].forEach((src) => {
       const img = new Image();
       img.src = src;
@@ -301,7 +310,9 @@ export const AdventOpeningDialog = ({ door, onClose, onClaim, isClaiming }: Adve
             : t('christmas.rewardFallback');
   const rewardImg = getRewardImage(door.reward);
   const stageImages =
-    door.day === 24
+    door.day === 25
+      ? STAGE_IMAGES_DAY25
+      : door.day === 24
       ? STAGE_IMAGES_DAY24
       : door.day === 23
       ? STAGE_IMAGES_DAY23
@@ -371,8 +382,11 @@ export const AdventOpeningDialog = ({ door, onClose, onClaim, isClaiming }: Adve
   const isDay22 = door.day === 22;
   const isDay23 = door.day === 23;
   const isDay24 = door.day === 24;
+  const isDay25 = door.day === 25;
 
-  const headerGradient = isDay24
+  const headerGradient = isDay25
+    ? "bg-gradient-to-r from-yellow-500 via-amber-400 to-yellow-500 border-yellow-200/80 shadow-[0_4px_25px_rgba(234,179,8,0.7)]"
+    : isDay24
     ? "bg-gradient-to-r from-purple-700 via-fuchsia-600 to-purple-700 border-fuchsia-300/60 shadow-[0_4px_20px_rgba(168,85,247,0.5)]"
     : isDay23
     ? "bg-gradient-to-r from-blue-600 via-sky-500 to-blue-600 border-sky-300/60 shadow-[0_4px_20px_rgba(14,165,233,0.5)]"
@@ -420,7 +434,9 @@ export const AdventOpeningDialog = ({ door, onClose, onClaim, isClaiming }: Adve
                 ? "bg-gradient-to-r from-blue-700 via-cyan-600 to-blue-700 border-cyan-300/60 shadow-[0_4px_20px_rgba(14,165,233,0.5)]"
                 : "bg-gradient-to-r from-red-600 via-rose-600 to-red-600 border-amber-300/50 shadow-[0_4px_20px_rgba(220,38,38,0.5)]";
 
-  const textColor = isDay24
+  const textColor = isDay25
+    ? "text-yellow-200"
+    : isDay24
     ? "text-fuchsia-300"
     : isDay23
     ? "text-sky-300"
@@ -467,7 +483,9 @@ export const AdventOpeningDialog = ({ door, onClose, onClaim, isClaiming }: Adve
               : isDay2
                 ? "text-cyan-300"
                 : "text-yellow-300";
-  const dotActiveColor = isDay24
+  const dotActiveColor = isDay25
+    ? "bg-yellow-300 shadow-[0_0_12px_rgba(253,224,71,0.9)]"
+    : isDay24
     ? "bg-fuchsia-400 shadow-[0_0_8px_rgba(217,70,239,0.8)]"
     : isDay23
     ? "bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]"
