@@ -18,7 +18,7 @@ import { useSfx } from '@/hooks/useSfx';
 import type { PackAnimationType } from '@/components/PackOpeningAnimation';
 import type { GameCard } from '@/types/card';
 import { toast } from 'sonner';
-import { ChevronLeft, ZoomIn, ZoomOut, RotateCcw, Sparkles } from 'lucide-react';
+import { ChevronLeft, ZoomIn, ZoomOut, RotateCcw, Sparkles, Gift, Check, Lock, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { drawChristmasPackCards, CHRISTMAS_BOOSTER_IMAGE_URL } from '@/lib/christmasBooster';
 import { localizePackName, localizePotionName } from '@/lib/catalogI18n';
@@ -202,7 +202,7 @@ export default function AdventCalendarPage() {
   const isDevOrMod = import.meta.env.DEV || isAdmin || isModerator;
 
   const [openingDoor, setOpeningDoor] = useState<AdventDoor | null>(null);
-  const [isZoomed, setIsZoomed] = useState(true);
+  const [isZoomed, setIsZoomed] = useState(false);
   const [showMerryChristmasModal, setShowMerryChristmasModal] = useState(false);
   const lastClaimedDayRef = useRef<number | null>(null);
 
@@ -223,6 +223,7 @@ export default function AdventCalendarPage() {
 
   // Container viewport dimensions for camera transform
   const containerRef = useRef<HTMLDivElement>(null);
+  const calendarStripRef = useRef<HTMLDivElement>(null);
   const [containerSize, setContainerSize] = useState({
     width: typeof window !== 'undefined' ? window.innerWidth : 390,
     height: typeof window !== 'undefined' ? window.innerHeight - 120 : 700,
@@ -253,6 +254,16 @@ export default function AdventCalendarPage() {
   const activeDay = (!isPreview || hasOverride) && todayDay
     ? todayDay
     : (firstUnclaimedDoor ? firstUnclaimedDoor.day : 25);
+  const activeDoor = doors.find(door => door.day === activeDay);
+  const canOpenActiveDoor = !!activeDoor && (isPreview || (!activeDoor.claimed && activeDoor.status === 'available'));
+
+  useEffect(() => {
+    const strip = calendarStripRef.current;
+    const active = strip?.querySelector<HTMLElement>('[aria-current="date"]');
+    if (strip && active) {
+      strip.scrollLeft = active.offsetLeft - strip.clientWidth / 2 + active.offsetWidth / 2;
+    }
+  }, [activeDay]);
 
   // Background scene progression: image updates based on test override or highest claimed day (up to day 25)
   const isDay25Claimed = claims.includes(25);
@@ -394,7 +405,7 @@ export default function AdventCalendarPage() {
   return (
     <div className="h-[100dvh] w-full flex flex-col bg-[#0a1628] text-white overflow-hidden pb-16 select-none relative">
       {/* Floating Header */}
-      <header className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-4 pt-3 pb-3 bg-gradient-to-b from-black/85 via-black/40 to-transparent backdrop-blur-[2px] pointer-events-auto">
+      <header className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-4 pt-3 pb-2 bg-gradient-to-b from-black/85 via-black/50 to-transparent backdrop-blur-[2px] pointer-events-auto">
         <button
           onClick={() => {
             play('navClick');
@@ -413,18 +424,64 @@ export default function AdventCalendarPage() {
           <p className="text-[10px] text-red-200 font-bold tracking-wide drop-shadow-md">{t('christmas.editionTitle')}</p>
         </div>
 
-        {/* Claimed badge chips */}
-        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/80 border border-slate-700/60 text-[11px] font-bold shadow-md max-w-[50vw] overflow-x-auto no-scrollbar">
-          <span className="text-yellow-300 font-black shrink-0">{t('christmas.dayLabel', { day: activeDay })}</span>
-          {claims.slice().sort((a, b) => a - b).map(d => (
-            <span key={d} className="text-emerald-400 font-black shrink-0" title={t('christmas.dayClaimed', { day: d })}>
-              J{d}✓
-            </span>
-          ))}
+        {/* Claimed badge count */}
+        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/80 border border-slate-700/60 text-[11px] font-bold shadow-md">
+          <span className="text-yellow-300 font-black">{claims.length}/25</span>
+          <span className="text-emerald-400 font-black">🎁</span>
         </div>
       </header>
 
-      {/* Full-Screen Interactive Viewport */}
+      {/* Déroulé d'en haut : Bandeau horizontal déroulant des 25 jours */}
+      <div 
+        ref={calendarStripRef}
+        role="group"
+        aria-label={t('christmas.calendarDays')}
+        className="absolute top-14 left-0 right-0 z-30 flex items-center gap-1.5 px-3 py-1.5 overflow-x-auto no-scrollbar pointer-events-auto bg-gradient-to-b from-black/70 via-black/35 to-transparent backdrop-blur-[2px]"
+      >
+        {doors.map((door) => {
+          const isClaimed = !!door.claimed;
+          const isActive = activeDay === door.day;
+          const isDay25 = door.day === 25;
+
+          return (
+            <button
+              key={door.day}
+              type="button"
+              aria-current={isActive ? 'date' : undefined}
+              aria-label={t(isClaimed ? 'christmas.dayClaimed' : 'christmas.giftNumber', { day: door.day })}
+              onClick={(e) => {
+                e.stopPropagation();
+                play('navClick');
+                if (isPreview) {
+                  setAdventDayOverride(door.day);
+                }
+                handleOpenGift(door.day);
+              }}
+              className={cn(
+                "flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black shrink-0 transition-all active:scale-95 shadow-md border cursor-pointer",
+                isActive
+                  ? "bg-gradient-to-r from-yellow-400 to-amber-500 text-amber-950 border-yellow-200 shadow-[0_0_12px_rgba(250,204,21,0.6)] scale-105"
+                  : isClaimed
+                    ? "bg-emerald-950/75 border-emerald-500/50 text-emerald-300 hover:bg-emerald-900/90"
+                    : isDay25
+                      ? "bg-amber-950/75 border-amber-400/50 text-amber-300 hover:bg-amber-900/90"
+                      : "bg-slate-900/80 border-slate-700/60 text-slate-300 hover:bg-slate-800"
+              )}
+            >
+              <span>J{door.day}</span>
+              {isClaimed ? (
+                <Check className="w-3 h-3 text-emerald-300" aria-hidden="true" />
+              ) : isDay25 ? (
+                <Sparkles className="w-3 h-3 text-yellow-300" aria-hidden="true" />
+              ) : (
+                <Gift className="w-3 h-3 opacity-60" aria-hidden="true" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Full-Screen Interactive Viewport (Design de base) */}
       <div 
         ref={containerRef}
         onClick={() => {
@@ -452,7 +509,7 @@ export default function AdventCalendarPage() {
 
         {/* Zoom & Pan Camera Stage (1024x576 native scene) */}
         <div
-          className="absolute top-0 left-0 transition-transform duration-700 ease-out origin-top-left will-change-transform"
+          className="absolute top-0 left-0 transition-transform duration-700 ease-out origin-top-left will-change-transform motion-reduce:transition-none"
           style={{
             width: '1024px',
             height: '576px',
@@ -477,10 +534,10 @@ export default function AdventCalendarPage() {
                 setShowMerryChristmasModal(true);
               }}
               style={{
-                left: '28%',
-                top: '12%',
-                width: '44%',
-                height: '70%',
+                left: '26%',
+                top: '5%',
+                width: '48%',
+                height: '80%',
               }}
               className="absolute select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:scale-95 transition-transform z-30"
               title={t('christmas.admireTree')}
@@ -517,7 +574,7 @@ export default function AdventCalendarPage() {
           })}
         </div>
 
-        {/* Floating Zoom Toggle Pill (Top-Right under header) */}
+        {/* Floating Zoom Toggle Pill (Top-Right below top strip) */}
         <button
           type="button"
           onClick={(e) => {
@@ -525,7 +582,7 @@ export default function AdventCalendarPage() {
             play('navClick');
             setIsZoomed(z => !z);
           }}
-          className="absolute top-16 right-3 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 hover:bg-black/90 border border-white/25 backdrop-blur-md text-white text-[11px] font-bold shadow-xl active:scale-95 transition-all"
+          className="absolute top-28 right-3 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 hover:bg-black/90 border border-white/25 backdrop-blur-md text-white text-[11px] font-bold shadow-xl active:scale-95 transition-all"
         >
           {isZoomed ? (
             <>
