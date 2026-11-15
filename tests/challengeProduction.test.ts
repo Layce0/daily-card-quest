@@ -12,10 +12,12 @@ test('challenge has twenty consecutive cashout tiers and ends at streak 20', () 
 test('tier 20 pays 500000 coins rather than 50000', () => {
   assert.equal(tierForStreak(20)?.coins, 500000);
 });
-test('tier seven keeps its five ultra cards and guaranteed legendary', () => {
-  assert.equal(CHALLENGE_TIERS[6].pack?.cardCount, 5);
-  assert.equal(CHALLENGE_TIERS[6].pack?.type, 'ultra');
-  assert.equal(CHALLENGE_TIERS[6].cardRarity, 'legendary');
+test('all twenty tiers pay coins only, with no pack, potion or card bonus', () => {
+  for (const tier of CHALLENGE_TIERS) {
+    assert.equal(tier.pack, undefined);
+    assert.equal(tier.potion, undefined);
+    assert.equal(tier.cardRarity, undefined);
+  }
 });
 test('equal rarity only wins the lower-or-equal prediction', () => {
   assert.equal(winsRarityGuess('epic', 'epic', 'higher'), false);
