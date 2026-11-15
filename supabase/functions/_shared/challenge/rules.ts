@@ -23,30 +23,26 @@ export interface ChallengeTier {
   cardRarity?: 'epic' | 'legendary';
 }
 
-// 20 paliers : chaque nouveau palier paie plus que le précédent pour que
-// continuer reste toujours rentable, mais boucler la série devient bien plus
-// rare. Jackpot ×10 pour un gain attendu par partie du même ordre de grandeur.
-// Récompense unique : des pièces, aucun booster ni potion.
 export const CHALLENGE_TIERS: ChallengeTier[] = [
   { level: 1, coins: 15 },
   { level: 2, coins: 40 },
   { level: 3, coins: 100 },
-  { level: 4, coins: 220 },
-  { level: 5, coins: 450 },
-  { level: 6, coins: 850 },
-  { level: 7, coins: 1600 },
-  { level: 8, coins: 3000 },
-  { level: 9, coins: 5500 },
-  { level: 10, coins: 10000 },
-  { level: 11, coins: 15000 },
-  { level: 12, coins: 22000 },
-  { level: 13, coins: 33000 },
-  { level: 14, coins: 48000 },
-  { level: 15, coins: 70000 },
-  { level: 16, coins: 100000 },
-  { level: 17, coins: 145000 },
-  { level: 18, coins: 210000 },
-  { level: 19, coins: 300000 },
+  { level: 4, coins: 250 },
+  { level: 5, coins: 600 },
+  { level: 6, coins: 1400 },
+  { level: 7, coins: 3500 },
+  { level: 8, coins: 8000 },
+  { level: 9, coins: 20000 },
+  { level: 10, coins: 50000 },
+  { level: 11, coins: 65000 },
+  { level: 12, coins: 85000 },
+  { level: 13, coins: 110000 },
+  { level: 14, coins: 140000 },
+  { level: 15, coins: 180000 },
+  { level: 16, coins: 225000 },
+  { level: 17, coins: 280000 },
+  { level: 18, coins: 340000 },
+  { level: 19, coins: 415000 },
   { level: 20, coins: 500000 },
 ];
 
