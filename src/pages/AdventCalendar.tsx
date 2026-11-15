@@ -56,33 +56,54 @@ const TREE_BACKGROUNDS: Record<number, string> = {
 };
 
 // Focal coordinates (x%, y%) for each gift in the 1024x576 scene
-const DAY_FOCUS: Record<number, { x: number; y: number }> = {
-  1:  { x: 8.5, y: 83 },
-  2:  { x: 22, y: 83 },
-  3:  { x: 33, y: 83 },
-  4:  { x: 44, y: 83 },
-  5:  { x: 55, y: 83 },
-  6:  { x: 67, y: 83 },
-  7:  { x: 12, y: 70 },
-  8:  { x: 21, y: 68 },
-  9:  { x: 30, y: 70 },
-  10: { x: 39, y: 68 },
-  11: { x: 21.5, y: 68 },
-  12: { x: 31, y: 68 },
-  13: { x: 37, y: 70 },
-  14: { x: 75, y: 83 },
-  15: { x: 84, y: 83 },
-  16: { x: 93, y: 83 },
-  17: { x: 84, y: 72 },
-  18: { x: 91, y: 70 },
-  19: { x: 71, y: 70 },
-  20: { x: 70, y: 56 },
-  21: { x: 80, y: 58 },
-  22: { x: 78, y: 70 },
-  23: { x: 62, y: 66 },
-  24: { x: 61, y: 56 },
-  25: { x: 50, y: 68 },
+const DAY_FOCUS_BASE: Record<number, { x: number; y: number }> = {
+  // Front row (bottom floor)
+  1:  { x: 9.25, y: 83.5 },
+  2:  { x: 22,   y: 83 },
+  3:  { x: 32.5, y: 84 },
+  4:  { x: 43.5, y: 84 },
+  5:  { x: 55.75, y: 84.5 },
+  6:  { x: 67,   y: 85 },
+  14: { x: 75.75, y: 85 },
+  15: { x: 84.25, y: 84.5 },
+  16: { x: 93,   y: 84 },
+
+  // Middle row
+  7:  { x: 12.25, y: 70.5 },
+  8:  { x: 20.5, y: 68 },
+  9:  { x: 29.5, y: 70 },
+  10: { x: 39,   y: 68 },
+  25: { x: 50.75, y: 68 },
+  23: { x: 62.25, y: 67.75 },
+  19: { x: 71.25, y: 69.75 },
+  22: { x: 77.75, y: 69.75 },
+  17: { x: 84.5, y: 71.5 },
+  18: { x: 90.75, y: 69.75 },
+
+  // Top / back row
+  11: { x: 26.5, y: 55.75 },
+  12: { x: 37,   y: 55 },
+  13: { x: 50,   y: 60 },
+  24: { x: 61.5, y: 55.25 },
+  20: { x: 70.5, y: 55.25 },
+  21: { x: 80,   y: 58.25 },
 };
+
+/** Returns the exact focus and hitbox position depending on current scene progression */
+export function getGiftPosition(day: number, sceneDay: number): { x: number; y: number } {
+  // When gifts 8, 9, 10 are claimed, gifts 11 & 12 dropped down to the floor in day10-12 images
+  if (day === 11 && sceneDay >= 10) {
+    return { x: 20.5, y: 68 };
+  }
+  if (day === 12 && sceneDay >= 10) {
+    return { x: 30.5, y: 68 };
+  }
+  // In day 13 image, gift 13 appears on the floor next to 25
+  if (day === 13 && sceneDay >= 12) {
+    return { x: 37, y: 68 };
+  }
+  return DAY_FOCUS_BASE[day] || { x: 50, y: 70 };
+}
 
 export default function AdventCalendarPage() {
   const navigate = useNavigate();
@@ -90,7 +111,7 @@ export default function AdventCalendarPage() {
   const { t } = useTranslation();
   const { user, isAdmin, isModerator } = useAuth();
   const { play } = useSfx();
-  const { doors, claims = [], todayDay } = useAdventCalendar();
+  const { doors, claims = [], todayDay, isPreview } = useAdventCalendar();
   const { mutateAsync: claimDoor, isPending: isClaiming } = useClaimAdventDoor();
 
   const isDevOrMod = import.meta.env.DEV || isAdmin || isModerator;
@@ -107,11 +128,11 @@ export default function AdventCalendarPage() {
 
   // Redirect if event is explicitly turned off
   useEffect(() => {
-    if (!isChristmasEventActive()) {
+    if (!isPreview && !isChristmasEventActive()) {
       toast.info(t('christmas.notActive'));
       navigate('/', { replace: true });
     }
-  }, [navigate, t]);
+  }, [navigate, t, isPreview]);
 
   // Container viewport dimensions for camera transform
   const containerRef = useRef<HTMLDivElement>(null);
@@ -139,18 +160,20 @@ export default function AdventCalendarPage() {
     };
   }, []);
 
-  // Compute active day:
-  // If user selected an override in test tools, focus that day.
-  // Otherwise, automatically focus the first unclaimed door (Day 1 -> Day 2 -> ... -> Day 25).
+  // Production always focuses today's UTC gift, regardless of missed earlier days.
+  const hasOverride = isPreview && Boolean(localStorage.getItem('flipz_advent_day_override'));
   const firstUnclaimedDoor = doors.find(d => !d.claimed);
-  const activeDay = (todayDay && todayDay >= 1 && todayDay <= 25)
+  const activeDay = (!isPreview || hasOverride) && todayDay
     ? todayDay
     : (firstUnclaimedDoor ? firstUnclaimedDoor.day : 25);
-  const focus = DAY_FOCUS[activeDay] || { x: 50, y: 70 };
 
-  // Background scene progression: image updates based on highest claimed day (up to day 13)
+  // Background scene progression: image updates based on test override or highest claimed day (up to day 13)
   const maxClaimedDay = claims.length > 0 ? Math.max(...claims) : 0;
-  const currentBgImage = TREE_BACKGROUNDS[Math.min(13, maxClaimedDay + 1)] || christmasTreeImg;
+  const sceneDay = hasOverride && todayDay
+    ? Math.min(13, todayDay)
+    : Math.min(13, maxClaimedDay + 1);
+  const currentBgImage = TREE_BACKGROUNDS[sceneDay] || christmasTreeImg;
+  const focus = getGiftPosition(activeDay, sceneDay);
 
   // Camera transform calculations
   const { scale, tx, ty } = useMemo(() => {
@@ -196,17 +219,17 @@ export default function AdventCalendarPage() {
     const door = doors.find(d => d.day === day);
     if (!door) return;
 
-    // In dev / test mode, allow opening ANY door freely without restriction
-    if (!isDevOrMod) {
-      const previousUnclaimed = doors.filter(d => d.day < day && !d.claimed);
-      if (previousUnclaimed.length > 0) {
-        toast.info(t('christmas.openPreviousGifts'));
-        return;
-      }
+    if (!isPreview && !user) {
+      toast.error(t('shop.mustBeConnected'));
+      return;
+    }
+    if (!isPreview && !door.claimed && door.status !== 'available') {
+      toast.info(t('christmas.waitMore'));
+      return;
     }
 
     if (door.claimed) {
-      if (isDevOrMod) {
+      if (isPreview) {
         // In dev mode, allow re-opening already claimed doors to review animations & cards
         setOpeningDoor(door);
       } else {
@@ -229,59 +252,33 @@ export default function AdventCalendarPage() {
   // Claim reward -> immediately opens the Booster Pack reveal flow!
   const handleClaim = async (day: number) => {
     try {
-      await claimDoor(day);
+      const receipt = await claimDoor(day);
+      const cards = receipt.simulated
+        ? await drawChristmasPackCards({
+          count: receipt.reward.pack?.cardCount ?? 5,
+          luck: receipt.reward.pack?.luck ?? 1,
+        })
+        : receipt.cards;
+
       play('collectSuccess');
       setOpeningDoor(null);
-
-      // If user had a test day override, smoothly advance focus to the next day
-      if (todayDay && todayDay === day && day < 25) {
+      if (isPreview && receipt.simulated && todayDay === day && day < 25) {
         setAdventDayOverride(day + 1);
       }
 
-      const door = doors.find(d => d.day === day);
-      const isBoosterOrPack = !!(door?.reward.booster || door?.reward.pack);
-
-      if (isBoosterOrPack) {
-        let cardCount = 5;
-        let luck = 1;
-        let pType: PackAnimationType = 'noel';
-        let pName = t('packNames.noel');
-        let pImage = packNoelImg;
-
-        if (door?.reward.pack) {
-          cardCount = door.reward.pack.cardCount || 5;
-          luck = door.reward.pack.luck || 1;
-          pName = localizePackName(door.reward.pack.name || t('packNames.noel'), t);
-          pType = 'noel';
-          pImage = packNoelImg;
-        } else if (door?.reward.booster) {
-          cardCount = 5 * (door.reward.booster.count || 1);
-          luck = door.reward.booster.type === 'lucky' ? 1.5 : 1;
-          pName = localizePackName(door.reward.booster.name || t('packNames.noel'), t);
-          pType = 'noel';
-          pImage = packNoelImg;
+      if (cards.length > 0) {
+        if (user && !receipt.simulated) {
+          queryClient.invalidateQueries({ queryKey: ['user-cards', user.id] });
+          queryClient.invalidateQueries({ queryKey: ['user-card-stats', user.id] });
         }
-
-        const generatedCards = await drawChristmasPackCards({
-          count: cardCount,
-          luck,
-          userId: user?.id,
-        });
-
-        if (generatedCards.length > 0) {
-          if (user) {
-            queryClient.invalidateQueries({ queryKey: ['user-cards'] });
-            queryClient.invalidateQueries({ queryKey: ['user-card-stats'] });
-          }
-          setPackRevealCards(generatedCards);
-          setPackRevealType(pType);
-          setPackRevealName(pName);
-          setPackRevealImage(CHRISTMAS_BOOSTER_IMAGE_URL || pImage);
-          setIsPackRevealing(true);
-          play('packTear');
-        } else {
-          toast.success(t('christmas.giftClaimedSuccess', { day }));
-        }
+        setPackRevealCards(cards);
+        setPackRevealType('noel');
+        setPackRevealName(localizePackName(receipt.reward.pack?.name || t('packNames.noel'), t));
+        setPackRevealImage(CHRISTMAS_BOOSTER_IMAGE_URL || packNoelImg);
+        setIsPackRevealing(true);
+        play('packTear');
+      } else if (receipt.alreadyClaimed) {
+        toast.info(t('christmas.giftAlreadyClaimed', { day, reward: rewardName(receipt.reward) }));
       } else {
         toast.success(t('christmas.giftClaimedSuccess', { day }));
       }
@@ -368,8 +365,7 @@ export default function AdventCalendarPage() {
 
           {/* Interactive Hitbox for ALL 25 Gifts across the scene */}
           {Array.from({ length: 25 }, (_, i) => i + 1).map((day) => {
-            const coord = DAY_FOCUS[day];
-            if (!coord) return null;
+            const coord = getGiftPosition(day, sceneDay);
             const door = doors.find(d => d.day === day);
             const isClaimed = !!door?.claimed;
             const isActive = activeDay === day;
@@ -380,14 +376,14 @@ export default function AdventCalendarPage() {
                 type="button"
                 onClick={(e) => handleOpenGift(day, e)}
                 style={{
-                  left: `${Math.max(0, coord.x - (isActive ? 7.5 : 6))}%`,
-                  top: `${Math.max(0, coord.y - (isActive ? 11 : 9))}%`,
-                  width: isActive ? '15%' : '12%',
-                  height: isActive ? '22%' : '18%',
+                  left: `${Math.max(0, coord.x - (day === 25 ? 7 : (isActive ? 6.5 : 5.5)))}%`,
+                  top: `${Math.max(0, coord.y - (day === 25 ? 10 : (isActive ? 9.5 : 8)))}%`,
+                  width: day === 25 ? '14%' : (isActive ? '13%' : '11%'),
+                  height: day === 25 ? '20%' : (isActive ? '19%' : '16%'),
                 }}
                 className={cn(
                   "absolute select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-all",
-                  isActive ? "z-25" : "z-20"
+                  isActive ? "z-30" : isClaimed ? "z-10 pointer-events-none" : "z-20"
                 )}
                 title={isClaimed ? t('christmas.giftClaimedTitle', { day }) : t('christmas.giftNumber', { day })}
                 aria-label={t('christmas.giftAria', { day })}
@@ -426,9 +422,13 @@ export default function AdventCalendarPage() {
             className="absolute bottom-3 left-3 z-30 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/75 border border-amber-500/30 text-[11px] text-amber-300 backdrop-blur-md shadow-lg"
           >
             <button
-              onClick={() => {
-                resetAdventTestClaims(user?.id);
+              onClick={async () => {
+                await resetAdventTestClaims(user?.id);
                 setAdventDayOverride(null);
+                queryClient.setQueriesData({ queryKey: ['advent-claims', user?.id] }, []);
+                queryClient.setQueriesData({ queryKey: ['advent-claims'] }, []);
+                await queryClient.invalidateQueries({ queryKey: ['advent-claims'] });
+                setOpeningDoor(null);
                 toast.info(t('christmas.testResetDone'));
               }}
               className="hover:text-amber-100 flex items-center gap-1 underline transition-colors"

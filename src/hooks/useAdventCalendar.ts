@@ -73,11 +73,26 @@ export function setAdventDayOverride(day: number | null) {
 }
 
 /** Reset all test claims */
-export function resetAdventTestClaims(userId?: string) {
+export async function resetAdventTestClaims(userId?: string) {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (key && (key.startsWith('flipz_advent_local_claims') || key === 'flipz_advent_day_override')) {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch {}
+
   if (userId) {
-    localStorage.removeItem(`flipz_advent_local_claims_${userId}`);
+    try {
+      await supabase.from('advent_claims').delete().eq('user_id', userId);
+    } catch (e) {
+      console.warn('Failed to delete remote advent_claims:', e);
+    }
   }
+
   localStorage.removeItem('flipz_advent_local_claims');
+  localStorage.removeItem('flipz_advent_day_override');
   window.dispatchEvent(new Event('flipz_advent_override_changed'));
 }
 
