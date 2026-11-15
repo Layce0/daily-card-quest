@@ -47,6 +47,7 @@ import christmasTreeDay19Img from '/christmas-tree-gifts-day19.jpg';
 import christmasTreeDay20Img from '/christmas-tree-gifts-day20.jpg';
 import christmasTreeDay21Img from '/christmas-tree-gifts-day21.jpg';
 import christmasTreeDay22Img from '/christmas-tree-gifts-day22.jpg';
+import christmasTreeDay23Img from '/christmas-tree-gifts-day23.jpg';
 
 const TREE_BACKGROUNDS: Record<number, string> = {
   1: christmasTreeImg,
@@ -71,6 +72,7 @@ const TREE_BACKGROUNDS: Record<number, string> = {
   20: christmasTreeDay20Img,
   21: christmasTreeDay21Img,
   22: christmasTreeDay22Img,
+  23: christmasTreeDay23Img,
 };
 
 // Focal coordinates (x%, y%) for each gift in the 1024x576 scene
@@ -109,6 +111,12 @@ const DAY_FOCUS_BASE: Record<number, { x: number; y: number }> = {
 
 /** Returns the exact focus and hitbox position depending on current scene progression */
 function getGiftPosition(day: number, sceneDay: number): { x: number; y: number } {
+  // Day 23+: Layout in day 23 image (sceneDay >= 22)
+  if (sceneDay >= 22) {
+    if (day === 23) return { x: 69.3, y: 66.6 };
+    if (day === 24) return { x: 61.1, y: 57.1 };
+    if (day === 25) return { x: 50.3, y: 70.4 };
+  }
   // Day 22+: Layout for remaining boxes in day 22 image
   if (sceneDay >= 21) {
     if (day === 22) return { x: 37.1, y: 65.8 };
@@ -229,11 +237,11 @@ export default function AdventCalendarPage() {
     ? todayDay
     : (firstUnclaimedDoor ? firstUnclaimedDoor.day : 25);
 
-  // Background scene progression: image updates based on test override or highest claimed day (up to day 22)
+  // Background scene progression: image updates based on test override or highest claimed day (up to day 23)
   const maxClaimedDay = claims.length > 0 ? Math.max(...claims) : 0;
   const sceneDay = hasOverride && todayDay
-    ? Math.min(22, todayDay)
-    : Math.min(22, maxClaimedDay + 1);
+    ? Math.min(23, todayDay)
+    : Math.min(23, maxClaimedDay + 1);
   const currentBgImage = TREE_BACKGROUNDS[sceneDay] || christmasTreeImg;
   const focus = getGiftPosition(activeDay, sceneDay);
 
