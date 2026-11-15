@@ -21,8 +21,9 @@ import { saveCardsToUserCollection } from '@/hooks/useCollectBoosterDailyCard';
 import type { PackAnimationType } from '@/components/PackOpeningAnimation';
 import type { GameCard } from '@/types/card';
 import { toast } from 'sonner';
-import { ChevronLeft, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { ChevronLeft, ZoomIn, ZoomOut, RotateCcw, Check, Snowflake } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import midnightImg from '@/assets/christmas-midnight.jpg';
 import christmasTreeImg from '/christmas-tree-gifts.jpg';
 import christmasTreeDay2Img from '/christmas-tree-gifts-day2.jpg';
 import christmasTreeDay3Img from '/christmas-tree-gifts-day3.jpg';
@@ -131,7 +132,7 @@ export default function AdventCalendarPage() {
   const { data: allCards = [] } = useAllCards();
 
   const [openingDoor, setOpeningDoor] = useState<AdventDoor | null>(null);
-  const [isZoomed, setIsZoomed] = useState(true);
+  const [isZoomed, setIsZoomed] = useState(false);
 
   useEffect(() => {
     if (!isChristmasEventActive()) {
@@ -381,182 +382,41 @@ export default function AdventCalendarPage() {
   const isDevOrMod = import.meta.env.DEV || isAdmin || isModerator;
 
   return (
-    <div className="h-[100dvh] w-full flex flex-col bg-[#0a1628] text-white overflow-hidden pb-16 select-none relative">
-      {/* Floating Header */}
-      <header className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-4 pt-3 pb-3 bg-gradient-to-b from-black/85 via-black/40 to-transparent backdrop-blur-[2px] pointer-events-auto">
-        <button
-          onClick={() => {
-            play('navClick');
-            navigate('/');
-          }}
-          className="flex items-center gap-1 text-xs font-bold text-red-200 hover:text-white transition-colors bg-red-950/60 border border-red-500/30 px-3 py-1.5 rounded-xl backdrop-blur-md active:scale-95 shadow-md"
-        >
-          <ChevronLeft className="w-4 h-4" />
-          Retour
-        </button>
-
-        <div className="flex flex-col items-center pointer-events-none">
-          <h1 className="text-sm font-black uppercase tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
-            🎄 Calendrier de l'Avent
-          </h1>
-          <p className="text-[10px] text-red-200 font-bold tracking-wide drop-shadow-md">FLIPZ Noël 2024</p>
-        </div>
-
-        {/* Claimed badge */}
-        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/80 border border-slate-700/60 text-[11px] font-bold shadow-md">
-          <span className="text-yellow-300 font-black">Jour {activeDay}</span>
-          {isDoor1Claimed && <span className="text-emerald-400 font-black" title="Jour 1 récupéré">J1✓</span>}
-          {isDoor2Claimed && <span className="text-emerald-400 font-black" title="Jour 2 récupéré">J2✓</span>}
-          {isDoor3Claimed && <span className="text-emerald-400 font-black" title="Jour 3 récupéré">J3✓</span>}
-        </div>
+    <div className="christmas-calendar min-h-[100dvh] w-full flex flex-col text-foreground pb-20 select-none relative overflow-hidden">
+      <img src={midnightImg} alt="" width={1536} height={1024} className="absolute inset-0 h-full w-full object-cover pointer-events-none" />
+      <header className="relative z-10 flex items-center justify-between gap-3 px-4 py-4 sm:px-8">
+        <Button variant="ghost" size="icon" aria-label="Retour" title="Retour" onClick={() => { play('navClick'); navigate('/'); }} className="christmas-tool"><ChevronLeft /></Button>
+        <span className="christmas-eyebrow">1 — 25 DÉCEMBRE</span>
+        <span className="christmas-count tabular-nums"><Check className="w-3.5 h-3.5" />{doors.filter(d => d.claimed).length}/25</span>
       </header>
-
-      {/* Full-Screen Interactive Viewport: fills 100% of space between header & bottom nav */}
-      <div 
-        ref={containerRef}
-        onClick={handleOtherGiftsClick}
-        className="relative flex-1 w-full h-full overflow-hidden bg-[#070e1b] cursor-pointer"
-      >
-        {/* Ambient Falling Snowflakes */}
-        <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden">
-          {[...Array(16)].map((_, i) => (
-            <span
-              key={i}
-              className="absolute text-white/15 select-none pointer-events-none"
-              style={{
-                left: `${(i * 6.5 + 2) % 98}%`,
-                top: `${(i * 8.5 + 3) % 85}%`,
-                fontSize: `${11 + (i % 4) * 4}px`,
-              }}
-            >
-              ❄
-            </span>
-          ))}
-        </div>
-
-        {/* Zoom & Pan Camera Stage (1024x576 native, hardware-accelerated transform) */}
-        <div
-          className="absolute top-0 left-0 transition-transform duration-700 ease-out origin-top-left will-change-transform"
-          style={{
-            width: '1024px',
-            height: '576px',
-            transform: `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`,
-          }}
-        >
-          {/* Christmas Tree & Gifts Background Image (Switches to Day 2 scene after Claiming J1) */}
-          <img
-            src={currentBgImage}
-            alt="Sapin de Noël FLIPZ avec tous les cadeaux"
-            className="w-full h-full object-fill select-none pointer-events-none transition-opacity duration-500"
-            draggable={false}
-          />
-
-          {/* Invisible Hitbox on Gift #1 (Bottom Left, visible only when not yet claimed) */}
-          {!isDoor1Claimed && (
-            <button
-              type="button"
-              onClick={handleOpenGift1}
-              style={{
-                left: '1%',
-                top: '72%',
-                width: '14.8%',
-                height: '22%',
-              }}
-              className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-              title="Cadeau n°1"
-              aria-label="Cadeau numéro 1"
-            />
-          )}
-
-          {/* Invisible Hitbox on Gift #2 (Blue Box with #2 in front row, active when not yet claimed) */}
-          {!isDoor2Claimed && (
-            <button
-              type="button"
-              onClick={handleOpenGift2}
-              style={{
-                left: '15.2%',
-                top: '72.5%',
-                width: '12.2%',
-                height: '21.5%',
-              }}
-              className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-              title="Cadeau n°2"
-              aria-label="Cadeau numéro 2"
-            />
-          )}
-
-          {/* Invisible Hitbox on Gift #3 (Orange Box with #3 in front row) */}
-          <button
-            type="button"
-            onClick={handleOpenGift3}
-            style={{
-              left: '25.5%',
-              top: '73%',
-              width: '11.8%',
-              height: '21%',
-            }}
-            className="absolute z-20 select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-opacity"
-            title={isDoor3Claimed ? "Cadeau n°3 (Déjà récupéré ✓)" : "Cadeau n°3"}
-            aria-label="Cadeau numéro 3"
-          />
-        </div>
-
-        {/* Floating Zoom Toggle Pill (Top-Right under header) */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            play('navClick');
-            setIsZoomed(z => !z);
-          }}
-          className="absolute top-16 right-3 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 hover:bg-black/90 border border-white/25 backdrop-blur-md text-white text-[11px] font-bold shadow-xl active:scale-95 transition-all"
-        >
-          {isZoomed ? (
-            <>
-              <ZoomOut className="w-3.5 h-3.5 text-yellow-300" />
-              <span>Vue complète</span>
-            </>
-          ) : (
-            <>
-              <ZoomIn className="w-3.5 h-3.5 text-yellow-300" />
-              <span>Zoom J{activeDay}</span>
-            </>
-          )}
-        </button>
-
-        {/* Dev / Test Controls (Floating Bottom-Left) */}
-        {isDevOrMod && (
-          <div 
-            onClick={(e) => e.stopPropagation()}
-            className="absolute bottom-3 left-3 z-30 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/75 border border-amber-500/30 text-[11px] text-amber-300 backdrop-blur-md shadow-lg"
-          >
-            <button
-              onClick={() => {
-                resetAdventTestClaims(user?.id);
-                setAdventDayOverride(null);
-                toast.info('Récompenses de test réinitialisées !');
-              }}
-              className="hover:text-amber-100 flex items-center gap-1 underline transition-colors"
-            >
-              <RotateCcw className="w-3 h-3" /> Reset Tests
-            </button>
-            <span>•</span>
-            <button
-              onClick={() => {
-                const nextDay = activeDay === 1 ? 2 : activeDay === 2 ? 3 : activeDay === 3 ? 25 : 1;
-                setAdventDayOverride(nextDay);
-                toast.info(`Focus : Jour ${nextDay}`);
-              }}
-              className="hover:text-amber-100 underline transition-colors"
-            >
-              Focus J{activeDay}
-            </button>
-          </div>
-        )}
-
-        {/* Subtle Top & Bottom Vignettes */}
-        <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/60 to-transparent pointer-events-none z-20" />
+      <div className="relative z-10 text-center px-4 pt-2 pb-5 sm:pt-6">
+        <div className="christmas-kicker"><span /><Snowflake className="w-4 h-4" /><span /></div>
+        <h1 className="font-display font-bold text-3xl sm:text-5xl mt-3 christmas-heading">FLIPZ Noël</h1>
+        <p className="christmas-subtitle text-sm mt-2">Calendrier de l’Avent</p>
       </div>
+      <div ref={containerRef} onClick={handleOtherGiftsClick} className="christmas-scene relative w-full overflow-hidden cursor-pointer">
+        <div className="absolute top-0 left-0 transition-transform duration-700 motion-reduce:transition-none ease-out origin-top-left will-change-transform" style={{ width: '1024px', height: '576px', transform: `translate3d(${tx}px, ${ty}px, 0) scale(${scale})` }}>
+          <img src={currentBgImage} alt="Sapin de Noël FLIPZ avec tous les cadeaux" width={1024} height={576} className="w-full h-full object-fill select-none pointer-events-none" draggable={false} />
+          {!isDoor1Claimed && <Button variant="ghost" onClick={handleOpenGift1} style={{ left: '1%', top: '72%', width: '14.8%', height: '22%' }} className="christmas-gift-hitbox absolute z-20" title="Cadeau n°1" aria-label="Cadeau numéro 1" />}
+          {!isDoor2Claimed && <Button variant="ghost" onClick={handleOpenGift2} style={{ left: '15.2%', top: '72.5%', width: '12.2%', height: '21.5%' }} className="christmas-gift-hitbox absolute z-20" title="Cadeau n°2" aria-label="Cadeau numéro 2" />}
+          <Button variant="ghost" onClick={handleOpenGift3} style={{ left: '25.5%', top: '73%', width: '11.8%', height: '21%' }} className="christmas-gift-hitbox absolute z-20" title="Cadeau n°3" aria-label="Cadeau numéro 3" />
+        </div>
+        <div className="christmas-scene-shade absolute inset-0 pointer-events-none" />
+        <Button variant="ghost" size="icon" onClick={e => { e.stopPropagation(); play('navClick'); setIsZoomed(z => !z); }} className="christmas-tool absolute top-3 right-4 z-30" title={isZoomed ? 'Vue complète' : `Zoom jour ${activeDay}`} aria-label={isZoomed ? 'Vue complète' : `Zoom jour ${activeDay}`}>
+          {isZoomed ? <ZoomOut /> : <ZoomIn />}
+        </Button>
+      </div>
+      <section className="relative z-10 mx-auto w-full max-w-xl px-5 pt-4 pb-5 text-center">
+        <div className="christmas-day-line"><span /><p className="christmas-eyebrow">JOUR {activeDay.toString().padStart(2, '0')}</p><span /></div>
+        <div className="flex items-center justify-center gap-3 mt-4">
+          <img src={packNoelImg} alt="" width={48} height={64} className="w-12 h-16 object-contain -rotate-6" />
+          <div className="text-left min-w-0"><p className="font-display text-base font-bold christmas-heading">{getRewardLabel(doors.find(d => d.day === activeDay)?.reward || door1.reward)}</p><p className="text-xs christmas-subtitle mt-1">{doors.find(d => d.day === activeDay)?.claimed ? 'Cadeau récupéré' : 'Un peu de magie, chaque jour.'}</p></div>
+        </div>
+      </section>
+      {isDevOrMod && <div className="relative z-10 flex justify-center gap-2 pb-4">
+        <Button variant="ghost" size="icon" className="christmas-tool" title="Réinitialiser les tests" aria-label="Réinitialiser les tests" onClick={() => { resetAdventTestClaims(user?.id); setAdventDayOverride(null); toast.info('Récompenses de test réinitialisées !'); }}><RotateCcw /></Button>
+        <Button variant="ghost" size="sm" className="christmas-tool" onClick={() => { const nextDay = activeDay === 1 ? 2 : activeDay === 2 ? 3 : activeDay === 3 ? 25 : 1; setAdventDayOverride(nextDay); toast.info(`Focus : Jour ${nextDay}`); }}>Focus J{activeDay}</Button>
+      </div>}
 
       {/* Opening Dialog Animation */}
       <AdventOpeningDialog

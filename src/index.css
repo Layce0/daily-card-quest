@@ -51,6 +51,17 @@
     --input: 240 15% 18%;
     --ring: 45 90% 55%;
 
+    --christmas-ink: 270 36% 5%;
+    --christmas-pine: 164 42% 14%;
+    --christmas-frost: 163 35% 82%;
+    --christmas-gold: 43 85% 72%;
+    --christmas-ribbon: 349 60% 32%;
+    --christmas-snow: 40 35% 96%;
+    --christmas-edge: 163 22% 30%;
+    --christmas-button-gradient: linear-gradient(120deg, hsl(var(--christmas-gold)), hsl(38 74% 58%));
+    --christmas-button-shadow: 0 5px 20px hsl(var(--christmas-ink) / .35);
+    --christmas-scene-shade: linear-gradient(180deg, hsl(var(--christmas-ink)), transparent 18%, transparent 85%, hsl(var(--christmas-ink)));
+
     --google-button-background: 240 3% 8%;
     --google-button-foreground: 120 3% 89%;
     --google-button-border: 140 1% 56%;

@@ -1,5 +1,8 @@
 # Roadmap — Mini-jeu « Défi Plus ou Moins » + Marché Éphémère
 
+## Noël — Présentation
+- [ ] Refaire le calendrier, l’entrée de l’événement et l’ouverture des cadeaux dans une ambiance nuit de Noël ; préserver les récompenses et vérifier sur téléphone et ordinateur.
+
 ## Décisions validées
 - Pièces Défi : gagnées uniquement via le mini-jeu
 - Packs achetés : le joueur choisit — ouvrir tout de suite ou stocker dans un inventaire

@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef } from 'react';
+import midnightImg from '@/assets/christmas-midnight.jpg';
 
 // Christmas atmospheric falling snow — canvas with 3 depth layers & gentle horizontal sway
 const ChristmasSnowCanvas = memo(() => {
@@ -8,7 +9,10 @@ const ChristmasSnowCanvas = memo(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d', { alpha: true });
-    if (!ctx) return;
+    if (!ctx || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const theme = getComputedStyle(document.documentElement);
+    const snowColor = theme.getPropertyValue('--christmas-snow').trim();
+    const frostColor = theme.getPropertyValue('--christmas-frost').trim();
 
     let animId: number;
     const isMobile = window.innerWidth < 768;
@@ -81,17 +85,17 @@ const ChristmasSnowCanvas = memo(() => {
 
         if (f.layer === 3) {
           // Soft glowing foreground snowflake
-          ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
-          ctx.shadowColor = 'rgba(168, 85, 247, 0.4)';
+          ctx.fillStyle = `hsl(${snowColor} / ${f.alpha})`;
+          ctx.shadowColor = `hsl(${frostColor} / .4)`;
           ctx.shadowBlur = 6;
         } else if (f.layer === 2) {
           // Crisp midground snowflake
-          ctx.fillStyle = `rgba(240, 245, 255, ${f.alpha})`;
-          ctx.shadowColor = 'rgba(255, 255, 255, 0.25)';
+          ctx.fillStyle = `hsl(${snowColor} / ${f.alpha})`;
+          ctx.shadowColor = `hsl(${snowColor} / .25)`;
           ctx.shadowBlur = 3;
         } else {
           // Subtle background dust flake
-          ctx.fillStyle = `rgba(220, 230, 255, ${f.alpha})`;
+          ctx.fillStyle = `hsl(${frostColor} / ${f.alpha})`;
         }
 
         ctx.fill();
@@ -117,75 +121,11 @@ const ChristmasSnowCanvas = memo(() => {
 });
 ChristmasSnowCanvas.displayName = 'ChristmasSnowCanvas';
 
-// Festive Corner Garland & Winter Motifs
-const ChristmasCornerGarland = memo(() => (
-  <div className="fixed inset-0 pointer-events-none z-[5] overflow-hidden">
-    {/* Top-Left Festive Pine & Berries Accent */}
-    <div className="absolute top-0 left-0 w-32 h-32 sm:w-44 sm:h-44 opacity-60 transition-opacity">
-      <svg viewBox="0 0 100 100" className="w-full h-full fill-none" strokeWidth="1.2">
-        {/* Soft pine needles */}
-        <path d="M 0 0 C 20 15, 35 10, 55 5" stroke="rgba(16, 185, 129, 0.5)" strokeWidth="2.5" strokeLinecap="round" />
-        <path d="M 0 0 C 15 25, 20 40, 25 60" stroke="rgba(16, 185, 129, 0.45)" strokeWidth="2.5" strokeLinecap="round" />
-        <path d="M 12 10 L 22 4" stroke="rgba(52, 211, 153, 0.6)" strokeWidth="1.5" />
-        <path d="M 25 10 L 35 3" stroke="rgba(52, 211, 153, 0.6)" strokeWidth="1.5" />
-        <path d="M 8 20 L 3 30" stroke="rgba(52, 211, 153, 0.6)" strokeWidth="1.5" />
-        <path d="M 14 32 L 6 44" stroke="rgba(52, 211, 153, 0.6)" strokeWidth="1.5" />
-        {/* Golden light beads */}
-        <circle cx="28" cy="18" r="2.2" fill="#fbbf24" style={{ filter: 'drop-shadow(0 0 5px rgba(251, 191, 36, 0.9))' }} />
-        <circle cx="15" cy="35" r="2" fill="#fbbf24" style={{ filter: 'drop-shadow(0 0 4px rgba(251, 191, 36, 0.8))' }} />
-        {/* Red Holly Berries */}
-        <circle cx="20" cy="16" r="3" fill="#dc2626" style={{ filter: 'drop-shadow(0 0 4px rgba(220, 38, 38, 0.7))' }} />
-        <circle cx="23" cy="21" r="2.6" fill="#ef4444" style={{ filter: 'drop-shadow(0 0 4px rgba(239, 68, 68, 0.7))' }} />
-      </svg>
-    </div>
-
-    {/* Top-Right Festive Pine & Berries Accent */}
-    <div className="absolute top-0 right-0 w-32 h-32 sm:w-44 sm:h-44 opacity-60 scale-x-[-1] transition-opacity">
-      <svg viewBox="0 0 100 100" className="w-full h-full fill-none" strokeWidth="1.2">
-        <path d="M 0 0 C 20 15, 35 10, 55 5" stroke="rgba(16, 185, 129, 0.5)" strokeWidth="2.5" strokeLinecap="round" />
-        <path d="M 0 0 C 15 25, 20 40, 25 60" stroke="rgba(16, 185, 129, 0.45)" strokeWidth="2.5" strokeLinecap="round" />
-        <path d="M 12 10 L 22 4" stroke="rgba(52, 211, 153, 0.6)" strokeWidth="1.5" />
-        <path d="M 25 10 L 35 3" stroke="rgba(52, 211, 153, 0.6)" strokeWidth="1.5" />
-        <path d="M 8 20 L 3 30" stroke="rgba(52, 211, 153, 0.6)" strokeWidth="1.5" />
-        <path d="M 14 32 L 6 44" stroke="rgba(52, 211, 153, 0.6)" strokeWidth="1.5" />
-        <circle cx="28" cy="18" r="2.2" fill="#fbbf24" style={{ filter: 'drop-shadow(0 0 5px rgba(251, 191, 36, 0.9))' }} />
-        <circle cx="15" cy="35" r="2" fill="#fbbf24" style={{ filter: 'drop-shadow(0 0 4px rgba(251, 191, 36, 0.8))' }} />
-        <circle cx="20" cy="16" r="3" fill="#dc2626" style={{ filter: 'drop-shadow(0 0 4px rgba(220, 38, 38, 0.7))' }} />
-        <circle cx="23" cy="21" r="2.6" fill="#ef4444" style={{ filter: 'drop-shadow(0 0 4px rgba(239, 68, 68, 0.7))' }} />
-      </svg>
-    </div>
-  </div>
-));
-ChristmasCornerGarland.displayName = 'ChristmasCornerGarland';
-
-// Soft Winter Aurora / Purple Glow along top and bottom
-const ChristmasAuroraGlow = memo(() => (
-  <div className="fixed inset-0 pointer-events-none z-[2] overflow-hidden">
-    {/* Top winter glow */}
-    <div
-      className="absolute top-0 left-0 right-0 h-44 opacity-40 transition-opacity"
-      style={{
-        background: 'radial-gradient(ellipse 90% 40% at 50% 0%, rgba(168, 85, 247, 0.25) 0%, rgba(30, 58, 138, 0.15) 50%, transparent 80%)',
-      }}
-    />
-    {/* Bottom festive snow warmth */}
-    <div
-      className="absolute bottom-0 left-0 right-0 h-32 opacity-30 transition-opacity"
-      style={{
-        background: 'radial-gradient(ellipse 100% 40% at 50% 100%, rgba(220, 38, 38, 0.2) 0%, rgba(126, 34, 206, 0.15) 50%, transparent 80%)',
-      }}
-    />
-  </div>
-));
-ChristmasAuroraGlow.displayName = 'ChristmasAuroraGlow';
-
-// Master Christmas theme overlay
+// Shared seasonal scenery stays below the interactive application.
 export const ChristmasThemeOverlay = memo(() => (
   <>
+    <div className="christmas-world fixed inset-0 pointer-events-none z-[2] overflow-hidden" aria-hidden="true"><img src={midnightImg} alt="" width={1536} height={1024} className="w-full h-full object-cover" /></div>
     <ChristmasSnowCanvas />
-    <ChristmasCornerGarland />
-    <ChristmasAuroraGlow />
   </>
 ));
-
 ChristmasThemeOverlay.displayName = 'ChristmasThemeOverlay';
