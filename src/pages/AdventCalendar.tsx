@@ -102,9 +102,9 @@ function getGiftPosition(day: number, sceneDay: number): { x: number; y: number 
   if (day === 15 && sceneDay >= 14) {
     return { x: 76.5, y: 86 };
   }
-  // Day 13: In day 13 image, red box labeled 13 is on the left of 25
-  if (day === 13 && sceneDay >= 12) {
-    return { x: 38.5, y: 69 };
+  // Day 13: In day 13 image, purple box labeled 13 is in the front right row
+  if (day === 13 && sceneDay >= 13) {
+    return { x: 72.5, y: 84.5 };
   }
   // Day 12: In day 12 image, blue box labeled 12 on tree/stand
   if (day === 12 && sceneDay >= 11) {
