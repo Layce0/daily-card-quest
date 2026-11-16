@@ -184,7 +184,8 @@ const AppContent = () => {
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
-            <Route path="/streak-restored" element={<StreakRestored />} />`r`n            <Route path="/noel" element={<AdventCalendar />} />
+            <Route path="/streak-restored" element={<StreakRestored />} />
+            <Route path="/noel" element={<AdventCalendar />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

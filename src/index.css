@@ -1188,3 +1188,25 @@
   100% { transform: translate(-55px, 10px) scale(0.9) rotate(-5deg); }
 }
 
+/* Shared Christmas presentation, including stable space for the camera stage. */
+.christmas-calendar { background: hsl(var(--christmas-ink)); }
+.christmas-scene { height: min(56vw, 576px); min-height: 228px; flex-shrink: 0; }
+.christmas-heading { color: hsl(var(--christmas-gold)); }
+.christmas-subtitle { color: hsl(var(--christmas-frost)); }
+.christmas-eyebrow { color: hsl(var(--christmas-frost)); font-size: 10px; font-weight: 800; letter-spacing: 0; }
+.christmas-kicker, .christmas-day-line { display: flex; align-items: center; justify-content: center; gap: 12px; color: hsl(var(--christmas-gold)); }
+.christmas-kicker > span, .christmas-day-line > span { width: 36px; height: 1px; background: hsl(var(--christmas-edge)); }
+.christmas-count { display: flex; align-items: center; gap: 6px; color: hsl(var(--christmas-gold)); font-size: 12px; font-weight: 800; }
+.christmas-tool { color: hsl(var(--christmas-frost)); background: hsl(var(--christmas-ink) / .7); border: 1px solid hsl(var(--christmas-edge) / .7); }
+.christmas-tool:hover { color: hsl(var(--christmas-snow)); background: hsl(var(--christmas-pine)); }
+.christmas-scene-shade { background: var(--christmas-scene-shade); }
+.christmas-gift-hitbox, .christmas-gift-hitbox:hover { padding: 0; border: 0; background: transparent; }
+.christmas-gift-hitbox:focus-visible { outline: 3px solid hsl(var(--christmas-gold)); outline-offset: -3px; }
+.christmas-event-entry { color: hsl(var(--christmas-gold)); background: hsl(var(--christmas-pine) / .9); border: 1px solid hsl(var(--christmas-edge)); }
+.christmas-event-entry:hover { background: hsl(var(--christmas-pine)); }
+.christmas-event-entry.is-ready { border-color: hsl(var(--christmas-gold) / .7); }
+.christmas-entry-icon { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; background: hsl(var(--christmas-ribbon)); color: hsl(var(--christmas-gold)); }
+.christmas-button { color: hsl(var(--christmas-ink)); background: var(--christmas-button-gradient); box-shadow: var(--christmas-button-shadow); }
+.christmas-button:hover { filter: brightness(1.08); }
+.christmas-world { opacity: .65; }
+

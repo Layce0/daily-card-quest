@@ -1,6 +1,7 @@
 # Roadmap — Mini-jeu « Défi Plus ou Moins » + Marché Éphémère
 
 ## Noël — Présentation
+- [x] Balayage des portions Noël incomplètes : styles saisonniers et hauteur du calendrier restaurés, texte parasite de navigation supprimé ; entrée depuis /, cadeau ouvert jusqu’à l’écran de récupération sans réclamation, pages Collection/Packs/Boutique/Profil ouvertes sans erreur. Calendrier inspecté à 406×747 et 1280×1800 ; compilation réussie. Anciennes variantes de cadeaux et claim-advent lus, inchangés ; /index n’est pas une route déclarée. Refonte de la fenêtre cadeau et téléphone physique restent non vérifiés.
 - [x] Corriger le fichier incomplet de l’entrée Noël qui bloque l’aperçu : compilation réussie et page /noel ouverte sur téléphone sans erreur ; l’entrée depuis /index n’est pas vérifiée.
 - [ ] Refaire le calendrier, l’entrée de l’événement et l’ouverture des cadeaux dans une ambiance nuit de Noël ; préserver les récompenses et vérifier sur téléphone et ordinateur.
 
