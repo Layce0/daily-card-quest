@@ -1,6 +1,7 @@
 # Roadmap — Mini-jeu « Défi Plus ou Moins » + Marché Éphémère
 
 ## Noël — Présentation
+- [x] Corriger le fichier incomplet de l’entrée Noël qui bloque l’aperçu : compilation réussie et page /noel ouverte sur téléphone sans erreur ; l’entrée depuis /index n’est pas vérifiée.
 - [ ] Refaire le calendrier, l’entrée de l’événement et l’ouverture des cadeaux dans une ambiance nuit de Noël ; préserver les récompenses et vérifier sur téléphone et ordinateur.
 
 ## Décisions validées

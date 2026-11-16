@@ -9,7 +9,7 @@ import { useSfx } from '@/hooks/useSfx';
 
 export const AdventCalendarBadge = memo(() => {
   const navigate = useNavigate();
-  const { doors, todayDay } = useAdventCalendar();
+  const { doors } = useAdventCalendar();
   const { play } = useSfx();
   const [isActive, setIsActive] = useState(() => isChristmasEventActive());
 
@@ -21,7 +21,24 @@ export const AdventCalendarBadge = memo(() => {
     window.addEventListener('flipz_events_changed', handleUpdate);
     window.addEventListener('flipz_advent_override_changed', handleUpdate);
     window.addEventListener('storage', handleUpdate);
-    return (
+    return () => {
+      window.removeEventListener('flipz_christmas_changed', handleUpdate);
+      window.removeEventListener('flipz_events_changed', handleUpdate);
+      window.removeEventListener('flipz_advent_override_changed', handleUpdate);
+      window.removeEventListener('storage', handleUpdate);
+    };
+  }, []);
+
+  if (!isActive) return null;
+
+  const availableDoor = doors.find((door) => door.status === 'available');
+  const claimedCount = doors.filter((door) => door.status === 'claimed').length;
+  const handleClick = () => {
+    play('navClick');
+    navigate('/noel');
+  };
+
+  return (
     <Button variant="ghost" onClick={handleClick} className={cn('christmas-event-entry group h-auto py-2 px-3 gap-3', availableDoor && 'is-ready')} title="Calendrier de l’Avent FLIPZ" aria-label="Ouvrir le calendrier de l’Avent">
       <span className="christmas-entry-icon"><Gift className="w-4 h-4" /></span>
       <span className="text-left"><span className="block text-xs font-display font-bold">Noël FLIPZ</span><span className="block text-[10px] christmas-subtitle">{availableDoor ? 'Cadeau disponible' : `${claimedCount}/25 cadeaux`}</span></span>
