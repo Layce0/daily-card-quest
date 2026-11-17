@@ -1226,9 +1226,12 @@
 .christmas-event-entry { color: hsl(var(--christmas-gold)); background: hsl(var(--christmas-pine) / .8); border: 1px solid hsl(var(--christmas-frost) / .3); box-shadow: var(--christmas-frost-shadow); }
 .christmas-event-entry:hover { background: hsl(var(--christmas-pine)); }
 .christmas-event-entry.is-ready { border-color: hsl(var(--christmas-gold) / .7); }
-.christmas-entry-icon { position: relative; display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; flex-shrink: 0; border-radius: 50%; background: hsl(var(--christmas-ink) / .5); color: hsl(var(--christmas-frost)); border: 1px solid hsl(var(--christmas-frost) / .35); box-shadow: var(--christmas-frost-shadow); }
-.christmas-entry-icon .christmas-entry-tree { width: 28px; height: 28px; stroke-width: 1.5; }
-.christmas-entry-icon .christmas-entry-flake { position: absolute; top: -3px; right: -3px; width: 14px; height: 14px; color: hsl(var(--christmas-snow)); }
+.christmas-entry-cartoon { position: relative; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex-shrink: 0; }
+.christmas-entry-cartoon-art { width: 60px; height: 60px; max-width: none; object-fit: contain; filter: drop-shadow(var(--christmas-art-shadow)); animation: christmas-cartoon-float 3.6s ease-in-out infinite; transition: scale 250ms ease; }
+.christmas-event-entry:hover .christmas-entry-cartoon-art { scale: 1.08; }
+.christmas-event-entry:active .christmas-entry-cartoon-art { scale: .96; }
+@keyframes christmas-cartoon-float { 0%, 100% { transform: translateY(1px) rotate(-3deg); } 50% { transform: translateY(-3px) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .christmas-entry-cartoon-art { animation: none; transition: none; } }
 .christmas-entry-ready { position: absolute; bottom: 1px; right: 0; width: 8px; height: 8px; border-radius: 50%; background: hsl(var(--christmas-gold)); border: 1px solid hsl(var(--christmas-ink)); }
 .christmas-button { color: hsl(var(--christmas-ink)); background: var(--christmas-button-gradient); box-shadow: var(--christmas-button-shadow); }
 .christmas-button:hover { filter: brightness(1.08); }
