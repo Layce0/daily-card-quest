@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Gift, ArrowUpRight } from 'lucide-react';
+import { TreePine, Snowflake } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAdventCalendar, isChristmasEventActive } from '@/hooks/useAdventCalendar';
 import { useState, useEffect } from 'react';
@@ -40,9 +40,8 @@ export const AdventCalendarBadge = memo(() => {
 
   return (
     <Button variant="ghost" onClick={handleClick} className={cn('christmas-event-entry group h-auto py-2 px-3 gap-3', availableDoor && 'is-ready')} title="Calendrier de l’Avent FLIPZ" aria-label="Ouvrir le calendrier de l’Avent">
-      <span className="christmas-entry-icon"><Gift className="w-4 h-4" /></span>
+      <span className="christmas-entry-icon" aria-hidden="true"><TreePine className="christmas-entry-tree" /><Snowflake className="christmas-entry-flake" />{availableDoor && <span className="christmas-entry-ready" />}</span>
       <span className="text-left"><span className="block text-xs font-display font-bold">Noël FLIPZ</span><span className="block text-[10px] christmas-subtitle">{availableDoor ? 'Cadeau disponible' : `${claimedCount}/25 cadeaux`}</span></span>
-      <ArrowUpRight className="w-3.5 h-3.5 opacity-60" />
     </Button>
   );
 });

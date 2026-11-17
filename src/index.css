@@ -61,6 +61,11 @@
     --christmas-button-gradient: linear-gradient(120deg, hsl(var(--christmas-gold)), hsl(38 74% 58%));
     --christmas-button-shadow: 0 5px 20px hsl(var(--christmas-ink) / .35);
     --christmas-scene-shade: linear-gradient(180deg, hsl(var(--christmas-ink)), transparent 18%, transparent 85%, hsl(var(--christmas-ink)));
+    --christmas-opening-backdrop: 270 36% 5% / .72;
+    --christmas-art-shadow: 0 8px 18px hsl(var(--christmas-ink) / .3);
+    --christmas-frost-shadow: inset 0 12px 18px -16px hsl(var(--christmas-snow) / .7), inset 0 1px 0 hsl(var(--christmas-frost) / .25);
+    --christmas-frost-haze: linear-gradient(90deg, hsl(var(--christmas-frost) / .12), transparent 6%, transparent 94%, hsl(var(--christmas-frost) / .12));
+    --christmas-frost-crystals: repeating-conic-gradient(from 24deg at 0% 0%, hsl(var(--christmas-frost) / .14) 0deg 1deg, transparent 1deg 14deg), repeating-conic-gradient(from 150deg at 100% 100%, hsl(var(--christmas-frost) / .1) 0deg 1deg, transparent 1deg 18deg);
 
     --google-button-background: 240 3% 8%;
     --google-button-foreground: 120 3% 89%;
@@ -1218,11 +1223,23 @@
 .christmas-gift-check { background: hsl(161 64% 54%); color: hsl(var(--christmas-ink)); }
 @keyframes christmas-gift-pulse { 0%, 100% { box-shadow: 0 0 12px hsl(var(--christmas-gold) / .35), 0 4px 14px hsl(var(--christmas-ink) / .5); } 50% { box-shadow: 0 0 26px hsl(var(--christmas-gold) / .6), 0 4px 14px hsl(var(--christmas-ink) / .5); } }
 @media (prefers-reduced-motion: reduce) { .christmas-gift-available { animation: none; } }
-.christmas-event-entry { color: hsl(var(--christmas-gold)); background: hsl(var(--christmas-pine) / .9); border: 1px solid hsl(var(--christmas-edge)); }
+.christmas-event-entry { color: hsl(var(--christmas-gold)); background: hsl(var(--christmas-pine) / .8); border: 1px solid hsl(var(--christmas-frost) / .3); box-shadow: var(--christmas-frost-shadow); }
 .christmas-event-entry:hover { background: hsl(var(--christmas-pine)); }
 .christmas-event-entry.is-ready { border-color: hsl(var(--christmas-gold) / .7); }
-.christmas-entry-icon { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; background: hsl(var(--christmas-ribbon)); color: hsl(var(--christmas-gold)); }
+.christmas-entry-icon { position: relative; display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; flex-shrink: 0; border-radius: 50%; background: hsl(var(--christmas-ink) / .5); color: hsl(var(--christmas-frost)); border: 1px solid hsl(var(--christmas-frost) / .35); box-shadow: var(--christmas-frost-shadow); }
+.christmas-entry-icon .christmas-entry-tree { width: 28px; height: 28px; stroke-width: 1.5; }
+.christmas-entry-icon .christmas-entry-flake { position: absolute; top: -3px; right: -3px; width: 14px; height: 14px; color: hsl(var(--christmas-snow)); }
+.christmas-entry-ready { position: absolute; bottom: 1px; right: 0; width: 8px; height: 8px; border-radius: 50%; background: hsl(var(--christmas-gold)); border: 1px solid hsl(var(--christmas-ink)); }
 .christmas-button { color: hsl(var(--christmas-ink)); background: var(--christmas-button-gradient); box-shadow: var(--christmas-button-shadow); }
 .christmas-button:hover { filter: brightness(1.08); }
 .christmas-world { opacity: .65; }
+.christmas-frost-edges { background: var(--christmas-frost-haze), var(--christmas-frost-crystals); mask-image: linear-gradient(90deg, currentColor, transparent 9%, transparent 91%, currentColor); }
+html.christmas-theme :where(.bg-card, .bg-card\/50, nav, .christmas-event-entry) { box-shadow: var(--christmas-frost-shadow); }
+.christmas-opening-veil { background: hsl(var(--christmas-opening-backdrop)); }
+.christmas-opening-content { max-height: calc(100dvh - 48px); overflow-y: auto; padding: 4px; }
+.christmas-opening-art { height: min(34dvh, 250px); min-height: 150px; }
+.christmas-opening-gift, .christmas-opening-gift:hover { background: transparent; }
+.christmas-opening-pack { filter: drop-shadow(var(--christmas-art-shadow)); }
+.christmas-opening-dot { width: 6px; height: 6px; border-radius: 50%; background: hsl(var(--christmas-frost) / .3); }
+.christmas-opening-dot.is-lit { background: hsl(var(--christmas-gold)); }
 
