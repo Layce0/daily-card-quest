@@ -1226,8 +1226,8 @@
 .christmas-event-entry { color: hsl(var(--christmas-gold)); background: hsl(var(--christmas-pine) / .8); border: 1px solid hsl(var(--christmas-frost) / .3); box-shadow: var(--christmas-frost-shadow); }
 .christmas-event-entry:hover { background: hsl(var(--christmas-pine)); }
 .christmas-event-entry.is-ready { border-color: hsl(var(--christmas-gold) / .7); }
-.christmas-entry-cartoon { position: relative; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex-shrink: 0; }
-.christmas-entry-cartoon-art { width: 60px; height: 60px; max-width: none; object-fit: contain; filter: drop-shadow(var(--christmas-art-shadow)); animation: christmas-cartoon-float 3.6s ease-in-out infinite; transition: scale 250ms ease; }
+.christmas-entry-cartoon { position: relative; display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; flex-shrink: 0; }
+.christmas-entry-cartoon-art { width: 40px; height: 40px; max-width: none; object-fit: contain; filter: drop-shadow(var(--christmas-art-shadow)); animation: christmas-cartoon-float 3.6s ease-in-out infinite; transition: scale 250ms ease; }
 .christmas-event-entry:hover .christmas-entry-cartoon-art { scale: 1.08; }
 .christmas-event-entry:active .christmas-entry-cartoon-art { scale: .96; }
 @keyframes christmas-cartoon-float { 0%, 100% { transform: translateY(1px) rotate(-3deg); } 50% { transform: translateY(-3px) rotate(3deg); } }

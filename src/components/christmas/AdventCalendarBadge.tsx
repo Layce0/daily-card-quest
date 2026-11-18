@@ -39,9 +39,9 @@ export const AdventCalendarBadge = memo(() => {
   };
 
   return (
-    <Button variant="ghost" onClick={handleClick} className={cn('christmas-event-entry group h-auto py-2 px-3 gap-3', availableDoor && 'is-ready')} title="Calendrier de l’Avent FLIPZ" aria-label="Ouvrir le calendrier de l’Avent">
+    <Button variant="ghost" onClick={handleClick} className={cn('christmas-event-entry group h-auto py-1.5 px-2.5 gap-2 rounded-full', availableDoor && 'is-ready')} title="Calendrier de l’Avent FLIPZ" aria-label="Ouvrir le calendrier de l’Avent">
       <span className="christmas-entry-cartoon" aria-hidden="true"><img src={adventCartoonIcon} alt="" width={816} height={816} loading="lazy" className="christmas-entry-cartoon-art" draggable={false} />{availableDoor && <span className="christmas-entry-ready" />}</span>
-      <span className="text-left"><span className="block text-xs font-display font-bold">Noël FLIPZ</span><span className="block text-[10px] christmas-subtitle">{availableDoor ? 'Cadeau disponible' : `${claimedCount}/25 cadeaux`}</span></span>
+      <span className="text-left leading-tight whitespace-nowrap"><span className="block text-[11px] font-display font-bold whitespace-nowrap">Noël FLIPZ</span><span className="block text-[9px] christmas-subtitle whitespace-nowrap">{availableDoor ? 'Cadeau disponible' : `${claimedCount}/25 cadeaux`}</span></span>
     </Button>
   );
 });

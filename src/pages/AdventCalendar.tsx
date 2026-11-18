@@ -193,7 +193,7 @@ export default function AdventCalendarPage() {
     }
 
     const coverScale = Math.max(W / SCENE_W, H / SCENE_H);
-    const zoomScale = coverScale * 1.35;
+    const zoomScale = coverScale * 1.12;
     const renderedW = SCENE_W * zoomScale;
     const renderedH = SCENE_H * zoomScale;
 
@@ -201,7 +201,7 @@ export default function AdventCalendarPage() {
     const targetY = (focus.y / 100) * renderedH;
 
     const desiredX = W * 0.5;
-    const desiredY = H * 0.72;
+    const desiredY = H * 0.58;
 
     let tx = desiredX - targetX;
     let ty = desiredY - targetY;
@@ -386,7 +386,7 @@ export default function AdventCalendarPage() {
                 )}
                 {/* Claimed checkmark */}
                 {door.status === 'claimed' && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-emerald-400 text-black text-[10px] font-black flex items-center justify-center shadow pointer-events-none">
+                  <span className="absolute left-1/2 -translate-x-1/2 -top-2 w-6 h-6 rounded-full bg-emerald-400 text-black text-[11px] font-black flex items-center justify-center shadow-lg ring-2 ring-emerald-200/70 pointer-events-none">
                     ✓
                   </span>
                 )}
