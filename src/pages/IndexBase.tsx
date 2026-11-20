@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { lazy, Suspense } from 'react';
-const Lottie = lazy(() => import('lottie-react').then((m: any) => { const c = m.default?.default ?? m.default ?? m; return { default: c }; }));
+import { LazyLottie as Lottie } from '@/lib/lazyLottie';
 import { MysteryCard } from '@/components/MysteryCard';
 import { Navigation } from '@/components/Navigation';
 

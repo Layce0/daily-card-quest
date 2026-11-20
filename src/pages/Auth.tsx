@@ -13,7 +13,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Capacitor } from '@capacitor/core';
 import { startNativeSignIn } from '@/lib/nativeAuth';
 import { syncSessionToNativeStorage } from '@/lib/capacitorSession';
-const Lottie = lazy(() => import('lottie-react').then((m: any) => { const c = m.default?.default ?? m.default ?? m; return { default: c }; }));
+import { LazyLottie as Lottie } from '@/lib/lazyLottie';
 
 import { ForgotPasswordDialog } from '@/components/ForgotPasswordDialog';
 import { ConfirmEmailDialog } from '@/components/ConfirmEmailDialog';
