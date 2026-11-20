@@ -14,7 +14,7 @@
     --winter-border: hsl(var(--winter-gold) / 0.16);
     --winter-garland: url('./assets/christmas-garland.svg');
     --winter-foliage: url('./assets/christmas-foliage.svg');
-    background: radial-gradient(ellipse at 50% 0%, #17302966, transparent 55%), #11141c;
+    background: radial-gradient(ellipse at 50% 0%, #17302966, transparent 55%), transparent;
   }
 
   html.christmas-theme .winter-season-label {
