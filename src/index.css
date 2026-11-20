@@ -118,27 +118,6 @@
     z-index: 1;
   }
 
-  html.christmas-theme .winter-pack-stage::before,
-  html.christmas-theme .winter-pack-stage::after {
-    content: "";
-    position: absolute;
-    bottom: 24px;
-    width: clamp(36px, 12vw, 48px);
-    height: 96px;
-    background: var(--winter-foliage) center / contain no-repeat;
-    opacity: 0.75;
-    pointer-events: none;
-  }
-
-  html.christmas-theme .winter-pack-stage::before {
-    left: 6px;
-    transform: rotate(-10deg);
-  }
-
-  html.christmas-theme .winter-pack-stage::after {
-    right: 6px;
-    transform: scaleX(-1) rotate(-10deg);
-  }
 
   html.christmas-theme .winter-ad-button,
   html.christmas-theme .winter-packs-tabs button,
