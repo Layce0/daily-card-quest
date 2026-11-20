@@ -95,11 +95,9 @@ export function isChristmasEventActive(): boolean {
   if (activeSetting === 'false') return false;
   if (activeSetting === 'true') return true;
 
-  const cfgActive = getEventsConfigChristmasActive();
-  if (cfgActive === false) return false;
-  if (cfgActive === true) return true;
-
-  return getTodayAdventDay() !== null;
+  // Not released yet: only devices where the admin turned on test mode see Christmas.
+  // Shared settings and the calendar date never activate it for players.
+  return false;
 }
 
 // Static reward definitions for all 25 days

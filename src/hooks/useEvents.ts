@@ -19,6 +19,9 @@ export interface GameEvent {
   updated_at?: string;
 }
 
+const isChristmasEvt = (e: { id?: string; theme?: string; name?: string }) =>
+  e.id === 'event-christmas-main' || e.theme === 'christmas' || !!e.name?.toLowerCase().includes('noël');
+
 const STORAGE_KEY = 'flipz_game_events_config';
 
 export const getDefaultHalloweenEvent = (boosters: Booster[] = []): GameEvent => {
@@ -162,14 +165,15 @@ export const useEvents = () => {
     try {
       await db.from('app_config').upsert({
         key: 'game_events_config',
-        value: JSON.stringify(newList),
+        // Christmas is never activated through shared settings (test-only on device).
+        value: JSON.stringify(newList.map(e => isChristmasEvt(e) ? { ...e, is_active: false } : e)),
       }, { onConflict: 'key' });
     } catch (e) {
       console.warn('Could not save game_events_config to app_config:', e);
     }
 
     // Gérer l'événement actif qui remplace le tirage quotidien (Noël, Halloween, etc.)
-    const activeEvent = newList.find(e => e.is_active && (e.type === 'halloween' || !!e.booster_id));
+    const activeEvent = newList.find(e => !isChristmasEvt(e) && e.is_active && (e.type === 'halloween' || !!e.booster_id));
     const boosterId = activeEvent?.booster_id;
     const isReplacementActive = !!activeEvent?.is_active && !!boosterId;
     const cycleHours = activeEvent?.daily_cycle_hours || 12;
