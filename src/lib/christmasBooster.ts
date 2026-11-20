@@ -3,7 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { GameCard } from '@/types/card';
 import { Booster } from '@/hooks/useBoosters';
 
-export const CHRISTMAS_BOOSTER_ID = 'b0d006d5-69e3-4282-8346-49717b139b44';
+import { CHRISTMAS_BOOSTER_ID } from '../../supabase/functions/_shared/advent';
+export { CHRISTMAS_BOOSTER_ID } from '../../supabase/functions/_shared/advent';
 export const CHRISTMAS_BOOSTER_IMAGE_URL = 'https://twhykngemnlljngxnxaf.supabase.co/storage/v1/object/public/card-images/ac2362bd-6565-4f98-aedb-07aaa1f41bb8.png';
 export const CHRISTMAS_CARD_BACK_URL = christmasCardBack;
 
@@ -54,19 +55,23 @@ export async function drawChristmasPackCards({
   // 1. Fetch full booster details if needed
   let booster = activeBooster;
   if (!booster?.card_back_url || !booster?.rarity_colors) {
-    const { data: bData } = await (supabase as any)
+    const { data: bData, error } = await (supabase as any)
       .from('boosters')
       .select('*')
       .eq('id', boosterId)
       .maybeSingle();
+    if (error && userId) throw error;
     if (bData) booster = bData as any;
   }
 
+  if (userId && !booster) throw new Error('Booster de Noël introuvable.');
+
   // 2. Fetch booster_cards links
-  const { data: bcLinks } = await (supabase as any)
+  const { data: bcLinks, error: linksError } = await (supabase as any)
     .from('booster_cards')
     .select('card_id, rarity, custom_rarity, drop_rate')
     .eq('booster_id', boosterId);
+  if (linksError && userId) throw linksError;
 
   const bcMap = new Map((bcLinks || []).map((bc: any) => [bc.card_id, bc]));
   const linkedCardIds = (bcLinks || []).map((bc: any) => bc.card_id).filter(Boolean);
@@ -78,18 +83,20 @@ export async function drawChristmasPackCards({
   } else {
     bQuery = bQuery.eq('booster_id', boosterId);
   }
-  const { data: fetchedCards } = await bQuery;
+  const { data: fetchedCards, error: cardsError } = await bQuery.lte('release_date', new Date().toISOString().slice(0, 10));
+  if (cardsError && userId) throw cardsError;
   let rawCards: any[] = fetchedCards || [];
+  if (userId && rawCards.length === 0) throw new Error('Aucune carte de Noël publiée.');
 
-  // Fallback if booster has no cards yet: fallback to all cards
-  if (rawCards.length === 0) {
+  // Preview without a user only: never deliver another pool to a real account.
+  if (!userId && rawCards.length === 0) {
     try {
       const { data: fallbackCards } = await (supabase as any).from('cards').select('*').limit(20);
       rawCards = fallbackCards || [];
     } catch {}
   }
 
-  if (rawCards.length === 0) {
+  if (!userId && rawCards.length === 0) {
     rawCards = [
       { id: 'noel-sample-1', name: 'Étoile de Noël', rarity: 'common', type: 'spell', value: 10, image_url: '/christmas-tree-gifts.jpg' },
       { id: 'noel-sample-2', name: 'Renne Festif', rarity: 'rare', type: 'creature', value: 25, image_url: '/christmas-tree-gifts.jpg' },
@@ -157,11 +164,9 @@ export async function drawChristmasPackCards({
       obtained_at: new Date().toISOString(),
     }));
 
-    const CHUNK_SIZE = 50;
-    for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
-      const chunk = rows.slice(i, i + CHUNK_SIZE);
-      await (supabase as any).from('user_cards').insert(chunk);
-    }
+    // One insert avoids partial chunk delivery; rejected RLS writes must not reveal success.
+    const { error } = await (supabase as any).from('user_cards').insert(rows);
+    if (error) throw error;
   }
 
   return selectedCards;

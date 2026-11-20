@@ -37,88 +37,136 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isModerator, setIsModerator] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Check admin status from database
-  const checkRoles = async (userId: string) => {
-    try {
-      const { data: roleData } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', userId);
-
-      setIsAdmin(roleData?.some(r => r.role === 'admin') ?? false);
-      setIsModerator(roleData?.some(r => r.role === 'moderator' || r.role === 'admin') ?? false);
-    } catch {
-      setIsAdmin(false);
-      setIsModerator(false);
-    }
-  };
-
   useEffect(() => {
     let isMounted = true;
+    let isRestoring = true;
+    let bootstrapReady = false;
+    let sessionVersion = 0;
+    let rolesVersion = -1;
+    let currentSession: Session | null = null;
+    let rolesTimer: ReturnType<typeof setTimeout> | undefined;
+    // setSession cannot be cancelled. Reconcile its notifications with live auth
+    // events before publishing a restored identity, even if logout/login wins.
+    let restoreEvents: Array<{ event: string; session: Session | null }> | null = null;
 
-    // Listener enregistré SYNCRONE dans l'effet : si le provider démonte
-    // pendant les awaits d'initialisation, le cleanup désabonne toujours
-    // la vraie subscription au lieu d'une variable encore nulle.
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, nextSession) => {
-        if (!isMounted) return;
+    const finishBootstrap = () => {
+      if (!isMounted || isRestoring || bootstrapReady || rolesVersion !== sessionVersion) return;
+      bootstrapReady = true;
+      markAuthBootstrapReady();
+      setIsLoading(false);
+    };
 
-        setSession(nextSession);
-        setUser(nextSession?.user ?? null);
-        void syncSessionToNativeStorage(nextSession);
-
-        // Check admin status from database
-        if (nextSession?.user) {
-          setTimeout(() => {
-            void checkRoles(nextSession.user.id).finally(() => {
-              if (!isMounted) return;
-              markAuthBootstrapReady();
-              setIsLoading(false);
-            });
-          }, 0);
-        } else {
-          setIsAdmin(false);
-          setIsModerator(false);
-          markAuthBootstrapReady();
-          setIsLoading(false);
+    const checkRoles = async (userId: string, version: number) => {
+      if (!isMounted || version !== sessionVersion) return;
+      try {
+        const { data: roleData } = await supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', userId);
+        if (!isMounted || version !== sessionVersion) return;
+        setIsAdmin(roleData?.some(r => r.role === 'admin') ?? false);
+        setIsModerator(roleData?.some(r => r.role === 'moderator' || r.role === 'admin') ?? false);
+      } catch {
+        if (!isMounted || version !== sessionVersion) return;
+        setIsAdmin(false);
+        setIsModerator(false);
+      } finally {
+        if (isMounted && version === sessionVersion) {
+          rolesVersion = version;
+          finishBootstrap();
         }
+      }
+    };
+
+    // Centralize session/role updates. Password sign-in/up use notifications so
+    // their returned promises cannot reapply an identity after a newer event.
+    const applySession = (nextSession: Session | null) => {
+      const version = ++sessionVersion;
+      const hasChangedUser = currentSession?.user.id !== nextSession?.user.id;
+      currentSession = nextSession;
+      setSession(nextSession);
+      setUser(nextSession?.user ?? null);
+      if (!nextSession || hasChangedUser) {
+        setIsAdmin(false);
+        setIsModerator(false);
+      }
+      void syncSessionToNativeStorage(nextSession);
+      clearTimeout(rolesTimer);
+      if (nextSession?.user) {
+        // Stay outside Supabase's auth callback lock when querying roles.
+        rolesTimer = setTimeout(() => void checkRoles(nextSession.user.id, version), 0);
+      } else {
+        rolesVersion = version;
+        finishBootstrap();
+      }
+    };
+
+    // Subscribe synchronously so cleanup always owns the real subscription.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event, nextSession) => {
+        if (!isMounted) return;
+        // INITIAL_SESSION is a snapshot, not a logout. getSession below handles
+        // an empty client only after Preferences restoration has completed.
+        if (event === 'INITIAL_SESSION' && (!nextSession || sessionVersion !== 0 || restoreEvents)) return;
+        if (restoreEvents) {
+          restoreEvents.push({ event, session: nextSession });
+          // Never delay a real logout or leave its privileges visible.
+          if (event === 'SIGNED_OUT') applySession(null);
+          return;
+        }
+        applySession(nextSession);
       }
     );
 
     const initializeAuth = async () => {
       try {
         await hydrateSessionFromNativeStorage();
-        // The client is imported before Preferences hydration; explicitly restore
-        // its in-memory session before INITIAL_SESSION can erase the native copy.
-        const savedNativeSession = await getSessionFromNativeStorage();
-        if (savedNativeSession?.access_token && savedNativeSession.refresh_token) {
-          await supabase.auth.setSession({
-            access_token: savedNativeSession.access_token,
-            refresh_token: savedNativeSession.refresh_token,
-          });
-        }
-
-        // Check for existing session
-        const { data: { session: initialSession } } = await supabase.auth.getSession();
         if (!isMounted) return;
-
-        setSession(initialSession);
-        setUser(initialSession?.user ?? null);
-        void syncSessionToNativeStorage(initialSession);
-
-        if (initialSession?.user) {
-          await checkRoles(initialSession.user.id);
-        } else {
-          setIsAdmin(false);
-          setIsModerator(false);
+        if (sessionVersion !== 0) {
+          // Hydration may have written an old local snapshot after a live event.
+          await syncSessionToNativeStorage(currentSession);
+          return;
         }
+
+        const savedNativeSession = await getSessionFromNativeStorage();
+        if (!isMounted || sessionVersion !== 0) return;
+        if (savedNativeSession?.access_token && savedNativeSession.refresh_token) {
+          restoreEvents = [];
+          let restoredSession: Session | null = null;
+          try {
+            const { data } = await supabase.auth.setSession({
+              access_token: savedNativeSession.access_token,
+              refresh_token: savedNativeSession.refresh_token,
+            });
+            restoredSession = data.session;
+          } finally {
+            const events = restoreEvents;
+            restoreEvents = null;
+            if (isMounted) {
+              // A concurrent login/logout outranks this attempt's own SIGNED_IN
+              // or TOKEN_REFRESHED, regardless of notification arrival order.
+              const liveEvents = events.filter(({ event, session: eventSession }) =>
+                (event !== 'SIGNED_IN' && event !== 'TOKEN_REFRESHED') || !restoredSession ||
+                eventSession?.access_token !== restoredSession.access_token
+              );
+              if (liveEvents.length) {
+                applySession(liveEvents[liveEvents.length - 1].session);
+              } else if (restoredSession) {
+                applySession(restoredSession);
+              }
+            }
+          }
+        }
+        if (!isMounted || sessionVersion !== 0) return;
+
+        const { data: { session: initialSession } } = await supabase.auth.getSession();
+        if (!isMounted || sessionVersion !== 0) return;
+        applySession(initialSession);
       } catch {
-        // fall through
+        if (isMounted && sessionVersion === 0) applySession(null);
       } finally {
-        markAuthBootstrapReady();
-        if (isMounted) {
-          setIsLoading(false);
-        }
+        isRestoring = false;
+        finishBootstrap();
       }
     };
 
@@ -126,6 +174,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     return () => {
       isMounted = false;
+      clearTimeout(rolesTimer);
       subscription.unsubscribe();
     };
   }, []);
@@ -136,12 +185,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       email: cleanEmail,
       password,
     });
-    if (data?.session) {
-      setSession(data.session);
-      setUser(data.session.user);
-      void syncSessionToNativeStorage(data.session);
-      await checkRoles(data.session.user.id);
-    }
     return { data, error };
   };
 
@@ -174,10 +217,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     // Si une session est directement retournée par Supabase (ex: confirmation d'email désactivée)
     if (data?.session) {
-      setSession(data.session);
-      setUser(data.session.user);
-      void syncSessionToNativeStorage(data.session);
-      await checkRoles(data.session.user.id);
       return {
         error: null,
         session: data.session,
@@ -194,10 +233,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     });
 
     if (signInData?.session) {
-      setSession(signInData.session);
-      setUser(signInData.session.user);
-      void syncSessionToNativeStorage(signInData.session);
-      await checkRoles(signInData.session.user.id);
       return {
         error: null,
         session: signInData.session,

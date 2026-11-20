@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="128" viewBox="0 0 64 128" fill="none">
+  <defs><linearGradient id="leaf" x1="10" y1="20" x2="48" y2="105" gradientUnits="userSpaceOnUse"><stop stop-color="#527f63"/><stop offset="1" stop-color="#244f40"/></linearGradient></defs>
+  <path d="M13 126Q15 91 36 36" stroke="#76947c" stroke-width="2" stroke-linecap="round"/>
+  <g fill="url(#leaf)" stroke="#71927b" stroke-width="1" stroke-linejoin="round">
+    <path d="M27 83Q5 84 6 62L12 63 11 52 21 58 25 51Q36 65 27 83Z"/>
+    <path d="M25 88Q29 67 52 71L47 77 57 80 49 87 54 94Q36 105 25 88Z"/>
+    <path d="M35 58Q16 57 19 38L25 40 25 28 33 34 39 28Q47 43 35 58Z"/>
+    <path d="M15 114Q1 103 6 88L12 94 16 85 21 94 27 93Q27 111 15 114Z"/>
+  </g>
+  <g stroke="#d7eee9" stroke-width="2" stroke-linecap="round"><path d="M8 62L13 64 12 55 20 60M21 39L26 41 26 32 33 36M32 77Q41 71 49 73M7 90L12 96 16 89"/></g>
+  <g stroke="#83a28a" stroke-width=".8" opacity=".6"><path d="M26 78L17 62M28 88L45 82M35 53L31 37M16 110L16 96"/></g>
+  <g fill="#a75965"><circle cx="29" cy="82" r="3"/><circle cx="35" cy="85" r="2.6"/><circle cx="30" cy="89" r="2.3"/></g>
+  <g fill="#f0faf6" opacity=".9"><ellipse cx="28" cy="80" rx="2" ry=".8"/><ellipse cx="34" cy="83" rx="1.6" ry=".7"/></g>
+</svg>

@@ -5,18 +5,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Search, Sparkles, Check, Crown } from 'lucide-react';
 import { GameCard } from '@/types/card';
-import { useAllCards, saveCardObtainedAt } from '@/hooks/useCards';
-import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/integrations/supabase/client';
+import { useAllCards } from '@/hooks/useCards';
 import { useSfx } from '@/hooks/useSfx';
-import { cardDisplayColor, isChristmasRarity } from '@/lib/boosterAppearance';
-import { toast } from 'sonner';
+import { cardDisplayColor } from '@/lib/boosterAppearance';
 
 interface CardSelectorDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   targetRarity: 'rare' | 'epic' | 'legendary' | 'event';
   title?: string;
+  eligibleCardIds: string[];
   onCardSelected?: (card: GameCard) => void;
 }
 
@@ -25,11 +23,11 @@ export const CardSelectorDialog = memo(({
   onOpenChange,
   targetRarity,
   title,
+  eligibleCardIds,
   onCardSelected,
 }: CardSelectorDialogProps) => {
   const { t } = useTranslation();
   const { data: allCards = [] } = useAllCards();
-  const { user } = useAuth();
   const { play } = useSfx();
   const [search, setSearch] = useState('');
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
@@ -37,14 +35,9 @@ export const CardSelectorDialog = memo(({
 
   // Filter cards by rarity
   const eligibleCards = useMemo(() => {
-    return allCards.filter(card => {
-      const isEvent = isChristmasRarity(card.custom_rarity) || !!card.custom_rarity || !!card.booster_id;
-      if (targetRarity === 'event') {
-        return isEvent;
-      }
-      return !card.booster_id && card.rarity === targetRarity;
-    });
-  }, [allCards, targetRarity]);
+    const eligibleIds = new Set(eligibleCardIds);
+    return allCards.filter(card => eligibleIds.has(card.id));
+  }, [allCards, eligibleCardIds]);
 
   // Search filter
   const filteredCards = useMemo(() => {
@@ -180,7 +173,7 @@ export const CardSelectorDialog = memo(({
             </Button>
             <Button
               size="sm"
-              disabled={!selectedCardId || isSubmitting}
+              disabled={!eligibleCards.some(card => card.id === selectedCardId) || isSubmitting}
               onClick={handleClaim}
               className="text-xs font-bold rounded-lg"
             >

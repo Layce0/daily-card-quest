@@ -10,7 +10,8 @@ const ChristmasSnowCanvas = memo(() => {
     const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return;
 
-    let animId: number;
+    let animId: number | undefined;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const isMobile = window.innerWidth < 768;
     const count = isMobile ? 28 : 55;
 
@@ -99,19 +100,35 @@ const ChristmasSnowCanvas = memo(() => {
       }
     };
 
-    animId = requestAnimationFrame(render);
+    const syncMotion = () => {
+      if (animId !== undefined) cancelAnimationFrame(animId);
+      animId = undefined;
+      if (!document.hidden && !motion.matches) {
+        last = performance.now();
+        animId = requestAnimationFrame(render);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    };
+    document.addEventListener('visibilitychange', syncMotion);
+    motion.addEventListener('change', syncMotion);
+    syncMotion();
 
     return () => {
-      cancelAnimationFrame(animId);
+      if (animId !== undefined) cancelAnimationFrame(animId);
       window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', syncMotion);
+      motion.removeEventListener('change', syncMotion);
     };
   }, []);
 
   return (
     <canvas
       ref={canvasRef}
-      className="fixed inset-0 pointer-events-none z-[4] w-full h-full"
-      style={{ opacity: 0.9 }}
+      className="fixed inset-0 pointer-events-none z-30 w-full h-full"
+      data-christmas-snow=""
+      aria-hidden="true"
+      style={{ opacity: 0.8 }}
     />
   );
 });

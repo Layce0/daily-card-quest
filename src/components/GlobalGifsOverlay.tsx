@@ -9,7 +9,7 @@ const playedVideoIds = new Set<string>();
 export const isCanvasPreview =
   typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('canvas-preview');
 
-export const GlobalGifsOverlay = memo(() => {
+export const GlobalGifsOverlay = memo(({ placement = 'page' }: { placement?: 'page' | 'packs-ad' }) => {
   const { data: mediaItems = [] } = useGlobalGifs();
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -52,13 +52,18 @@ export const GlobalGifsOverlay = memo(() => {
     }
   }, [pageItems, navigate]);
 
+  const anchorItem = placement === 'packs-ad'
+    ? pageItems.find(item => item.url && (!item.element_type || item.element_type === 'media'))
+    : undefined;
+
   const getMediaStyle = (item: GlobalGif): React.CSSProperties => {
     return {
       position: 'absolute',
-      left: `${item.x}px`,
-      top: `${item.y}px`,
-      width: `${item.width}px`,
-      height: `${item.height}px`,
+      left: anchorItem ? `${(item.x - anchorItem.x) / anchorItem.width * 100}%` : `${item.x}px`,
+      top: anchorItem ? `${(item.y - anchorItem.y) / anchorItem.height * 100}%` : `${item.y}px`,
+      width: anchorItem ? `${item.width / anchorItem.width * 100}%` : `${item.width}px`,
+      height: anchorItem ? `${item.height / anchorItem.height * 100}%` : `${item.height}px`,
+      maxWidth: anchorItem ? 'none' : undefined,
       zIndex: item.z_index ?? 30,
       color: item.font_color || '#ffffff',
       backgroundColor: item.bg_color || 'transparent',
@@ -121,11 +126,11 @@ export const GlobalGifsOverlay = memo(() => {
 
   if (isCanvasPreview || visibleItems.length === 0) return null;
 
-  // Elements are designed on a phone-width (420px) canvas: anchor them to a
-  // centered phone-width frame so they land in the same place on wide screens.
   return (
     <div
-      className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-[420px] h-full pointer-events-none"
+      className={placement === 'packs-ad'
+        ? 'absolute right-full mr-1 top-1/2 -mt-2 -translate-y-1/2 h-20 w-14 pointer-events-none sm:mr-2 sm:h-28 sm:w-20'
+        : 'absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-[420px] h-full pointer-events-none'}
       style={{ zIndex: Math.min(55, Math.max(30, ...visibleItems.map(i => i.z_index ?? 30))) }}
     >
       {visibleItems.filter(item => item.element_type !== 'dom_transform').map((item) => {

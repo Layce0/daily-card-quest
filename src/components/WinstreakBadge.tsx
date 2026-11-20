@@ -1,4 +1,5 @@
 import { useState, lazy, Suspense, memo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Flame, FlameKindling, Loader2, Shield } from 'lucide-react';
 import { useUserStreak } from '@/hooks/useWinstreak';
 import { cn } from '@/lib/utils';
@@ -13,6 +14,7 @@ interface WinstreakBadgeProps {
 }
 
 export const WinstreakBadge = memo(({ streak }: WinstreakBadgeProps) => {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const { user } = useAuth();
   const restoreStreak = useRestoreStreak();

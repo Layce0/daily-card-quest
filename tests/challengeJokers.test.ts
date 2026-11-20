@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MINIGAME_SHOP_CATALOG } from '../supabase/functions/_shared/challenge/catalog';
-import { resolveJokerCards } from '../supabase/functions/_shared/challenge/jokers';
+import { MINIGAME_SHOP_CATALOG } from '../supabase/functions/_shared/challenge/catalog.ts';
+import { resolveJokerCards } from '../supabase/functions/_shared/challenge/jokers.ts';
 
 const poolFor = (rarity: string) => Array.from({ length: 8 }, (_, index) => ({ id: `${rarity}-${index}`, rarity }));
 

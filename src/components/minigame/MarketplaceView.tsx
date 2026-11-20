@@ -31,7 +31,8 @@ const TYPE_CONFIG: Record<string, { labelKey: string; icon: any; color: string }
 
 export const MarketplaceView = memo(() => {
   const { t, i18n } = useTranslation();
-  const { coins, marketItems, purchasedSlots, buyMarketItem, countdown } = useMinigame();
+  const { coins, data, cycleId, error, isLoading, refresh, marketItems, purchasedSlots, buyMarketItem, countdown } = useMinigame();
+  const canPurchase = !!data && !error && data.cycleId === cycleId;
 
   const [filterType, setFilterType] = useState<string>('all');
 
@@ -40,15 +41,16 @@ export const MarketplaceView = memo(() => {
   const [jokerRarity, setJokerRarity] = useState<'rare' | 'epic' | 'legendary' | 'event'>('epic');
   const [jokerTitle, setJokerTitle] = useState('');
   const [pendingItem, setPendingItem] = useState<ShopCatalogItem | null>(null);
+  const [pendingCycleId, setPendingCycleId] = useState<number | null>(null);
   const [selection, setSelection] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [prize, setPrize] = useState<ChallengeState | null>(null);
 
-  const purchase = async (item: ShopCatalogItem, ids: string[] = []) => {
+  const purchase = async (item: ShopCatalogItem, ids: string[] = [], purchaseCycleId = cycleId) => {
     if (busy) return;
     setBusy(item.id);
     try {
-      const result = await buyMarketItem(item, ids);
+      const result = await buyMarketItem(item, ids, purchaseCycleId);
       setPrize(result);
       toast.success(t('minigame.itemObtained', { name: catalogTitle(item, i18n.language) }));
     } catch (error) {
@@ -58,15 +60,17 @@ export const MarketplaceView = memo(() => {
     }
   };
 
-  const choose = (item: ShopCatalogItem, ids: string[]) => {
+  const choose = (item: ShopCatalogItem, ids: string[], purchaseCycleId: number) => {
     const rarities = (item.reward.jokers || []).flatMap(joker => Array(joker.count).fill(joker.rarity));
     if (ids.length >= rarities.length) {
       setPendingItem(null);
+      setPendingCycleId(null);
       setJokerOpen(false);
-      void purchase(item, ids);
+      void purchase(item, ids, purchaseCycleId);
       return;
     }
     setPendingItem(item);
+    setPendingCycleId(purchaseCycleId);
     setSelection(ids);
     setJokerRarity(rarities[ids.length]);
     setJokerTitle(`${catalogTitle(item, i18n.language)} · ${ids.length + 1}/${rarities.length}`);
@@ -74,7 +78,8 @@ export const MarketplaceView = memo(() => {
   };
 
   const handleBuy = (item: ShopCatalogItem) => {
-    if (item.reward.jokers?.length) choose(item, []);
+    if (!canPurchase || busy) return;
+    if (item.reward.jokers?.length) choose(item, [], cycleId);
     else void purchase(item);
   };
 
@@ -110,6 +115,19 @@ export const MarketplaceView = memo(() => {
           <span className="font-bold text-foreground tabular-nums">{countdown}</span>
         </div>
       </div>
+
+      {error ? (
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-destructive/30 p-3 text-center">
+          <p role="alert" className="text-xs text-destructive">
+            {error instanceof Error ? error.message : t('minigame.errorPurchase')}
+          </p>
+          <Button size="sm" onClick={() => void refresh()} disabled={isLoading}>
+            <RefreshCw className="mr-1.5 h-4 w-4" /> {t('shop.retry')}
+          </Button>
+        </div>
+      ) : !data || data.cycleId !== cycleId ? (
+        <p role="status" className="text-center text-xs text-muted-foreground">{t('common.loading')}</p>
+      ) : null}
 
       {/* Category Filter Pills */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
@@ -229,7 +247,7 @@ export const MarketplaceView = memo(() => {
               <div className="pt-2 border-t border-border">
                 <Button 
                   size="sm"
-                  disabled={!!busy || sold || !affordable} 
+                  disabled={!canPurchase || !!busy || sold || !affordable}
                   onClick={() => handleBuy(item)} 
                   className={cn(
                     "w-full h-8 rounded-lg font-bold text-xs transition-all flex items-center justify-center gap-1.5",
@@ -255,13 +273,14 @@ export const MarketplaceView = memo(() => {
       </div>
 
       <CardSelectorDialog 
-        key={selection.length} 
+        key={`${pendingItem?.id}-${selection.length}`}
         open={jokerOpen} 
         onOpenChange={setJokerOpen} 
         targetRarity={jokerRarity} 
-        title={jokerTitle} 
+        title={jokerTitle}
+        eligibleCardIds={data?.jokerCardIds?.[jokerRarity] ?? []}
         onCardSelected={card => { 
-          if (pendingItem) choose(pendingItem, [...selection, card.id]); 
+          if (pendingItem && pendingCycleId !== null) choose(pendingItem, [...selection, card.id], pendingCycleId);
         }} 
       />
 

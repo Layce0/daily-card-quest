@@ -6,7 +6,7 @@ import { CollectionBook } from '@/components/CollectionBook';
 import { RarityTabs, RarityTabItem } from '@/components/RarityTabs';
 import { Layers, Star, Gem, Sparkles, Crown } from 'lucide-react';
 import { GameCard, Rarity, RARITY_CONFIG } from '@/types/card';
-import { BookOpen, Loader2 } from 'lucide-react';
+import { BookOpen, Loader2, Snowflake } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { compareObtainedAtDesc, useAllCards, useUserCards, useClaimMilestone } from '@/hooks/useCards';
 import { useBoosters, useBoosterCards } from '@/hooks/useBoosters';
@@ -261,18 +261,19 @@ const Collection = () => {
   }
 
   return (
-    <div className="min-h-screen pb-24">
+    <div className="winter-page winter-collection min-h-screen pb-24">
       {/* Header */}
-      <header className="pt-12 pb-4 px-4">
+      <header className="winter-header pt-12 pb-4 px-4">
+        <div className="winter-season-label"><Snowflake className="h-3 w-3" aria-hidden="true" />{t('christmas.seasonLabel')}</div>
         <div className="flex items-center gap-3 mb-1">
-          <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center glow-gold">
+          <div className="winter-header-icon w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center glow-gold">
             <BookOpen className="w-5 h-5 text-primary" />
           </div>
           <h1 className="font-display text-2xl font-bold text-gradient-gold">{t('collection.title')}</h1>
         </div>
 
         {/* Progress — hero % */}
-        <div className="mt-4 mb-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className="winter-collection-progress mt-4 mb-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
           <div className="flex items-end justify-between mb-2">
             <div>
               <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground/70 font-semibold">

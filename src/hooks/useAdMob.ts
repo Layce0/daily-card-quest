@@ -4,7 +4,6 @@ import type { PluginListenerHandle } from '@capacitor/core';
 import { AdMob, RewardAdPluginEvents, AdmobConsentStatus } from '@capacitor-community/admob';
 import type { RewardAdOptions } from '@capacitor-community/admob';
 import { MaxAdContentRating } from '@capacitor-community/admob';
-import { useAuth } from '@/contexts/AuthContext';
 
 // ---------------------------------------------------------------------------
 // Configuration des unités publicitaires
@@ -50,15 +49,12 @@ const ensureAdMobInitialized = (isTesting: boolean): Promise<boolean> => {
         }
       }
 
-      // 3. Initialisation du SDK AdMob avec restriction stricte du contenu publicitaire
-      // Conforme aux règles Google Play / Content Rating & Families Policy
+      // 3. Initialisation du SDK AdMob avec restriction du contenu publicitaire
+      // Conforme aux règles Google Play / Content Rating (PEGI 3 / Tout Public)
       await AdMob.initialize({
         initializeForTesting: isTesting,
         maxAdContentRating: MaxAdContentRating.General, // Limite strictement aux pubs Tout Public (G / PEGI 3)
-        // App déclarée "Conçu pour les familles" sur Google Play : les requêtes doivent
-        // être marquées child-directed pour que AdMob ne serve que des créatives
-        // certifiées Families (bouton de fermeture visible dès les 5 premières secondes).
-        tagForChildDirectedTreatment: true,
+        tagForChildDirectedTreatment: false, // Désactivé : l'application convient à tous les âges mais ne cible pas exclusivement les enfants
         tagForUnderAgeOfConsent: false,
       });
       console.log('[AdMob] Initialized');
@@ -87,8 +83,9 @@ const withTimeout = <T,>(promise: Promise<T>, ms: number, label: string): Promis
 export const useAdMob = () => {
   const [isLoading, setIsLoading] = useState(false);
   const isNative = Capacitor.isNativePlatform();
-  const { isAdmin } = useAuth();
-  const isTestMode = (isAdmin ?? false) || import.meta.env.DEV;
+  // Mode test actif uniquement en environnement de développement local (Vite dev)
+  // En production sur téléphone, tout le monde (joueurs, modos, admins) reçoit les vraies pubs
+  const isTestMode = import.meta.env.DEV;
 
   // État de préchargement de la vidéo récompensée
   const isAdReadyRef = useRef<boolean>(false);
@@ -291,8 +288,9 @@ export const useAdMob = () => {
       return await showNativeRewardedAd();
     } catch (error) {
       console.warn('[AdMob] unexpected error — no reward granted:', error);
-      setIsLoading(false);
       return false;
+    } finally {
+      setIsLoading(false);
     }
   }, [isLoading, isNative, showFakeRewardedAd, showNativeRewardedAd]);
 

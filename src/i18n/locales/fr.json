@@ -823,6 +823,17 @@
     "mysteryCardAria": "Carte mystère à retourner"
   },
   "christmas": {
+    "seasonLabel": "Magie de Noël",
+    "adventHeading": "Calendrier de l’Avent",
+    "seasonDates": "1 — 25 décembre",
+    "winterSubtitle": "Un peu de magie chaque jour",
+    "giftsCollected": "{{count}} / 25 cadeaux",
+    "todayGift": "Le cadeau du jour",
+    "giftCollected": "Cadeau récupéré",
+    "openGift": "Découvrir mon cadeau",
+    "calendarDays": "Les 25 jours de l’Avent",
+    "calendarComplete": "La magie est au complet",
+    "previewTools": "Outils de prévisualisation",
     "grandPrizeReceived": "Grand Prix Reçu ✓",
     "grandPrize": "Grand Prix",
     "dec25BigGift": "🎄 25 DÉC • GRAND CADEAU 🎄",

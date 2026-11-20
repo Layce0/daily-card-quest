@@ -11,7 +11,7 @@ import { ChallengeCoin } from './ChallengeCoin';
 import { Button } from '@/components/ui/button';
 import { 
   ArrowUp, ArrowDown, ShieldCheck, Sparkles, Trophy, 
-  RotateCcw, Package, Zap, Check, X, Flame, ShoppingBag, Crown, Play, Loader2
+  RotateCcw, Check, X, Flame, ShoppingBag, Crown, Play, Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -21,10 +21,7 @@ import { useGoogleBilling } from '@/hooks/useGoogleBilling';
 import { useAppleBilling } from '@/hooks/useAppleBilling';
 import { invokeEdgeFunction } from '@/lib/edgeFunctions';
 import { supabase } from '@/integrations/supabase/client';
-import { CardSelectorDialog } from './CardSelectorDialog';
-import { saveCardObtainedAt } from '@/hooks/useCards';
 import { useTranslation } from 'react-i18next';
-import { localizePackName, localizePotionName } from '@/lib/catalogI18n';
 
 export const TIERS = CHALLENGE_TIERS;
 const JACKPOT = CHALLENGE_TIERS[CHALLENGE_MAX_STREAK - 1].coins;
@@ -46,14 +43,12 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
   const appleBilling = useAppleBilling();
   const [isReviving, setIsReviving] = useState(false);
   const [adReviveUsed, setAdReviveUsed] = useState(false);
-  const [jokerOpen, setJokerOpen] = useState(false);
-  const [jokerRarity, setJokerRarity] = useState<'rare' | 'epic' | 'legendary' | 'event'>('epic');
-  const [chosenJokerCard, setChosenJokerCard] = useState<GameCard | null>(null);
 
   const [run, setRun] = useState<ChallengeRun | null>(null);
   const [currentCard, setCurrentCard] = useState<GameCard | null>(null);
   const [nextCard, setNextCard] = useState<GameCard | null>(null);
   const [busy, setBusy] = useState(false);
+  const [initializationError, setInitializationError] = useState<string | null>(null);
   const [selectedGuess, setSelectedGuess] = useState<RarityGuess | null>(null);
   const [isFlipping, setIsFlipping] = useState(false);
   const [isRevealed, setIsRevealed] = useState(false);
@@ -79,6 +74,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
     if (actionLock.current) return;
     actionLock.current = true;
     setBusy(true);
+    setInitializationError(null);
     try {
       const result = await game.action({ action: 'start' });
       if (!result.run) throw new Error(t('minigame.errorGameUnavailable'));
@@ -91,11 +87,11 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
       setSelectedGuess(null);
       setClaimedReward(null);
       setAdReviveUsed(false);
-      setChosenJokerCard(null);
-      setJokerOpen(false);
       setRound(r => r + 1);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('minigame.errorGameUnavailable'));
+      const message = e instanceof Error ? e.message : t('minigame.errorGameUnavailable');
+      setInitializationError(message);
+      toast.error(message);
     } finally {
       actionLock.current = false;
       setBusy(false);
@@ -307,10 +303,10 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
   }, [run]);
 
   useEffect(() => {
-    if (lastGuessResult !== 'win' || run?.status !== 'active') return;
+    if (busy || lastGuessResult !== 'win' || run?.status !== 'active') return;
     const t = setTimeout(() => nextRound(), 850);
     return () => clearTimeout(t);
-  }, [lastGuessResult, run, nextRound]);
+  }, [busy, lastGuessResult, run, nextRound]);
 
   // Cash out current loot
   const handleCashOut = useCallback(async () => {
@@ -363,8 +359,19 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
   if (!currentCard) {
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-3 text-center p-4">
-        <Sparkles className="w-6 h-6 text-primary animate-spin" />
-        <p className="text-xs font-semibold text-muted-foreground">{t('minigame.preparing')}</p>
+        {initializationError ? (
+          <>
+            <p role="alert" className="text-xs font-semibold text-destructive">{initializationError}</p>
+            <Button onClick={initGame} disabled={busy}>
+              <RotateCcw className="w-4 h-4 mr-1.5" /> {t('shop.retry')}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Sparkles className="w-6 h-6 text-primary animate-spin" />
+            <p className="text-xs font-semibold text-muted-foreground">{t('minigame.preparing')}</p>
+          </>
+        )}
       </div>
     );
   }
@@ -486,16 +493,6 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
             {streak >= 1 && nextTier && (
               <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 rounded-md">
                 {t('minigame.netGain', { amount: nextTier.coins - loot })}
-              </span>
-            )}
-            {nextTier?.potion && (
-              <span className="text-[10px] font-bold text-purple-300 bg-purple-500/15 border border-purple-500/30 px-1.5 py-0.5 rounded-md flex items-center gap-1">
-                <Zap className="w-3 h-3 text-cyan-300" /> {t('minigame.potionWord')}
-              </span>
-            )}
-            {nextTier?.pack && (
-              <span className="text-[10px] font-bold text-blue-300 bg-blue-500/15 border border-blue-500/30 px-1.5 py-0.5 rounded-md flex items-center gap-1">
-                <Package className="w-3 h-3 text-blue-300" /> {t('minigame.boosterWord')}
               </span>
             )}
           </div>
@@ -717,47 +714,6 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                   <span className="text-muted-foreground font-normal">{t('minigame.lootAdded')}</span>
                 </div>
 
-                {claimedReward?.cardRarity && (
-                  <div className="pt-1">
-                    {chosenJokerCard ? (
-                      <div className="flex items-center gap-2 p-2 rounded-xl bg-purple-500/15 border border-purple-400/40 text-purple-200 text-xs font-bold">
-                        <img src={chosenJokerCard.image_url} alt={chosenJokerCard.title} className="w-8 h-10 object-cover rounded-md border border-purple-400/50" />
-                        <div className="flex flex-col text-left">
-                          <span className="text-[10px] text-purple-400 uppercase">{t('minigame.jokerChosen', { rarity: t(`rarity.${claimedReward.cardRarity}`) })}</span>
-                          <span className="font-extrabold text-foreground">{chosenJokerCard.title}</span>
-                        </div>
-                      </div>
-                    ) : (
-                      <Button
-                        size="sm"
-                        onClick={() => {
-                          setJokerRarity(claimedReward.cardRarity || 'epic');
-                          setJokerOpen(true);
-                        }}
-                        className="w-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 hover:from-amber-400 hover:to-orange-400 text-black font-black text-xs h-10 rounded-xl shadow-lg flex items-center justify-center gap-1.5"
-                      >
-                        <Crown className="w-4 h-4 fill-black" />
-                        <span>{t('minigame.chooseMyCard', { rarity: t(`rarity.${claimedReward.cardRarity}`) })}</span>
-                      </Button>
-                    )}
-                  </div>
-                )}
-
-                {claimedReward && (claimedReward.potion || claimedReward.pack) && (
-                  <div className="flex flex-wrap justify-center gap-1.5 text-[11px] pt-0.5">
-                    {claimedReward.potion && (
-                      <span className="px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-300 font-bold flex items-center gap-1">
-                        <Zap className="w-3 h-3" /> {localizePotionName(claimedReward.potion.name, t)}
-                      </span>
-                    )}
-                    {claimedReward.pack && (
-                      <span className="px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-300 font-bold flex items-center gap-1">
-                        <Package className="w-3 h-3" /> {localizePackName(claimedReward.pack.name, t)}
-                      </span>
-                    )}
-                  </div>
-                )}
-
                 <div className="flex items-center gap-2.5 pt-1">
                   <Button
                     onClick={initGame}
@@ -778,29 +734,6 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
           </div>
         )}
       </div>
-
-      {/* Joker Card Selector Dialog (Strict single pick) */}
-      <CardSelectorDialog
-        open={jokerOpen && !chosenJokerCard}
-        onOpenChange={setJokerOpen}
-        targetRarity={jokerRarity}
-        title={t('minigame.jokerDialogTitle', { tier: streak, rarity: t(`rarity.${jokerRarity}`) })}
-        onCardSelected={async (card) => {
-          if (chosenJokerCard) return; // Strict guard: exactly one joker card per claim
-          setJokerOpen(false);
-          setChosenJokerCard(card);
-          try {
-            if (user?.id) {
-              await supabase.from('user_cards').insert({ user_id: user.id, card_id: card.id });
-            }
-            saveCardObtainedAt(user?.id, card.id);
-            play('collectSuccess');
-            toast.success(t('minigame.cardAddedToCollection', { title: card.title }));
-          } catch (e) {
-            console.warn('Failed to insert user card', e);
-          }
-        }}
-      />
 
       {/* Fake Ad Overlay for Web Testing */}
       {showFakeAd && (

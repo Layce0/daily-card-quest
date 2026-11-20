@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { winsRarityGuess } from '../src/lib/minigameRules';
+import { winsRarityGuess } from '../src/lib/minigameRules.ts';
 
 test('the central card is compared to the previous card, not itself', () => {
   assert.equal(winsRarityGuess({ rarity: 'rare' }, { rarity: 'epic' }, 'higher'), true);

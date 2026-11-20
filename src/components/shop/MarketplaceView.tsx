@@ -866,9 +866,9 @@ export const MarketplaceTab = ({ userCards }: { userCards: UserCardWithCount[] }
 
       {/* Historique */}
       <TradeHistoryDialog
-        isOpen={historyOpen}
-        onClose={() => setHistoryOpen(false)}
-        defaultTab="auction"
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        defaultTab="auctions"
       />
     </div>
   );

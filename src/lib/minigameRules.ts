@@ -1,5 +1,5 @@
 import type { GameCard } from '@/types/card';
-import { winsRarityGuess as compareRarities, rarityValue as value, rarityLabelFr } from '../../supabase/functions/_shared/challenge/rules';
+import { winsRarityGuess as compareRarities, rarityValue as value, rarityLabelFr } from '../../supabase/functions/_shared/challenge/rules.ts';
 
 export type RarityGuess = 'higher' | 'lower_or_equal';
 

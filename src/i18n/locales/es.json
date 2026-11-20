@@ -823,6 +823,17 @@
     "mysteryCardAria": "Carta misteriosa por girar"
   },
   "christmas": {
+    "seasonLabel": "Magia de Navidad",
+    "adventHeading": "Calendario de Adviento",
+    "seasonDates": "1 — 25 de diciembre",
+    "winterSubtitle": "Un poco de magia cada día",
+    "giftsCollected": "{{count}} / 25 regalos",
+    "todayGift": "El regalo del día",
+    "giftCollected": "Regalo recogido",
+    "openGift": "Descubrir mi regalo",
+    "calendarDays": "Los 25 días de Adviento",
+    "calendarComplete": "La magia está completa",
+    "previewTools": "Herramientas de vista previa",
     "grandPrizeReceived": "Gran Premio Recibido ✓",
     "grandPrize": "Gran Premio",
     "dec25BigGift": "🎄 25 DIC • GRAN REGALO 🎄",

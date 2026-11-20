@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isValidMarketPrice, marketItemPrice } from '../supabase/functions/_shared/challenge/prices';
+import { isValidMarketPrice, marketItemPrice } from '../supabase/functions/_shared/challenge/prices.ts';
 
 test('custom market prices replace catalogue prices for the specified item only', () => {
   assert.equal(marketItemPrice({ id: 'potion_luck_10', price: 120 }, { potion_luck_10: 321 }), 321);

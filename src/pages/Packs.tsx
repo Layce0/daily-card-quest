@@ -3,11 +3,12 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Navigation } from '@/components/Navigation';
+import { GlobalGifsOverlay } from '@/components/GlobalGifsOverlay';
 import { Button } from '@/components/ui/button';
 import { MysteryCard } from '@/components/MysteryCard';
 import { PackOpeningAnimation } from '@/components/PackOpeningAnimation';
 import { PackSummary } from '@/components/shop/PackSummary';
-import { Play, Loader2, X, ChevronLeft, FastForward, Package, Flame, ShoppingBag } from 'lucide-react';
+import { Play, Loader2, X, ChevronLeft, FastForward, Package, Flame, ShoppingBag, Snowflake } from 'lucide-react';
 import { ChallengeCoin } from '@/components/minigame/ChallengeCoin';
 import { useMinigame } from '@/hooks/useMinigame';
 import { MinigameSection } from '@/components/minigame/MinigameSection';
@@ -242,6 +243,7 @@ const Packs = () => {
   return (
     <div className={cn(
       "flex flex-col relative",
+      view === 'packs' && "winter-page winter-packs",
       view === 'minigame' ? "min-h-screen" : "h-[100dvh] max-h-[100dvh] overflow-hidden"
     )}>
       {/* Fake Ad Overlay for Web Testing */}
@@ -279,14 +281,14 @@ const Packs = () => {
       />
 
       {!isRevealing && (
-        <div className="flex items-center justify-center relative max-w-md mx-auto w-full px-3 pt-2 pb-1 z-20">
-          <div className="flex items-center p-1 rounded-full bg-card/90 border border-border shadow-sm backdrop-blur-md" role="group" aria-label="Navigation Packs et Défi">
+        <div className="flex flex-wrap items-center justify-center gap-1.5 relative max-w-md mx-auto w-full px-3 pt-2 pb-1 z-20">
+          <div className="winter-packs-tabs flex items-center p-1 rounded-full bg-card/90 border border-border shadow-sm backdrop-blur-md" role="group" aria-label="Navigation Packs et Défi">
             <button
               type="button"
               aria-pressed={currentTab === 'packs'}
               onClick={() => { play('navClick'); setSearchParams({}); }}
               className={cn(
-                "px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5",
+                "px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5",
                 currentTab === 'packs'
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
@@ -301,7 +303,7 @@ const Packs = () => {
               aria-pressed={currentTab === 'defi'}
               onClick={() => { play('navClick'); setSearchParams({ tab: 'jeu' }); }}
               className={cn(
-                "px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5",
+                "px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5",
                 currentTab === 'defi'
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
@@ -316,7 +318,7 @@ const Packs = () => {
               aria-pressed={currentTab === 'marche'}
               onClick={() => { play('navClick'); setSearchParams({ tab: 'marche' }); }}
               className={cn(
-                "px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5",
+                "px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5",
                 currentTab === 'marche'
                   ? "bg-amber-500 text-white shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
@@ -328,10 +330,10 @@ const Packs = () => {
           </div>
 
           {view === 'minigame' && (
-            <div className="absolute right-3 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 shrink-0 shadow-sm animate-in fade-in">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 shrink-0 shadow-sm animate-in fade-in">
               <ChallengeCoin className="h-4 w-4" />
               <span className="font-bold text-xs tabular-nums">{coins.toLocaleString('fr-FR')}</span>
-              <span className="text-[10px] text-amber-400/80 hidden sm:inline">{t('minigame.coins')}</span>
+              <span className="text-[10px] text-amber-400/80">{t('minigame.coins')}</span>
             </div>
           )}
         </div>
@@ -344,7 +346,8 @@ const Packs = () => {
       ) : !isRevealing ? (
         <div className="flex-1 flex flex-col items-center justify-center relative px-4 pb-20 sm:pb-24 pt-1 min-h-0">
           {/* Page title */}
-          <div className="text-center mb-2 sm:mb-3 z-10 shrink-0">
+          <div className="winter-pack-heading text-center mb-2 sm:mb-3 z-10 shrink-0">
+            <div className="winter-season-label"><Snowflake className="h-3 w-3" aria-hidden="true" />{t('christmas.seasonLabel')}</div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-gradient-gold mb-0.5 sm:mb-1">
               {t('packs.title')}
             </h1>
@@ -354,37 +357,42 @@ const Packs = () => {
           </div>
 
           {/* Pack booster centered with flexible shrink */}
-          <div className="flex-1 flex items-center justify-center min-h-0 py-1 max-h-[46vh] z-[1]">
-            <img
-              src={packBoosterImg}
-              alt="Pack Flipz"
-              data-tour="pack-booster"
-              className="max-h-full max-w-[240px] sm:max-w-[280px] w-auto h-auto object-contain drop-shadow-[0_0_35px_hsl(var(--primary)/0.5)] transition-transform hover:scale-105"
-              draggable={false}
-            />
+          <div className="winter-pack-stage flex-1 flex items-center justify-center min-h-0 py-1 max-h-[46vh] z-[1]">
+            <div className="winter-pack-artwork relative h-full max-h-[360px] sm:max-h-[420px] aspect-[2/3] max-w-full">
+              <img
+                src={packBoosterImg}
+                alt="Pack Flipz"
+                data-tour="pack-booster"
+                className="h-full w-full object-contain drop-shadow-[0_0_35px_hsl(var(--primary)/0.5)] transition-transform hover:scale-105"
+                draggable={false}
+              />
+            </div>
           </div>
 
           {/* Button directly below booster */}
           <div className="flex flex-col items-center z-10 shrink-0 mt-2 sm:mt-3 mb-1">
-            <Button 
-              variant={isHalloweenActive ? "halloween" : "gold"} 
-              size="lg" 
-              onClick={handleWatchAd}
-              disabled={isWatchingAd}
-              className={cn("gap-2 shadow-lg transition-all h-11 sm:h-12 px-6 sm:px-8 text-sm font-black", isAdReady && "ring-2 ring-primary/40 shadow-primary/20")}
-            >
-              {isWatchingAd ? (
-                <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  {t('packs.adInProgress')}
-                </>
-              ) : (
-                <>
-                  <Play className="w-5 h-5 fill-current" />
-                  {user ? t('packs.watchAd') : t('nav.login')}
-                </>
-              )}
-            </Button>
+            <div className="relative flex h-28 items-center justify-center">
+              <GlobalGifsOverlay placement="packs-ad" />
+              <Button
+                variant={isHalloweenActive ? "halloween" : "gold"}
+                size="lg"
+                onClick={handleWatchAd}
+                disabled={isWatchingAd}
+                className={cn("winter-ad-button gap-2 shadow-lg transition-all h-11 sm:h-12 px-6 sm:px-8 text-sm font-black", isAdReady && "ring-2 ring-primary/40 shadow-primary/20")}
+              >
+                {isWatchingAd ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    {t('packs.adInProgress')}
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-5 h-5 fill-current" />
+                    {user ? t('packs.watchAd') : t('nav.login')}
+                  </>
+                )}
+              </Button>
+            </div>
 
             {isWatchingAd && (
               <div className="mt-3 text-center">

@@ -252,39 +252,20 @@ export const AdventOpeningDialog = ({ door, onClose, onClaim, isClaiming }: Adve
   const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
   const [isWobbling, setIsWobbling] = useState(false);
 
-  // Preload all stage images on mount to ensure zero lag on click
   useEffect(() => {
-    [
-      ...STAGE_IMAGES_DAY1,
-      ...STAGE_IMAGES_DAY2,
-      ...STAGE_IMAGES_DAY3,
-      ...STAGE_IMAGES_DAY4,
-      ...STAGE_IMAGES_DAY5,
-      ...STAGE_IMAGES_DAY6,
-      ...STAGE_IMAGES_DAY7,
-      ...STAGE_IMAGES_DAY8,
-      ...STAGE_IMAGES_DAY9,
-      ...STAGE_IMAGES_DAY10,
-      ...STAGE_IMAGES_DAY11,
-      ...STAGE_IMAGES_DAY12,
-      ...STAGE_IMAGES_DAY13,
-      ...STAGE_IMAGES_DAY14,
-      ...STAGE_IMAGES_DAY15,
-      ...STAGE_IMAGES_DAY16,
-      ...STAGE_IMAGES_DAY17,
-      ...STAGE_IMAGES_DAY18,
-      ...STAGE_IMAGES_DAY19,
-      ...STAGE_IMAGES_DAY20,
-      ...STAGE_IMAGES_DAY21,
-      ...STAGE_IMAGES_DAY22,
-      ...STAGE_IMAGES_DAY23,
-      ...STAGE_IMAGES_DAY24,
-      ...STAGE_IMAGES_DAY25,
-    ].forEach((src) => {
+    if (!door) return;
+    const images = [
+      STAGE_IMAGES_DAY1, STAGE_IMAGES_DAY2, STAGE_IMAGES_DAY3, STAGE_IMAGES_DAY4, STAGE_IMAGES_DAY5,
+      STAGE_IMAGES_DAY6, STAGE_IMAGES_DAY7, STAGE_IMAGES_DAY8, STAGE_IMAGES_DAY9, STAGE_IMAGES_DAY10,
+      STAGE_IMAGES_DAY11, STAGE_IMAGES_DAY12, STAGE_IMAGES_DAY13, STAGE_IMAGES_DAY14, STAGE_IMAGES_DAY15,
+      STAGE_IMAGES_DAY16, STAGE_IMAGES_DAY17, STAGE_IMAGES_DAY18, STAGE_IMAGES_DAY19, STAGE_IMAGES_DAY20,
+      STAGE_IMAGES_DAY21, STAGE_IMAGES_DAY22, STAGE_IMAGES_DAY23, STAGE_IMAGES_DAY24, STAGE_IMAGES_DAY25,
+    ][door.day - 1];
+    images.forEach(src => {
       const img = new Image();
       img.src = src;
     });
-  }, []);
+  }, [door?.day]);
 
   // Reset to step 0 whenever a new door is opened
   useEffect(() => {

@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHALLENGE_TIERS, CHALLENGE_MAX_STREAK, tierForStreak, guessOdds, winsRarityGuess } from '../supabase/functions/_shared/challenge/rules';
-import { interpolateWeights } from '../supabase/functions/_shared/challenge/probabilities';
-import { getCycleId, MARKET_CYCLE_DURATION_MS, MINIGAME_SHOP_CATALOG } from '../supabase/functions/_shared/challenge/catalog';
+import { CHALLENGE_TIERS, CHALLENGE_MAX_STREAK, tierForStreak, guessOdds, winsRarityGuess } from '../supabase/functions/_shared/challenge/rules.ts';
+import { interpolateWeights } from '../supabase/functions/_shared/challenge/probabilities.ts';
+import { getCycleId, MARKET_CYCLE_DURATION_MS, MINIGAME_SHOP_CATALOG } from '../supabase/functions/_shared/challenge/catalog.ts';
 
 test('challenge has twenty consecutive cashout tiers and ends at streak 20', () => {
   assert.equal(CHALLENGE_MAX_STREAK, 20);

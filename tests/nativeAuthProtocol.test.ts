@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { authChallenge, isChallenge, parseNativeReturn, NATIVE_AUTH_CALLBACK } from '../src/lib/nativeAuthProtocol';
+import { authChallenge, isChallenge, parseNativeReturn, NATIVE_AUTH_CALLBACK } from '../src/lib/nativeAuthProtocol.ts';
 
 describe('native authentication proof and return', () => {
   test('SHA-256 uses URL-safe proof without exposing the verifier', async () => {

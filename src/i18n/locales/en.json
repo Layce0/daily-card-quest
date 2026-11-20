@@ -823,6 +823,17 @@
     "mysteryCardAria": "Mystery card to flip"
   },
   "christmas": {
+    "seasonLabel": "Christmas magic",
+    "adventHeading": "Advent Calendar",
+    "seasonDates": "December 1 — 25",
+    "winterSubtitle": "A little magic every day",
+    "giftsCollected": "{{count}} / 25 gifts",
+    "todayGift": "Today’s gift",
+    "giftCollected": "Gift collected",
+    "openGift": "Discover my gift",
+    "calendarDays": "The 25 days of Advent",
+    "calendarComplete": "The magic is complete",
+    "previewTools": "Preview tools",
     "grandPrizeReceived": "Grand Prize Received ✓",
     "grandPrize": "Grand Prize",
     "dec25BigGift": "🎄 DEC 25 • BIG GIFT 🎄",

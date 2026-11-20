@@ -1,17 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import type { GameCard } from '@/types/card';
+import { ADVENT_REWARDS, getUTCAdventDay, type AdventDoorReward, type AdventClaimReceipt } from '../../supabase/functions/_shared/advent';
 
-export interface AdventDoorReward {
-  pack?: { type: 'noel_common' | 'noel_rare' | 'noel_epic' | 'noel_legendary'; cardCount: number; luck: number; name: string };
-  potion?: { type: 'boost_luck' | 'boost_pack'; multiplier?: number; bonus?: number; durationHours: number; name: string };
-  booster?: { type: 'standard' | 'lucky'; count: number; name: string };
-  shields?: number;
-  badge?: string;
-  avatarFrame?: string;
-  message?: string;
-}
+export { ADVENT_REWARDS } from '../../supabase/functions/_shared/advent';
+export type { AdventDoorReward } from '../../supabase/functions/_shared/advent';
 
 export interface AdventDoor {
   day: number;           // 1–25
@@ -42,24 +37,20 @@ function getEventsConfigChristmasActive(): boolean | null {
   return null;
 }
 
-export function getTodayAdventDay(): number | null {
-  const activeSetting = localStorage.getItem('flipz_christmas_active');
-  if (activeSetting === 'false') return null;
+function getPreviewOverride(): number | null {
+  const value = Number(localStorage.getItem('flipz_advent_day_override'));
+  return Number.isInteger(value) && value >= 1 && value <= 25 ? value : null;
+}
 
-  const cfgActive = getEventsConfigChristmasActive();
-  if (cfgActive === false) return null;
+function isAdventPreview(isAdmin: boolean, isModerator: boolean): boolean {
+  return import.meta.env.DEV || ((isAdmin || isModerator) && getPreviewOverride() !== null);
+}
 
-  const override = localStorage.getItem('flipz_advent_day_override');
-  if (override) return parseInt(override, 10);
-
-  const now = new Date();
-  const month = now.getMonth(); // 0-indexed, 11 = December
-  const day = now.getDate();
-  if (month === 11 && day >= 1 && day <= 25) return day;
-
-  // In development, default to Day 1 so the advent calendar can be previewed & tested
-  if (import.meta.env.DEV) return 1;
-  return null;
+export function getTodayAdventDay(allowPreview = import.meta.env.DEV): number | null {
+  if (localStorage.getItem('flipz_christmas_active') === 'false') return null;
+  if (getEventsConfigChristmasActive() === false) return null;
+  if (allowPreview) return getPreviewOverride() ?? getUTCAdventDay() ?? 1;
+  return getUTCAdventDay();
 }
 
 /** Set dev day override for testing (1..25 or null to reset) */
@@ -73,24 +64,8 @@ export function setAdventDayOverride(day: number | null) {
 }
 
 /** Reset all test claims */
-export async function resetAdventTestClaims(userId?: string) {
-  try {
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const key = localStorage.key(i);
-      if (key && (key.startsWith('flipz_advent_local_claims') || key === 'flipz_advent_day_override')) {
-        localStorage.removeItem(key);
-      }
-    }
-  } catch {}
-
-  if (userId) {
-    try {
-      await supabase.from('advent_claims').delete().eq('user_id', userId);
-    } catch (e) {
-      console.warn('Failed to delete remote advent_claims:', e);
-    }
-  }
-
+export function resetAdventTestClaims(userId?: string) {
+  if (userId) localStorage.removeItem(`flipz_advent_local_claims_${userId}`);
   localStorage.removeItem('flipz_advent_local_claims');
   localStorage.removeItem('flipz_advent_day_override');
   window.dispatchEvent(new Event('flipz_advent_override_changed'));
@@ -118,40 +93,6 @@ export function isChristmasEventActive(): boolean {
   return getTodayAdventDay() !== null;
 }
 
-// Static reward definitions for all 25 days
-export const ADVENT_REWARDS: Record<number, AdventDoorReward> = {
-  1:  { pack: { type: 'noel_common', cardCount: 5, luck: 1.0, name: 'Booster de Noël' }, message: "🎄 Joyeux 1er Décembre ! Le Calendrier de l'Avent FLIPZ est ouvert !" },
-  2:  { pack: { type: 'noel_common', cardCount: 5, luck: 1.2, name: 'Booster de Noël Chanceux' }, message: "✨ Booster de Noël Chanceux pour ce 2ème jour !" },
-  3:  { pack: { type: 'noel_common', cardCount: 10, luck: 1.0, name: 'Double Booster de Noël (10 cartes)' }, message: "🎄 Cadeau du 3 Décembre : Double Booster de Noël (10 cartes) !" },
-  4:  { pack: { type: 'noel_common', cardCount: 5, luck: 1.2, name: 'Booster de Noël Chanceux' } },
-  5:  { pack: { type: 'noel_rare', cardCount: 7, luck: 1.5, name: 'Pack Noël Épique (7 cartes)' } },
-  6:  { pack: { type: 'noel_common', cardCount: 5, luck: 1.0, name: 'Booster de Noël' } },
-  7:  { pack: { type: 'noel_common', cardCount: 5, luck: 1.3, name: 'Booster de Noël Chanceux' } },
-  8:  { pack: { type: 'noel_common', cardCount: 5, luck: 1.0, name: 'Booster de Noël' } },
-  9:  { pack: { type: 'noel_common', cardCount: 6, luck: 1.3, name: 'Booster de Noël Chanceux' } },
-  10: { pack: { type: 'noel_rare', cardCount: 8, luck: 1.6, name: 'Pack Noël Épique (8 cartes)' } },
-  11: { pack: { type: 'noel_common', cardCount: 10, luck: 1.2, name: 'Double Booster de Noël (10 cartes)' } },
-  12: { pack: { type: 'noel_rare', cardCount: 8, luck: 1.6, name: 'Pack Noël Rare (8 cartes)' } },
-  13: { pack: { type: 'noel_common', cardCount: 5, luck: 1.4, name: 'Booster de Noël Chanceux' } },
-  14: { pack: { type: 'noel_common', cardCount: 6, luck: 1.4, name: 'Booster de Noël Chanceux' } },
-  15: { pack: { type: 'noel_epic', cardCount: 10, luck: 2.0, name: 'Super Booster de Noël (10 cartes)' } },
-  16: { pack: { type: 'noel_common', cardCount: 6, luck: 1.5, name: 'Booster de Noël Chanceux' } },
-  17: { pack: { type: 'noel_rare', cardCount: 8, luck: 1.8, name: 'Pack Noël Épique (8 cartes)' } },
-  18: { pack: { type: 'noel_epic', cardCount: 10, luck: 2.0, name: 'Super Booster de Noël (10 cartes)' } },
-  19: { pack: { type: 'noel_common', cardCount: 7, luck: 1.6, name: 'Booster de Noël Chanceux' } },
-  20: { pack: { type: 'noel_epic', cardCount: 12, luck: 2.2, name: 'Super Booster de Noël (12 cartes)' } },
-  21: { pack: { type: 'noel_epic', cardCount: 12, luck: 2.4, name: 'Super Booster de Noël (12 cartes)' } },
-  22: { pack: { type: 'noel_epic', cardCount: 14, luck: 2.5, name: 'Méga Booster de Noël (14 cartes)' } },
-  23: { pack: { type: 'noel_legendary', cardCount: 15, luck: 2.8, name: 'Méga Booster de Noël (15 cartes)' } },
-  24: { pack: { type: 'noel_legendary', cardCount: 15, luck: 3.0, name: 'Booster Veille de Noël (15 cartes)' }, message: "✨ Veille de Noël ! Un booster exceptionnel !" },
-  25: {
-    pack: { type: 'noel_legendary', cardCount: 20, luck: 3.5, name: 'Booster de Noël Légendaire (20 cartes)' },
-    badge: 'Père Noël FLIPZ',
-    avatarFrame: 'noel_gold',
-    message: "🎅 Joyeux Noël ! Merci d'avoir joué chaque jour avec FLIPZ !"
-  },
-};
-
 export function getRewardLabel(reward: AdventDoorReward): string {
   if (reward.pack) return reward.pack.name;
   if (reward.booster) return reward.booster.name;
@@ -174,16 +115,30 @@ export function getRewardEmoji(reward: AdventDoorReward, day?: number): string {
   return '🎁';
 }
 
-export function useAdventCalendar() {
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
-  const todayDay = getTodayAdventDay();
+function localClaimsKey(userId?: string) {
+  return userId ? `flipz_advent_local_claims_${userId}` : 'flipz_advent_local_claims';
+}
 
-  // Listen for dev day change — on invalide TOUTES les queries advent-claims
-  // (peu importe userId/todayDay dans la clé) pour forcer le re-fetch
+function readLocalClaims(userId?: string): number[] {
+  try {
+    const claims = JSON.parse(localStorage.getItem(localClaimsKey(userId)) || '[]');
+    return Array.isArray(claims) ? claims.filter(day => Number.isInteger(day) && day >= 1 && day <= 25) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function useAdventCalendar() {
+  const { user, isAdmin, isModerator } = useAuth();
+  const queryClient = useQueryClient();
+  const [, refresh] = useState(0);
+  const isPreview = isAdventPreview(isAdmin, isModerator);
+  const todayDay = getTodayAdventDay(isPreview);
+
   useEffect(() => {
     const handler = () => {
-      queryClient.invalidateQueries({ queryKey: ['advent-claims'] });
+      refresh(value => value + 1);
+      queryClient.invalidateQueries({ queryKey: ['advent-claims', user?.id] });
     };
     window.addEventListener('flipz_advent_override_changed', handler);
     window.addEventListener('flipz_christmas_changed', handler);
@@ -193,31 +148,18 @@ export function useAdventCalendar() {
       window.removeEventListener('flipz_christmas_changed', handler);
       window.removeEventListener('flipz_events_changed', handler);
     };
-  }, [queryClient]);
+  }, [queryClient, user?.id]);
 
-  // La queryKey n'inclut PAS todayDay pour que les claims ne soient PAS
-  // perdus quand le jour de test change (évite la race condition J4 -> J5)
-  const { data: claims = [], isLoading } = useQuery({
-    queryKey: ['advent-claims', user?.id],
+  // Separate preview and production caches; changing the preview day keeps its local claims.
+  const { data: claims = [], isLoading, error } = useQuery({
+    queryKey: ['advent-claims', user?.id, isPreview ? 'preview' : 'production'],
     staleTime: 5_000,
     queryFn: async () => {
-      let remoteClaims: number[] = [];
-      if (user) {
-        try {
-          const { data, error } = await supabase
-            .from('advent_claims')
-            .select('day')
-            .eq('user_id', user.id);
-          if (!error && data) {
-            remoteClaims = data.map((r: any) => r.day as number);
-          }
-        } catch {
-          // table may not exist yet in local development
-        }
-      }
-      const localKey = user ? `flipz_advent_local_claims_${user.id}` : 'flipz_advent_local_claims';
-      const localClaims: number[] = JSON.parse(localStorage.getItem(localKey) || '[]');
-      return Array.from(new Set([...remoteClaims, ...localClaims]));
+      if (isPreview) return readLocalClaims(user?.id);
+      if (!user) return [];
+      const { data, error } = await supabase.from('advent_claims').select('day').eq('user_id', user.id);
+      if (error) throw error;
+      return (data ?? []).map(row => row.day);
     },
   });
 
@@ -233,63 +175,36 @@ export function useAdventCalendar() {
     return { day, reward: ADVENT_REWARDS[day] ?? {}, claimed, status };
   });
 
-  return { doors, claims, isLoading, todayDay };
+  return { doors, claims, isLoading, error, todayDay, isPreview };
 }
 
 export function useClaimAdventDoor() {
-  const { user } = useAuth();
+  const { user, isAdmin, isModerator } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (day: number) => {
-      const reward = ADVENT_REWARDS[day] ?? {};
-      const localKey = user ? `flipz_advent_local_claims_${user.id}` : 'flipz_advent_local_claims';
-
-      const saveLocalClaim = () => {
-        const localClaims: number[] = JSON.parse(localStorage.getItem(localKey) || '[]');
-        if (!localClaims.includes(day)) {
-          localClaims.push(day);
-          localStorage.setItem(localKey, JSON.stringify(localClaims));
-        }
-        // NE PAS dispatcher flipz_advent_override_changed ici :
-        // onSuccess gère la mise à jour du cache (optimiste + invalidation différée)
-      };
-
-      if (!user) {
-        saveLocalClaim();
-        return { success: true, day, reward, simulated: true };
+    mutationFn: async (day: number): Promise<AdventClaimReceipt<GameCard>> => {
+      if (!Number.isInteger(day) || !ADVENT_REWARDS[day]) throw new Error('Jour invalide.');
+      if (isAdventPreview(isAdmin, isModerator)) {
+        const claims = readLocalClaims(user?.id);
+        localStorage.setItem(localClaimsKey(user?.id), JSON.stringify(Array.from(new Set([...claims, day]))));
+        return { success: true, day, reward: ADVENT_REWARDS[day], cards: [], simulated: true };
       }
-
-      try {
-        const { data, error } = await supabase.functions.invoke('claim-advent', {
-          body: {
-            day,
-            dayOverride: day,
-          },
-        });
-        if (error) throw error;
-        saveLocalClaim();
-        return data;
-      } catch (err) {
-        console.warn('Edge function claim-advent failed, fallback local in dev:', err);
-        if (import.meta.env.DEV) {
-          saveLocalClaim();
-          return { success: true, day, reward, simulated: true };
-        }
-        throw err instanceof Error ? err : new Error('claim-advent failed');
+      if (!user) throw new Error('Connexion requise.');
+      const { data, error } = await supabase.functions.invoke('claim-advent', { body: { day } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (data?.success !== true || data.day !== day || !data.reward || !Array.isArray(data.cards) || data.simulated) {
+        throw new Error('Reçu de Noël invalide.');
       }
+      return data;
     },
-    onSuccess: (_data, day) => {
-      // Mise à jour optimiste immédiate du cache (pour TOUTES les clés advent-claims)
-      queryClient.setQueriesData({ queryKey: ['advent-claims'] }, (old: any) => {
-        const arr = Array.isArray(old) ? old : [];
-        return Array.from(new Set([...arr, day]));
-      });
-      // Invalide après 300ms (laisse le cache optimiste s'afficher d'abord,
-      // puis refetch silencieusement pour confirmer avec localStorage/remote)
-      setTimeout(() => {
-        queryClient.invalidateQueries({ queryKey: ['advent-claims'] });
-      }, 300);
+    onSuccess: (receipt) => {
+      queryClient.setQueryData<number[]>(
+        ['advent-claims', user?.id, receipt.simulated ? 'preview' : 'production'],
+        old => Array.from(new Set([...(old ?? []), receipt.day])),
+      );
+      queryClient.invalidateQueries({ queryKey: ['advent-claims', user?.id] });
     },
   });
 }

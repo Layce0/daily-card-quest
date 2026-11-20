@@ -110,10 +110,11 @@ export const PackCard = memo(({ pack, onPurchase, isLoading, disabled, localPric
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-xl transition-all duration-300 cursor-pointer group aspect-[3/4.2] sm:aspect-[3/4]",
+        "winter-pack-card relative overflow-hidden rounded-xl transition-all duration-300 cursor-pointer group aspect-[3/4.2] sm:aspect-[3/4]",
         styles.container, styles.border, styles.glow,
         disabled && "opacity-50 cursor-not-allowed"
       )}
+      data-pack-type={pack.type}
       onClick={() => !disabled && !isLoading && onPurchase(pack.id)}
     >
       <div className="absolute inset-0 opacity-10">

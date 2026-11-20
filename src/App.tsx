@@ -112,8 +112,7 @@ const AppContent = () => {
   useAdMob(); // PrÃ©chargement global immÃ©diat des pubs AdMob dÃ¨s le lancement
   const { updateRequired, storeUrl } = useForceUpdate();
   const { isLoading: isAuthLoading } = useAuth();
-  const { pathname, search } = useLocation();
-  const isChallengeView = pathname === '/packs' && new URLSearchParams(search).get('tab') === 'jeu';
+  const { pathname } = useLocation();
   const { data: activeDailyBooster } = useActiveDailyBooster();
   
   const [isChristmasActive, setIsChristmasActive] = useState(() => isChristmasEventActive());
@@ -166,7 +165,7 @@ const AppContent = () => {
       <ActiveBoostsOverlay />
       <TradeInviteNotification />
       {!isCanvasPreview && !pathname.startsWith("/admin") && pathname !== '/auth/native' && <Suspense fallback={null}><OnboardingTutorial /></Suspense>}
-      {!isChallengeView && <GlobalGifsOverlay />}
+      {pathname !== '/packs' && <GlobalGifsOverlay />}
       {!isCanvasPreview && <GiftRevealPopup />}
       <main className="relative z-[5]">
         <Suspense fallback={<div className="flex items-center justify-center min-h-screen text-muted-foreground">Chargement...</div>}>

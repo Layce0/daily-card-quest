@@ -9,7 +9,7 @@ import { TradeHistoryDialog } from '@/components/shop/TradeHistoryDialog';
 import { History } from 'lucide-react';
 import { PackRevealFlow } from '@/components/shop/PackRevealFlow';
 import { Button } from '@/components/ui/button';
-import { Loader2, Sparkles, RefreshCw, AlertTriangle } from 'lucide-react';
+import { Loader2, Sparkles, RefreshCw, AlertTriangle, Snowflake } from 'lucide-react';
 import { getPacksByType, TRADE_CONFIG } from '@/types/pack';
 import { Rarity } from '@/types/card';
 import { toast } from 'sonner';
@@ -287,16 +287,17 @@ const Shop = () => {
   // Allow guest viewing of shop, trades and history
 
   return (
-    <div className="min-h-screen pb-24 relative">
+    <div className="winter-page winter-shop min-h-screen pb-24 relative">
       {/* Ambient background orbs for glassmorphism */}
       <div className="fixed top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-primary/10 blur-[120px] pointer-events-none" />
-      <div className="fixed top-[40%] right-[-10%] w-[40%] h-[40%] rounded-full bg-blue-500/10 blur-[100px] pointer-events-none" />
+      <div className="winter-shop-orb fixed top-[40%] right-[-10%] w-[40%] h-[40%] rounded-full bg-blue-500/10 blur-[100px] pointer-events-none" />
       <div className="fixed bottom-[0%] left-[20%] w-[50%] h-[50%] rounded-full bg-purple-500/10 blur-[120px] pointer-events-none" />
 
       {/* Header */}
-      <header className="relative pt-12 pb-4 px-4 bg-transparent border-b border-white/10">
+      <header className="winter-header relative pt-12 pb-4 px-4 bg-transparent border-b border-white/10">
+        <div className="winter-season-label"><Snowflake className="h-3 w-3" aria-hidden="true" />{t('christmas.seasonLabel')}</div>
         <div className="flex items-center gap-4 mb-4">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary/30 to-primary/5 flex items-center justify-center glow-gold">
+          <div className="winter-header-icon w-14 h-14 rounded-2xl bg-gradient-to-br from-primary/30 to-primary/5 flex items-center justify-center glow-gold">
             <Sparkles className="w-7 h-7 text-primary" />
           </div>
           <div>
@@ -359,7 +360,7 @@ const Shop = () => {
             )}
 
             {isChristmasActive && (
-              <div className="p-4 rounded-2xl border-2 border-red-500/50 bg-gradient-to-br from-red-950/50 via-card to-emerald-950/40 shadow-[0_0_30px_rgba(220,38,38,0.25)] space-y-3">
+              <div className="winter-shop-featured p-4 rounded-2xl border-2 border-red-500/50 bg-gradient-to-br from-red-950/50 via-card to-emerald-950/40 shadow-[0_0_30px_rgba(220,38,38,0.25)] space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="text-xl">🎄</span>

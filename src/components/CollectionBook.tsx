@@ -90,7 +90,7 @@ export const CollectionBook = memo(({ allCards, userCards, collectedCardIds, car
 
   return (
     <div className="relative">
-      <div className="relative bg-gradient-to-br from-amber-900/30 via-card to-amber-900/20 rounded-2xl border-2 border-amber-700/30 p-4 min-h-[500px] shadow-2xl">
+      <div className="winter-collection-book relative bg-gradient-to-br from-amber-900/30 via-card to-amber-900/20 rounded-2xl border-2 border-amber-700/30 p-4 min-h-[500px] shadow-2xl">
         <div className="absolute left-1/2 top-0 bottom-0 w-1 -translate-x-1/2 bg-gradient-to-b from-amber-700/50 via-amber-600/30 to-amber-700/50" />
         <div className="absolute inset-2 bg-gradient-to-r from-amber-50/5 via-transparent to-amber-50/5 rounded-xl pointer-events-none" />
         

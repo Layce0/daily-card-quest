@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="96" viewBox="0 0 160 96" fill="none">
+  <defs>
+    <g id="sprig" stroke-linecap="round">
+      <path d="M0 0Q18 3 36 0" stroke="#648577" stroke-width="1.2"/>
+      <path d="M4 1L0 -9M8 2L5 -10M12 2L10 -10M17 2L16 -9M22 2L22 -7M27 1L29 -5M32 1L36 -3" stroke="#78988a" stroke-width="1"/>
+      <path d="M5 1L1 10M10 2L7 13M15 2L13 13M20 2L20 12M25 1L27 10M30 1L34 7" stroke="#456e5c" stroke-width="1.1"/>
+    </g>
+    <radialGradient id="light"><stop stop-color="#ffe6b5" stop-opacity=".55"/><stop offset="1" stop-color="#e8c185" stop-opacity="0"/></radialGradient>
+  </defs>
+  <g stroke-linecap="round">
+    <path d="M-5 9Q49 17 115 60M5 3Q48 8 83 14M16 13Q37 32 48 65" stroke="#557765" stroke-width="1.5"/>
+    <path d="M-3 11Q38 35 61 29T103 40" stroke="#c6ad7f" stroke-width=".6" opacity=".6"/>
+  </g>
+  <g opacity=".85">
+    <use href="#sprig" transform="translate(10 12) rotate(-33)"/>
+    <use href="#sprig" transform="translate(26 18) rotate(-23)"/>
+    <use href="#sprig" transform="translate(43 26) rotate(-15)"/>
+    <use href="#sprig" transform="translate(62 36) rotate(-10) scale(.85)"/>
+    <use href="#sprig" transform="translate(80 47) rotate(4) scale(.65)"/>
+    <use href="#sprig" transform="translate(15 13) rotate(66)"/>
+    <use href="#sprig" transform="translate(34 22) rotate(66) scale(.9)"/>
+    <use href="#sprig" transform="translate(54 32) rotate(64) scale(.8)"/>
+    <use href="#sprig" transform="translate(76 44) rotate(62) scale(.65)"/>
+    <use href="#sprig" transform="translate(20 5) rotate(-9) scale(.75)"/>
+    <use href="#sprig" transform="translate(47 9) rotate(-11) scale(.7)"/>
+    <use href="#sprig" transform="translate(27 31) rotate(102) scale(.65)"/>
+    <use href="#sprig" transform="translate(40 49) rotate(74) scale(.55)"/>
+  </g>
+  <g fill="#9a5260"><circle cx="29" cy="19" r="2"/><circle cx="33" cy="20" r="1.6"/><circle cx="30" cy="23" r="1.5"/></g>
+  <g fill="url(#light)"><circle cx="23" cy="25" r="8"/><circle cx="63" cy="29" r="8"/><circle cx="97" cy="37" r="7"/></g>
+  <g fill="#f0d5a4"><circle cx="23" cy="25" r="1.5"/><circle cx="63" cy="29" r="1.4"/><circle cx="97" cy="37" r="1.2"/></g>
+</svg>
