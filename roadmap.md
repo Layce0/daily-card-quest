@@ -1,5 +1,11 @@
 # Roadmap — Mini-jeu « Défi Plus ou Moins » + Marché Éphémère
 
+## Noël — Présentation
+- [x] Icône sapin givrée, neige partagée et givre aux bords ; présentation légère du pack avec les illustrations et la récupération inchangées. Accès depuis l’accueil et trois étapes du cadeau vérifiés à 407×794 et 1280×1800 ; pages Collection/Packs/Boutique/Profil sans débordement ni erreur, compilation réussie. Aucun cadeau réclamé pendant ces vérifications visuelles.
+- [x] Balayage des portions Noël incomplètes : styles saisonniers et hauteur du calendrier restaurés, texte parasite de navigation supprimé ; entrée depuis /, cadeau ouvert jusqu’à l’écran de récupération sans réclamation, pages Collection/Packs/Boutique/Profil ouvertes sans erreur. Calendrier inspecté à 406×747 et 1280×1800 ; compilation réussie. Anciennes variantes de cadeaux et claim-advent lus, inchangés ; /index n’est pas une route déclarée. Refonte de la fenêtre cadeau et téléphone physique restent non vérifiés.
+- [x] Corriger le fichier incomplet de l’entrée Noël qui bloque l’aperçu : compilation réussie et page /noel ouverte sur téléphone sans erreur ; l’entrée depuis /index n’est pas vérifiée.
+- [x] Calendrier conservé sur l’image originale sapin/cadeaux ; entrée et fenêtre cadeau finalisées et vérifiées aux dimensions téléphone/ordinateur. Récompenses inchangées ; téléphone physique et livraison réelle hors vérification visuelle.
+
 ## Décisions validées
 - Pièces Défi : gagnées uniquement via le mini-jeu
 - Packs achetés : le joueur choisit — ouvrir tout de suite ou stocker dans un inventaire

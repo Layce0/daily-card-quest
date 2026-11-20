@@ -18,7 +18,7 @@ import { useSfx } from '@/hooks/useSfx';
 import type { PackAnimationType } from '@/components/PackOpeningAnimation';
 import type { GameCard } from '@/types/card';
 import { toast } from 'sonner';
-import { ChevronLeft, ZoomIn, ZoomOut, RotateCcw, Sparkles, Gift, Check, Lock, ArrowRight } from 'lucide-react';
+import { ChevronLeft, ZoomIn, ZoomOut, RotateCcw, Sparkles, Gift, Check, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { drawChristmasPackCards, CHRISTMAS_BOOSTER_IMAGE_URL } from '@/lib/christmasBooster';
 import { localizePackName, localizePotionName } from '@/lib/catalogI18n';
@@ -204,6 +204,20 @@ export default function AdventCalendarPage() {
   const [openingDoor, setOpeningDoor] = useState<AdventDoor | null>(null);
   const [isZoomed, setIsZoomed] = useState(false);
   const [showMerryChristmasModal, setShowMerryChristmasModal] = useState(false);
+  const [toolsHidden, setToolsHidden] = useState(() => {
+    try {
+      return localStorage.getItem('flipz_advent_tools_hidden') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleTools = (hide: boolean) => {
+    setToolsHidden(hide);
+    try {
+      localStorage.setItem('flipz_advent_tools_hidden', String(hide));
+    } catch {}
+  };
   const lastClaimedDayRef = useRef<number | null>(null);
 
   // Pack reveal state (opens full booster flow)
@@ -597,12 +611,34 @@ export default function AdventCalendarPage() {
           )}
         </button>
 
-        {/* Dev / Test Controls (Floating Bottom-Left) */}
-        {isDevOrMod && (
+        {/* Dev / Test Controls (Floating Bottom-Left, with Hide/Show Toggle) */}
+        {isDevOrMod && toolsHidden && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleTools(false);
+            }}
+            className="absolute bottom-3 left-3 z-30 p-2 rounded-xl bg-black/75 hover:bg-black/90 border border-amber-500/30 text-amber-300 backdrop-blur-md shadow-lg active:scale-95 transition-all"
+            title="Afficher les outils de test"
+            aria-label="Afficher les outils de test"
+          >
+            <Eye className="w-3.5 h-3.5" />
+          </button>
+        )}
+        {isDevOrMod && !toolsHidden && (
           <div 
             onClick={(e) => e.stopPropagation()}
             className="absolute bottom-3 left-3 z-30 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/75 border border-amber-500/30 text-[11px] text-amber-300 backdrop-blur-md shadow-lg"
           >
+            <button
+              onClick={() => toggleTools(true)}
+              className="hover:text-amber-100 flex items-center gap-1 transition-colors pr-1.5 border-r border-amber-500/30 text-amber-400/80 hover:text-amber-200"
+              title="Masquer les outils de test"
+              aria-label="Masquer les outils de test"
+            >
+              <EyeOff className="w-3 h-3" />
+            </button>
             <button
               onClick={async () => {
                 await resetAdventTestClaims(user?.id);
