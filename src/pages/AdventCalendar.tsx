@@ -202,7 +202,7 @@ export default function AdventCalendarPage() {
   const isDevOrMod = import.meta.env.DEV || isAdmin || isModerator;
 
   const [openingDoor, setOpeningDoor] = useState<AdventDoor | null>(null);
-  const [isZoomed, setIsZoomed] = useState(false);
+  const [isZoomed, setIsZoomed] = useState(true);
   const [showMerryChristmasModal, setShowMerryChristmasModal] = useState(false);
   const [toolsHidden, setToolsHidden] = useState(() => {
     try {
