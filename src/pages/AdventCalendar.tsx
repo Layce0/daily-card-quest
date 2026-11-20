@@ -21,7 +21,7 @@ import { saveCardsToUserCollection } from '@/hooks/useCollectBoosterDailyCard';
 import type { PackAnimationType } from '@/components/PackOpeningAnimation';
 import type { GameCard } from '@/types/card';
 import { toast } from 'sonner';
-import { ChevronLeft, RotateCcw, Check, Snowflake, ZoomIn, ZoomOut } from 'lucide-react';
+import { ChevronLeft, RotateCcw, Snowflake, ZoomIn, ZoomOut, Gift, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import packNoelImg from '@/assets/pack-noel.png';
@@ -130,6 +130,11 @@ export default function AdventCalendarPage() {
 
   const [openingDoor, setOpeningDoor] = useState<AdventDoor | null>(null);
   const [isZoomed, setIsZoomed] = useState(true);
+  const [toolsHidden, setToolsHidden] = useState(() => localStorage.getItem('flipz_advent_tools_hidden') === 'true');
+  const toggleTools = (hidden: boolean) => {
+    setToolsHidden(hidden);
+    localStorage.setItem('flipz_advent_tools_hidden', hidden ? 'true' : 'false');
+  };
 
   useEffect(() => {
     if (!isChristmasEventActive()) {
@@ -303,14 +308,20 @@ export default function AdventCalendarPage() {
         >
           <ChevronLeft />
         </Button>
-        <div className="flex items-center gap-2 christmas-eyebrow">
-          <Snowflake className="w-3.5 h-3.5" />
-          <span>FLIPZ Noël — Jour {activeDay}</span>
+        <div className="christmas-title-pill">
+          <Snowflake className="w-4 h-4 christmas-title-flake" aria-hidden="true" />
+          <span className="christmas-title-text font-display">FLIPZ Noël</span>
+          <span className="christmas-day-chip font-display tabular-nums">Jour {activeDay}</span>
         </div>
-        <span className="christmas-count tabular-nums">
-          <Check className="w-3.5 h-3.5" />
-          {claimedCount}/25
-        </span>
+        <div className="christmas-progress" aria-label={`${claimedCount} cadeaux ouverts sur 25`}>
+          <div className="christmas-progress-top">
+            <Gift className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="font-display tabular-nums"><strong>{claimedCount}</strong>/25</span>
+          </div>
+          <div className="christmas-progress-track">
+            <div className="christmas-progress-fill" style={{ width: `${(claimedCount / 25) * 100}%` }} />
+          </div>
+        </div>
       </header>
 
       {/* Full-Screen Interactive Viewport: the tree scene fills the page */}
@@ -380,10 +391,8 @@ export default function AdventCalendarPage() {
                   `Cadeau ${door.day} manqué, encore récupérable`
                 }
               >
-                {/* Glow ring on the active day's gift */}
-                {isActive && (
-                  <span className="absolute inset-0 rounded-2xl border-2 border-amber-300 shadow-[0_0_25px_rgba(251,191,36,0.9)] animate-pulse pointer-events-none" />
-                )}
+                {/* Soft light point on the active day's gift */}
+                {isActive && <span className="christmas-gift-light" aria-hidden="true" />}
                 {/* Claimed checkmark */}
                 {door.status === 'claimed' && (
                   <span className="absolute left-1/2 -translate-x-1/2 -top-2 w-6 h-6 rounded-full bg-emerald-400 text-black text-[11px] font-black flex items-center justify-center shadow-lg ring-2 ring-emerald-200/70 pointer-events-none">
@@ -421,8 +430,29 @@ export default function AdventCalendarPage() {
         )}
       </section>
 
-      {isDevOrMod && (
+      {isDevOrMod && toolsHidden && (
+        <button
+          type="button"
+          className="christmas-tools-reveal"
+          aria-label="Afficher les outils de test"
+          title="Afficher les outils de test"
+          onClick={() => toggleTools(false)}
+        >
+          <Eye className="w-3 h-3" />
+        </button>
+      )}
+      {isDevOrMod && !toolsHidden && (
         <div className="relative z-10 flex justify-center gap-2 pb-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="christmas-tool"
+            title="Masquer les outils de test"
+            aria-label="Masquer les outils de test"
+            onClick={() => toggleTools(true)}
+          >
+            <EyeOff />
+          </Button>
           <Button
             variant="ghost"
             size="icon"

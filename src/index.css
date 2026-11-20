@@ -1246,3 +1246,20 @@ html.christmas-theme :where(.bg-card, .bg-card\/50, nav, .christmas-event-entry)
 .christmas-opening-dot { width: 6px; height: 6px; border-radius: 50%; background: hsl(var(--christmas-frost) / .3); }
 .christmas-opening-dot.is-lit { background: hsl(var(--christmas-gold)); }
 
+
+/* Advent calendar: header title, progress and gift light */
+.christmas-title-pill { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 12px; border-radius: 9999px; background: linear-gradient(135deg, hsl(var(--christmas-pine) / .85), hsl(var(--christmas-ink) / .85)); border: 1px solid hsl(var(--christmas-gold) / .45); box-shadow: 0 4px 18px hsl(var(--christmas-ink) / .6), inset 0 1px 0 hsl(var(--christmas-snow) / .15); backdrop-filter: blur(6px); min-width: 0; }
+.christmas-title-flake { color: hsl(var(--christmas-frost)); flex-shrink: 0; }
+.christmas-title-text { font-size: 15px; font-weight: 800; white-space: nowrap; background: linear-gradient(180deg, hsl(var(--christmas-snow)), hsl(var(--christmas-gold))); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.christmas-day-chip { font-size: 11px; font-weight: 800; white-space: nowrap; padding: 3px 9px; border-radius: 9999px; color: hsl(var(--christmas-ink)); background: linear-gradient(180deg, hsl(var(--christmas-gold)), hsl(var(--christmas-gold) / .8)); }
+.christmas-progress { display: flex; flex-direction: column; gap: 4px; padding: 6px 10px; border-radius: 14px; min-width: 72px; background: hsl(var(--christmas-ink) / .75); border: 1px solid hsl(var(--christmas-edge) / .7); backdrop-filter: blur(6px); }
+.christmas-progress-top { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 12px; color: hsl(var(--christmas-frost)); }
+.christmas-progress-top svg { color: hsl(var(--christmas-ribbon)); }
+.christmas-progress-top strong { font-size: 15px; color: hsl(var(--christmas-gold)); }
+.christmas-progress-track { height: 4px; border-radius: 9999px; background: hsl(var(--christmas-snow) / .15); overflow: hidden; }
+.christmas-progress-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, hsl(var(--christmas-ribbon)), hsl(var(--christmas-gold))); transition: width .6s ease; }
+.christmas-gift-light { position: absolute; left: 50%; top: 42%; width: 14px; height: 14px; transform: translate(-50%, -50%); border-radius: 9999px; pointer-events: none; background: radial-gradient(circle, hsl(var(--christmas-snow) / .9) 0%, hsl(var(--christmas-gold) / .45) 40%, transparent 72%); animation: christmas-gift-twinkle 2.8s ease-in-out infinite; }
+@keyframes christmas-gift-twinkle { 0%, 100% { opacity: .45; transform: translate(-50%, -50%) scale(.85); } 50% { opacity: .85; transform: translate(-50%, -50%) scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .christmas-gift-light { animation: none; opacity: .7; } }
+.christmas-tools-reveal { position: absolute; left: 8px; bottom: 72px; z-index: 30; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border-radius: 9999px; opacity: .25; color: hsl(var(--christmas-frost)); background: hsl(var(--christmas-ink) / .6); }
+.christmas-tools-reveal:hover { opacity: .8; }
