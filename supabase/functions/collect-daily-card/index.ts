@@ -47,14 +47,60 @@ Deno.serve(async (req) => {
     const today = now.toISOString().split("T")[0];
     const period = now.getUTCHours(); // 0-23 for hourly slots
 
-    const { data: cards, error: cardsError } = await adminClient
-      .from("cards")
-      .select("*")
-      .is("booster_id", null)
-      .lte("release_date", today)
-      .order("id");
+    // Christmas event condition: Dec 1st - Jan 6th, or explicit app_config flag
+    const isDecemberOrEarlyJan = (now.getUTCMonth() === 11 && now.getUTCDate() >= 1) || (now.getUTCMonth() === 0 && now.getUTCDate() <= 6);
+    let isChristmasEvent = isDecemberOrEarlyJan;
+    try {
+      const { data: configRow } = await adminClient
+        .from("app_config")
+        .select("value")
+        .eq("key", "christmas_event_active")
+        .maybeSingle();
+      if (configRow?.value === "true") isChristmasEvent = true;
+      else if (configRow?.value === "false") isChristmasEvent = false;
+    } catch (e) {
+      console.warn("Could not read app_config.christmas_event_active:", e);
+    }
 
-    if (cardsError) throw cardsError;
+    const CHRISTMAS_BOOSTER_ID = 'b0d006d5-69e3-4282-8346-49717b139b44';
+
+    let cards: any[] = [];
+    if (isChristmasEvent) {
+      // Fetch cards linked to Christmas booster or tagged with Noël custom rarity
+      const { data: bcLinks } = await adminClient
+        .from("booster_cards")
+        .select("card_id")
+        .eq("booster_id", CHRISTMAS_BOOSTER_ID);
+      const linkedCardIds = (bcLinks || []).map((bc: any) => bc.card_id).filter(Boolean);
+
+      let bQuery = adminClient.from("cards").select("*");
+      if (linkedCardIds.length > 0) {
+        bQuery = bQuery.or(`booster_id.eq.${CHRISTMAS_BOOSTER_ID},id.in.(${linkedCardIds.join(',')}),custom_rarity.ilike.%noel%,custom_rarity.ilike.%noël%`);
+      } else {
+        bQuery = bQuery.or(`booster_id.eq.${CHRISTMAS_BOOSTER_ID},custom_rarity.ilike.%noel%,custom_rarity.ilike.%noël%`);
+      }
+
+      const { data: christmasCards, error: xCardsError } = await bQuery
+        .lte("release_date", today)
+        .order("id");
+      
+      if (!xCardsError && christmasCards && christmasCards.length > 0) {
+        cards = christmasCards;
+      }
+    }
+
+    if (cards.length === 0) {
+      const { data: standardCards, error: cardsError } = await adminClient
+        .from("cards")
+        .select("*")
+        .is("booster_id", null)
+        .lte("release_date", today)
+        .order("id");
+
+      if (cardsError) throw cardsError;
+      cards = standardCards || [];
+    }
+
     if (!cards || cards.length === 0) {
       return new Response(
         JSON.stringify({ error: "Aucune carte disponible" }),
@@ -73,7 +119,11 @@ Deno.serve(async (req) => {
       hash |= 0; // force 32-bit
     }
     const index = Math.abs(hash) % cards.length;
-    const todayCard = cards[index];
+    let todayCard = { ...cards[index] };
+    if (isChristmasEvent) {
+      todayCard.custom_rarity = todayCard.custom_rarity || 'Noël';
+      todayCard.card_back_url = todayCard.card_back_url || '/christmas/card-back-noel.png';
+    }
 
     const { data: lastAt, error: claimError } = await adminClient.rpc('collect_hourly_card', { _user_id: userId, _card_id: todayCard.id });
     if (claimError) return new Response(JSON.stringify({ error: 'La prochaine carte n’est pas encore disponible.' }), { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });

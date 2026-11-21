@@ -25,6 +25,7 @@ import { MarketplaceTab } from '@/components/shop/MarketplaceView';
 import { TradeHistoryDialog, TradeHistoryContent } from '@/components/shop/TradeHistoryDialog';
 import { History } from 'lucide-react';
 import { useP2PTrade } from '@/hooks/useP2PTrade';
+import { useFeatureFlags } from '@/hooks/useFeatureFlags';
 
 interface TradeOverviewDialogProps {
   userCards: UserCardWithCount[];
@@ -33,7 +34,21 @@ interface TradeOverviewDialogProps {
 export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => {
   const [open, setOpen] = useState(false);
   const { session, joinTradeRoom, cancelTrade, isCreator } = useP2PTrade();
-  const [tradeMode, setTradeMode] = useState<'marketplace' | 'p2p' | 'system' | 'history'>('marketplace');
+  const { flags } = useFeatureFlags();
+  const defaultMode: 'marketplace' | 'p2p' | 'system' = flags.marketplace
+    ? 'marketplace'
+    : flags.p2p_trade
+    ? 'p2p'
+    : 'system';
+  const [tradeMode, setTradeMode] = useState<'marketplace' | 'p2p' | 'system' | 'history'>(defaultMode);
+
+  useEffect(() => {
+    if (tradeMode === 'marketplace' && !flags.marketplace) {
+      setTradeMode(flags.p2p_trade ? 'p2p' : 'system');
+    } else if (tradeMode === 'p2p' && !flags.p2p_trade) {
+      setTradeMode(flags.marketplace ? 'marketplace' : 'system');
+    }
+  }, [flags, tradeMode]);
 
   const [targetRoomCode, setTargetRoomCode] = useState<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -50,6 +65,10 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
   useEffect(() => {
     const handler = (e: any) => {
       if (e?.detail?.roomCode) {
+        if (!flags.p2p_trade) {
+          toast.info("Les échanges entre joueurs sont temporairement désactivés.");
+          return;
+        }
         setTargetRoomCode(e.detail.roomCode);
         setTradeMode('p2p');
         setOpen(true);
@@ -203,7 +222,7 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
           data-tour="trade-button"
         >
           <ArrowRightLeft className="w-4 h-4 text-zinc-300" />
-          {t('tradeOverview.availableTrades')}
+          {(!flags.marketplace && !flags.p2p_trade) ? "Recyclage de cartes" : t('tradeOverview.availableTrades')}
           {totalEligible > 0 && (
             <span className="bg-white/15 border border-white/10 text-white text-xs px-2 py-0.5 rounded-full font-bold">
               {totalEligible}
@@ -237,35 +256,39 @@ export const TradeOverviewDialog = ({ userCards }: TradeOverviewDialogProps) => 
           ) : (
             /* ── Triple Tab Switcher (Sober & Harmonious) ── */
             <div className="flex items-center gap-1 p-0.5 sm:p-1 rounded-xl bg-black/40 border border-white/[0.06] flex-1 min-w-0 mr-1.5 sm:mr-2">
-              <button
-                type="button"
-                id="tab-btn-marketplace"
-                onClick={() => setTradeMode('marketplace')}
-                className={cn(
-                  "flex-1 min-w-0 flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1.5 rounded-lg text-[10px] sm:text-xs font-medium tracking-wide transition-all duration-150 cursor-pointer truncate",
-                  tradeMode === 'marketplace'
-                    ? "bg-white/15 text-white font-semibold shadow-sm"
-                    : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]"
-                )}
-              >
-                <Gavel className={cn("w-3 h-3 sm:w-3.5 sm:h-3.5 flex-shrink-0", tradeMode === 'marketplace' ? "text-amber-400" : "")} />
-                <span className="truncate">{t('tradeOverview.marketplaceTab')}</span>
-              </button>
+              {flags.marketplace && (
+                <button
+                  type="button"
+                  id="tab-btn-marketplace"
+                  onClick={() => setTradeMode('marketplace')}
+                  className={cn(
+                    "flex-1 min-w-0 flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1.5 rounded-lg text-[10px] sm:text-xs font-medium tracking-wide transition-all duration-150 cursor-pointer truncate",
+                    tradeMode === 'marketplace'
+                      ? "bg-white/15 text-white font-semibold shadow-sm"
+                      : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]"
+                  )}
+                >
+                  <Gavel className={cn("w-3 h-3 sm:w-3.5 sm:h-3.5 flex-shrink-0", tradeMode === 'marketplace' ? "text-amber-400" : "")} />
+                  <span className="truncate">{t('tradeOverview.marketplaceTab')}</span>
+                </button>
+              )}
 
-              <button
-                type="button"
-                id="tab-btn-p2p"
-                onClick={() => setTradeMode('p2p')}
-                className={cn(
-                  "flex-1 min-w-0 flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1.5 rounded-lg text-[10px] sm:text-xs font-medium tracking-wide transition-all duration-150 cursor-pointer truncate",
-                  tradeMode === 'p2p'
-                    ? "bg-white/15 text-white font-semibold shadow-sm"
-                    : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]"
-                )}
-              >
-                <Users className={cn("w-3 h-3 sm:w-3.5 sm:h-3.5 flex-shrink-0", tradeMode === 'p2p' ? "text-amber-400" : "")} />
-                <span className="truncate">{t('tradeOverview.p2pTab')}</span>
-              </button>
+              {flags.p2p_trade && (
+                <button
+                  type="button"
+                  id="tab-btn-p2p"
+                  onClick={() => setTradeMode('p2p')}
+                  className={cn(
+                    "flex-1 min-w-0 flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1.5 rounded-lg text-[10px] sm:text-xs font-medium tracking-wide transition-all duration-150 cursor-pointer truncate",
+                    tradeMode === 'p2p'
+                      ? "bg-white/15 text-white font-semibold shadow-sm"
+                      : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]"
+                  )}
+                >
+                  <Users className={cn("w-3 h-3 sm:w-3.5 sm:h-3.5 flex-shrink-0", tradeMode === 'p2p' ? "text-amber-400" : "")} />
+                  <span className="truncate">{t('tradeOverview.p2pTab')}</span>
+                </button>
+              )}
 
               <button
                 type="button"

@@ -91,8 +91,9 @@ const RouteSeo = () => {
 };
 
 const HomeRoute = () => {
+  const isChristmas = isChristmasEventActive();
   const { data: activeDailyBooster } = useActiveDailyBooster();
-  if (activeDailyBooster?.is_daily_replacement) {
+  if (isChristmas || activeDailyBooster?.is_daily_replacement) {
     return <IndexHalloween />;
   }
   return <Index />;

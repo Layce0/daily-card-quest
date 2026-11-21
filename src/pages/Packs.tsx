@@ -23,6 +23,7 @@ import packBoosterImg from '@/assets/pack-booster.png';
 import { useSfx } from '@/hooks/useSfx';
 import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
 import { useActiveBoosts } from '@/hooks/useActiveBoosts';
+import { useFeatureFlags } from '@/hooks/useFeatureFlags';
 import '@/components/minigame/challenge.css';
 
 const Packs = () => {
@@ -32,6 +33,7 @@ const Packs = () => {
   const { data: activeBoosts = [] } = useActiveBoosts(user?.id);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { flags: featureFlags } = useFeatureFlags();
   const { coins } = useMinigame();
   const rawTab = searchParams.get('tab');
   const view = rawTab === 'jeu' || rawTab === 'marche' ? 'minigame' : 'packs';
@@ -313,20 +315,22 @@ const Packs = () => {
               <span>{t('packs.challenge')}</span>
             </button>
 
-            <button
-              type="button"
-              aria-pressed={currentTab === 'marche'}
-              onClick={() => { play('navClick'); setSearchParams({ tab: 'marche' }); }}
-              className={cn(
-                "px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5",
-                currentTab === 'marche'
-                  ? "bg-amber-500 text-white shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <ShoppingBag className="w-3.5 h-3.5" />
-              <span>{t('tradeOverview.marketplaceTab')}</span>
-            </button>
+            {featureFlags.marketplace && (
+              <button
+                type="button"
+                aria-pressed={currentTab === 'marche'}
+                onClick={() => { play('navClick'); setSearchParams({ tab: 'marche' }); }}
+                className={cn(
+                  "px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5",
+                  currentTab === 'marche'
+                    ? "bg-amber-500 text-white shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <ShoppingBag className="w-3.5 h-3.5" />
+                <span>{t('tradeOverview.marketplaceTab')}</span>
+              </button>
+            )}
           </div>
 
           {view === 'minigame' && (

@@ -12,7 +12,9 @@ import {
   Shield, Plus, Trash2, Upload, Loader2, Gift, Save, Pencil, 
   Layers, ExternalLink, Sparkles, CreditCard, Package, Users, BarChart3, Flame, ShoppingBag 
 } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import { EventsManager } from '@/components/admin/EventsManager';
+import { FeaturesManager } from '@/components/admin/FeaturesManager';
 import { RewardCodesManager } from '@/components/admin/RewardCodesManager';
 import { WinstreakRewardsManager } from '@/components/admin/WinstreakRewardsManager';
 import { PackProbabilitiesManager } from '@/components/admin/PackProbabilitiesManager';
@@ -300,6 +302,14 @@ const Admin = () => {
               </TabsTrigger>
 
               <TabsTrigger 
+                value="features" 
+                className="flex items-center gap-2 py-2.5 px-4 text-xs sm:text-sm font-bold rounded-xl data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-lg transition-all"
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                Fonctionnalités & Échanges
+              </TabsTrigger>
+
+              <TabsTrigger 
                 value="cards" 
                 className="flex items-center gap-2 py-2.5 px-4 text-xs sm:text-sm font-bold rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all"
               >
@@ -352,6 +362,11 @@ const Admin = () => {
           {/* TAB 1: Événements */}
           <TabsContent value="events" className="mt-0 focus-visible:outline-none">
             <EventsManager />
+          </TabsContent>
+
+          {/* TAB: Fonctionnalités & Échanges */}
+          <TabsContent value="features" className="mt-0 focus-visible:outline-none">
+            <FeaturesManager />
           </TabsContent>
 
           {/* TAB 2: Cartes */}

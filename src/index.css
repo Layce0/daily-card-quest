@@ -128,7 +128,6 @@
 
   html.christmas-theme .winter-ad-button::before,
   html.christmas-theme .winter-packs-tabs button::before,
-  html.christmas-theme .winter-pack-artwork::before,
   html.christmas-theme .winter-collection-progress::before,
   html.christmas-theme .winter-collection-book::before,
   html.christmas-theme .winter-shop-featured::before,
@@ -147,8 +146,7 @@
   }
 
   html.christmas-theme .winter-ad-button::after,
-  html.christmas-theme .winter-packs-tabs button::after,
-  html.christmas-theme .winter-pack-artwork::after {
+  html.christmas-theme .winter-packs-tabs button::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -158,15 +156,6 @@
     pointer-events: none;
   }
 
-  html.christmas-theme .winter-pack-artwork::before {
-    top: 1px;
-    left: 2px;
-    right: 2px;
-  }
-
-  html.christmas-theme .winter-pack-artwork::after {
-    border-radius: 3px;
-  }
 
   html.christmas-theme .winter-packs-tabs button::before {
     height: 10px;

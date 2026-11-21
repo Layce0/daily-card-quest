@@ -86,8 +86,20 @@ export function isChristmasEventActive(): boolean {
   if (activeSetting === 'false') return false;
   if (activeSetting === 'true') return true;
 
-  // Not released yet: only devices where the admin turned on test mode see Christmas.
-  // Shared settings and the calendar date never activate it for players.
+  // Production: Active automatiquement dès le 1er décembre pour tous les comptes
+  const now = new Date();
+  const month = now.getMonth(); // 11 = Décembre
+  const day = now.getDate();
+  if (month === 11 && day >= 1) return true;
+  if (month === 0 && day <= 6) return true;
+
+  // Configuration distante depuis app_config si forcée par l'admin
+  try {
+    const remote = localStorage.getItem('flipz_remote_christmas_active');
+    if (remote === 'true') return true;
+    if (remote === 'false') return false;
+  } catch {}
+
   return false;
 }
 

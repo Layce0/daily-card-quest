@@ -17,6 +17,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useUserCards, useTradeCards, UserCardWithCount } from '@/hooks/useCards';
 import { RedeemCodeSection } from '@/components/shop/RedeemCodeSection';
 import { ReferralSection } from '@/components/shop/ReferralSection';
+import { useFeatureFlags } from '@/hooks/useFeatureFlags';
 import { invokeEdgeFunction } from '@/lib/edgeFunctions';
 import { useGoogleBilling } from '@/hooks/useGoogleBilling';
 import { useAppleBilling } from '@/hooks/useAppleBilling';
@@ -40,6 +41,7 @@ const Shop = () => {
   const googleBilling = useGoogleBilling();
   const appleBilling = useAppleBilling();
   const { storeError, retryInit } = appleBilling;
+  const { flags: featureFlags } = useFeatureFlags();
 
   const { addPack } = useInventory();
   const [pendingPurchasedPack, setPendingPurchasedPack] = useState<{
@@ -441,7 +443,7 @@ const Shop = () => {
           </>
         )}
 
-        <ReferralSection />
+        {featureFlags.referral && <ReferralSection />}
         <RedeemCodeSection userCards={userCards} />
       </main>
 
