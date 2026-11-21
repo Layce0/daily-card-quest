@@ -1,0 +1,3 @@
+DROP POLICY IF EXISTS "Signed-in users can read app config" ON public.app_config;
+CREATE POLICY "Signed-in users can read app config" ON public.app_config FOR SELECT TO authenticated
+USING (key = ANY (ARRAY['min_version','community_event','event_daily_booster','game_events_config','feature_flags','christmas_event_start_date','christmas_event_active']) OR key = ('referrals_system_data_' || (SELECT auth.uid())::text));
