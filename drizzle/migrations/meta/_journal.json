@@ -113,6 +113,13 @@
       "when": 1795266237625,
       "tag": "0015_app_config_feature_flags_read",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795374847349,
+      "tag": "0016_tighten_market_prices_winstreak_rewards",
+      "breakpoints": true
     }
   ]
 }
