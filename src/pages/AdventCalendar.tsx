@@ -554,7 +554,6 @@ export default function AdventCalendarPage() {
                 height: '80%',
               }}
               className="absolute select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:scale-95 transition-transform z-30"
-              title={t('christmas.admireTree')}
               aria-label={t('christmas.merryChristmas')}
             />
           )}
@@ -581,7 +580,6 @@ export default function AdventCalendarPage() {
                   "absolute select-none cursor-pointer bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 active:opacity-60 transition-all",
                   isActive ? "z-[25]" : isClaimed && !isPreview ? "z-10 pointer-events-none" : "z-20"
                 )}
-                title={isClaimed ? t('christmas.giftClaimedTitle', { day }) : t('christmas.giftNumber', { day })}
                 aria-label={t('christmas.giftAria', { day })}
               />
             );
