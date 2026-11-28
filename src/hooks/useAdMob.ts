@@ -192,9 +192,14 @@ export const useAdMob = () => {
     return new Promise<boolean>(async (resolve) => {
       let settled = false;
       let rewardEarned = false;
+      let dismissTimeout: ReturnType<typeof setTimeout> | null = null;
       const handles: PluginListenerHandle[] = [];
 
       const cleanup = () => {
+        if (dismissTimeout) {
+          clearTimeout(dismissTimeout);
+          dismissTimeout = null;
+        }
         handles.forEach((h) => h.remove().catch(() => {}));
         handles.length = 0;
         clearTimeout(safetyTimer);
@@ -212,24 +217,40 @@ export const useAdMob = () => {
         resolve(result);
       };
 
-      // Timer de sécurité : si la pub se bloque, débloque après 30s.
+      // Timer de sécurité : si la pub se bloque, débloque après 60s.
       // La récompense n'est créditée que si l'événement Rewarded a été reçu —
       // jamais en cas de simple blocage, sinon la récompense serait gratuite.
       const safetyTimer = setTimeout(() => {
         console.warn('[AdMob] show safety timeout — settle with earned reward:', rewardEarned);
         settle(rewardEarned);
-      }, 30_000);
+      }, 60_000);
 
       // 1. Enregistrement de tous les listeners
       try {
         handles.push(
-          await AdMob.addListener(RewardAdPluginEvents.Rewarded, () => {
-            console.log('[AdMob] User rewarded event received');
+          await AdMob.addListener(RewardAdPluginEvents.Rewarded, (reward) => {
+            console.log('[AdMob] User rewarded event received:', reward);
             rewardEarned = true;
+            if (dismissTimeout) {
+              clearTimeout(dismissTimeout);
+              dismissTimeout = null;
+              settle(true);
+            }
           }),
           await AdMob.addListener(RewardAdPluginEvents.Dismissed, () => {
-            console.log('[AdMob] Ad dismissed by user, earned:', rewardEarned);
-            settle(rewardEarned);
+            console.log('[AdMob] Ad dismissed by user, earned so far:', rewardEarned);
+            if (rewardEarned) {
+              settle(true);
+              return;
+            }
+            // Période de grâce de 1.2s : laisse le temps au pont Capacitor de transmettre
+            // l'événement Rewarded ou la résolution de showRewardVideoAd avant de trancher.
+            if (!dismissTimeout) {
+              dismissTimeout = setTimeout(() => {
+                console.log('[AdMob] Dismiss grace timeout ended, rewardEarned:', rewardEarned);
+                settle(rewardEarned);
+              }, 1200);
+            }
           }),
           await AdMob.addListener(RewardAdPluginEvents.FailedToLoad, (error) => {
             console.warn('[AdMob] FailedToLoad — pub non chargée, pas de récompense:', error);
@@ -267,10 +288,25 @@ export const useAdMob = () => {
 
       try {
         console.log('[AdMob] Showing reward video ad...');
-        await AdMob.showRewardVideoAd();
+        const rewardItem = await AdMob.showRewardVideoAd();
+        console.log('[AdMob] showRewardVideoAd resolved with:', rewardItem);
+        if (rewardItem && typeof rewardItem === 'object') {
+          rewardEarned = true;
+          if (dismissTimeout) {
+            clearTimeout(dismissTimeout);
+            dismissTimeout = null;
+          }
+          settle(true);
+        }
       } catch (error) {
-        console.warn('[AdMob] showRewardVideoAd threw — no reward:', error);
-        settle(false);
+        console.warn('[AdMob] showRewardVideoAd finished / closed:', error);
+        if (rewardEarned) {
+          settle(true);
+        } else if (!dismissTimeout) {
+          dismissTimeout = setTimeout(() => {
+            settle(rewardEarned);
+          }, 1200);
+        }
       }
     });
   }, [isTestMode, getAdOptions, preloadRewardedAd]);
