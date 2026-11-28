@@ -9,7 +9,7 @@ import { TradeHistoryDialog } from '@/components/shop/TradeHistoryDialog';
 import { History } from 'lucide-react';
 import { PackRevealFlow } from '@/components/shop/PackRevealFlow';
 import { Button } from '@/components/ui/button';
-import { Loader2, Sparkles, RefreshCw, AlertTriangle, Snowflake } from 'lucide-react';
+import { Loader2, Sparkles, RefreshCw, AlertTriangle, Snowflake, Gamepad2 } from 'lucide-react';
 import { getPacksByType, TRADE_CONFIG } from '@/types/pack';
 import { Rarity } from '@/types/card';
 import { toast } from 'sonner';
@@ -318,6 +318,16 @@ const Shop = () => {
             {t('shop.history')}
           </Button>
           <PackProbabilitiesDialog />
+          <Button
+            asChild
+            variant="outline"
+            className="gap-2 border-purple-500/40 hover:border-amber-400/70 bg-gradient-to-r from-purple-500/15 to-amber-500/15 hover:from-purple-500/25 hover:to-amber-500/25 text-amber-200 transition-all font-bold"
+          >
+            <Link to="/minigame">
+              <Gamepad2 className="w-4 h-4 text-amber-400" />
+              {t('minigame.shopShortcut')}
+            </Link>
+          </Button>
         </div>
       </header>
 

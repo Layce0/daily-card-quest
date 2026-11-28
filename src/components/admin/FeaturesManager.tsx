@@ -104,7 +104,7 @@ export const FeaturesManager = () => {
             </div>
           </CardHeader>
           <CardContent className="pt-0 text-xs text-muted-foreground border-t border-border/50 mt-2 pt-3 flex items-center justify-between">
-            <span>Onglet Marketplace dans la Boutique & les Packs</span>
+            <span>Onglet Marketplace dans les Échanges de la Boutique</span>
             <span className="font-mono text-[11px]">{localFlags.marketplace ? 'Visible' : 'Masqué pour maintenance'}</span>
           </CardContent>
         </Card>

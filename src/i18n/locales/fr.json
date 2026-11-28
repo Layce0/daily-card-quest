@@ -31,6 +31,7 @@
   "nav": {
     "home": "Accueil",
     "collection": "Collection",
+    "minigame": "Mini-jeu",
     "packs": "Packs",
     "shop": "Boutique",
     "admin": "Admin",
@@ -354,7 +355,9 @@
     "rarityLegendaryTitle": "Les Légendaires",
     "rarityLegendaryDesc": "Les plus rares du jeu, dorées et prestigieuses !",
     "stepTradeTitle": "Échange tes doublons",
-    "stepTradeDesc": "Ici, tu peux échanger tes doublons contre de nouveaux packs. Essaie dès qu'un doublon apparaît !"
+    "stepTradeDesc": "Ici, tu peux échanger tes doublons contre de nouveaux packs. Essaie dès qu'un doublon apparaît !",
+    "stepMinigameTitle": "Le Mini-jeu FLIPZ",
+    "stepMinigameDesc": "Envie de jouer sans attendre ? Lance le Défi Plus ou Moins gratuitement pour gagner des pièces, boosters, jokers et potions !"
   },
   "friends": {
     "systemTitle": "Système d'Amis",
@@ -820,7 +823,15 @@
     "directPackOne": "Carte Mystère Obtenue",
     "directPackMany": "Lot de {{count}} Cartes Garanties",
     "cardFlippedAria": "Carte retournée",
-    "mysteryCardAria": "Carte mystère à retourner"
+    "mysteryCardAria": "Carte mystère à retourner",
+    "marketShort": "Marché",
+    "homeBannerEyebrow": "Gratuit & Illimité",
+    "homeBannerTitle": "Mini-jeu : Le Défi",
+    "homeBannerWaitDesc": "Patiente en jouant : gagne jusqu'à {{jackpot}} pièces pour des boosters & jokers !",
+    "homeBannerDesc": "Misez sur la rareté jusqu'à 20 paliers et gagnez boosters, jokers & potions !",
+    "homePlayCta": "Jouer",
+    "freeLabel": "Gratuit",
+    "shopShortcut": "Mini-jeu & Marché"
   },
   "christmas": {
     "seasonLabel": "Magie de Noël",

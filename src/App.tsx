@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation, useNavigate, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { installNativeAuthListener } from '@/lib/nativeAuth';
 import { toast } from 'sonner';
 import { Seo } from "@/components/Seo";
@@ -30,6 +30,7 @@ const Index = lazy(() => import("./pages/Index"));
 const IndexHalloween = lazy(() => import("./pages/IndexHalloween"));
 const Collection = lazy(() => import("./pages/Collection"));
 const Packs = lazy(() => import("./pages/Packs"));
+const Minigame = lazy(() => import("./pages/Minigame"));
 const Shop = lazy(() => import("./pages/Shop"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Auth = lazy(() => import("./pages/Auth"));
@@ -65,6 +66,10 @@ const ROUTE_SEO: Record<string, { title: string; description: string }> = {
   "/packs": {
     title: "Boosters & Packs — FLIPZ",
     description: "Ouvrez des boosters gratuits et premium pour révéler de nouvelles cartes mystères.",
+  },
+  "/minigame": {
+    title: "Mini-jeu : Le Défi & Le Marché — FLIPZ",
+    description: "Jouez gratuitement au Défi Plus ou Moins, accumulez des pièces et débloquez des boosters, potions et jokers au Marché Éphémère.",
   },
   "/shop": {
     title: "Boutique FLIPZ — Packs & échanges",
@@ -175,7 +180,7 @@ const AppContent = () => {
             <Route path="/collection" element={<Collection />} />
             <Route path="/packs" element={<Packs />} />
             <Route path="/shop" element={<Shop />} />
-            <Route path="/minigame" element={<Navigate to="/packs?tab=jeu" replace />} />
+            <Route path="/minigame" element={<Minigame />} />
             <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
             <Route path="/admin/canvas" element={<AdminRoute><CanvasStudio /></AdminRoute>} />
 

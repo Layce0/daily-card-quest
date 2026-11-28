@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { FlipStreakGame } from './FlipStreakGame';
 import { MarketplaceView } from './MarketplaceView';
+import './challenge.css';
 
 export const MinigameSection = () => {
   const [searchParams, setSearchParams] = useSearchParams();

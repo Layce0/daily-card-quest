@@ -31,6 +31,7 @@
   "nav": {
     "home": "Inicio",
     "collection": "Colección",
+    "minigame": "Minijuego",
     "packs": "Paquetes",
     "shop": "Tienda",
     "admin": "Admin",
@@ -354,7 +355,9 @@
     "rarityLegendaryTitle": "Las Legendarias",
     "rarityLegendaryDesc": "¡Las más raras del juego, doradas y prestigiosas!",
     "stepTradeTitle": "Centro de Intercambio y Mercado",
-    "stepTradeDesc": "¡Descubre el Mercado (subastas e intercambios directos), las salas P2P en vivo con amigos y el Reciclaje para convertir tus duplicados en sobres gratis!"
+    "stepTradeDesc": "¡Descubre el Mercado (subastas e intercambios directos), las salas P2P en vivo con amigos y el Reciclaje para convertir tus duplicados en sobres gratis!",
+    "stepMinigameTitle": "Minijuego FLIPZ",
+    "stepMinigameDesc": "¿Quieres jugar sin esperar? ¡Prueba El Desafío gratis para ganar monedas, sobres, comodines y pociones!"
   },
   "tradeOverview": {
     "title": "Intercambios FLIPZ",
@@ -820,7 +823,15 @@
     "directPackOne": "Carta Misteriosa Obtenida",
     "directPackMany": "Lote de {{count}} Cartas Garantizadas",
     "cardFlippedAria": "Carta revelada",
-    "mysteryCardAria": "Carta misteriosa por girar"
+    "mysteryCardAria": "Carta misteriosa por girar",
+    "marketShort": "Mercado",
+    "homeBannerEyebrow": "Gratis e Ilimitado",
+    "homeBannerTitle": "Minijuego: El Desafío",
+    "homeBannerWaitDesc": "Juega mientras esperas: ¡gana hasta {{jackpot}} monedas para sobres y comodines!",
+    "homeBannerDesc": "¡Apuesta por la rareza hasta 20 niveles y gana sobres, comodines y pociones!",
+    "homePlayCta": "Jugar",
+    "freeLabel": "Gratis",
+    "shopShortcut": "Minijuego y Mercado"
   },
   "christmas": {
     "seasonLabel": "Magia de Navidad",

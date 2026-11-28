@@ -37,6 +37,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
   const game = useMinigame();
   const { play } = useSfx();
   const navigate = useNavigate();
+  const getExitPath = () => (typeof window !== 'undefined' && window.location.pathname === '/minigame' ? '/' : '/packs');
   const { user, isModerator } = useAuth();
   const { showRewardedAd, showFakeAd, fakeAdCountdown, dismissFakeAd, isLoading: isAdLoading } = useAdMob();
   const googleBilling = useGoogleBilling();
@@ -654,7 +655,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                       <span>•</span>
                       <button
                         type="button"
-                        onClick={() => navigate('/packs')}
+                        onClick={() => navigate(getExitPath())}
                         className="hover:text-foreground transition-colors"
                       >
                         {t('minigame.quit')}
@@ -691,7 +692,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                         <span>•</span>
                         <button
                           type="button"
-                          onClick={() => navigate('/packs')}
+                          onClick={() => navigate(getExitPath())}
                           className="hover:text-foreground transition-colors"
                         >
                           {t('minigame.quit')}
@@ -726,7 +727,7 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
                     onClick={onMarket}
                     className="flex-1 h-11 font-black text-xs sm:text-sm rounded-xl border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
                   >
-                    <ShoppingBag className="w-4 h-4 mr-1.5" /> {t('tradeOverview.marketplaceTab')}
+                    <ShoppingBag className="w-4 h-4 mr-1.5" /> {t('minigame.marketShort')}
                   </Button>
                 </div>
               </>

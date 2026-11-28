@@ -8,6 +8,8 @@ import { PackRevealFlow } from '@/components/shop/PackRevealFlow';
 import { WinstreakBadge } from '@/components/WinstreakBadge';
 import { CommunityEventBadge } from '@/components/CommunityEventBadge';
 import { AdventCalendarBadge } from '@/components/christmas/AdventCalendarBadge';
+import { MinigameBadge } from '@/components/minigame/MinigameBadge';
+import { MinigameHomeCard } from '@/components/minigame/MinigameHomeCard';
 import { isChristmasEventActive } from '@/hooks/useAdventCalendar';
 import { Clock, Loader2, Sparkles, Flame, Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -235,13 +237,14 @@ export const IndexHalloween = () => {
   const boosterCardCount = Math.max(1, activeBooster?.card_count || 5);
 
   return (
-    <div className="min-h-screen pb-24 relative overflow-hidden">
+    <div className="min-h-screen pb-32 relative overflow-hidden">
       {/* Header */}
       <header className="pb-0 px-4 text-center relative">
         <div className="absolute top-20 right-4 z-20 flex flex-col items-end gap-2">
           {streakData && <WinstreakBadge streak={streakData.current_streak} />}
           <CommunityEventBadge isHalloween={!isChristmas} />
           <AdventCalendarBadge />
+          <MinigameBadge />
         </div>
         <div className="translate-y-[10px]" data-tour="logo">
           <img 
@@ -259,7 +262,7 @@ export const IndexHalloween = () => {
       </header>
 
       {/* Main Booster Section (Remplace la carte) */}
-      <main className="px-4 flex flex-col items-center">
+      <main className="px-4 flex flex-col items-center relative z-20">
         <CountdownTimer lastCollectedAt={lastCollectedAt} timerHours={cycleHours} storedCards={storedCards} isChristmas={isChristmas} />
 
         {isLoading ? (
@@ -267,7 +270,7 @@ export const IndexHalloween = () => {
             <Loader2 className={`w-10 h-10 animate-spin ${isChristmas ? 'text-emerald-400' : 'text-orange-500'}`} />
           </div>
         ) : (
-          <div className="relative mb-6 flex flex-col items-center gap-4">
+          <div className="relative mb-4 flex flex-col items-center gap-4">
             {/* Ambient Halo */}
             <div className={`absolute -inset-10 bg-gradient-radial ${
               isChristmas
@@ -350,6 +353,12 @@ export const IndexHalloween = () => {
             </div>
           </div>
         )}
+
+        <MinigameHomeCard
+          isWaiting={storedCards === 0}
+          isChristmas={isChristmas}
+          isHalloween={!isChristmas}
+        />
       </main>
 
       {/* FLUX D'OUVERTURE DE PACK COMPLET (SACHET + DÉCOUVERTE CARTE PAR CARTE) */}

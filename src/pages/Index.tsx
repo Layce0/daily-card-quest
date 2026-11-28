@@ -9,6 +9,8 @@ import { Navigation } from '@/components/Navigation';
 import { WinstreakBadge } from '@/components/WinstreakBadge';
 import { CommunityEventBadge } from '@/components/CommunityEventBadge';
 import { AdventCalendarBadge } from '@/components/christmas/AdventCalendarBadge';
+import { MinigameBadge } from '@/components/minigame/MinigameBadge';
+import { MinigameHomeCard } from '@/components/minigame/MinigameHomeCard';
 import { isChristmasEventActive } from '@/hooks/useAdventCalendar';
 import { Clock, Loader2, Sparkles, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -259,13 +261,14 @@ const Index = () => {
   const handleCatAnimationEnd = useCallback(() => setIsRunning(false), []);
 
   return (
-    <div className="min-h-screen pb-24">
+    <div className="min-h-screen pb-32">
       {/* Header */}
       <header className="pb-0 px-4 text-center relative">
         <div className="absolute top-20 right-4 z-20 flex flex-col items-end gap-2">
           {streakData && <WinstreakBadge streak={streakData.current_streak} />}
           <CommunityEventBadge />
           <AdventCalendarBadge />
+          <MinigameBadge />
         </div>
         <div className="translate-y-[10px]" data-tour="logo">
           <img src={flipzLogo} alt="FLIPZ" className="w-[calc(42rem+125px)] sm:w-[calc(50rem+125px)] mx-auto" />
@@ -274,7 +277,7 @@ const Index = () => {
       </header>
 
       {/* Daily card section */}
-      <main className="px-4 flex flex-col items-center">
+      <main className="px-4 flex flex-col items-center relative z-20">
         <CountdownTimer lastCollectedAt={lastCollectedAt} timerHours={1} storedCards={storedCards} />
 
         {isLoading ? (
@@ -288,7 +291,7 @@ const Index = () => {
           </div>
         ) : (
           <>
-            <div className="relative mb-8 flex flex-col items-center gap-4" data-tour="card">
+            <div className="relative mb-4 flex flex-col items-center gap-4" data-tour="card">
               <div className="absolute -inset-8 bg-gradient-radial from-primary/20 via-transparent to-transparent blur-2xl" />
               <MysteryCard 
                 key={`daily-${cardNonce}`}
@@ -323,6 +326,8 @@ const Index = () => {
             </div>
           </>
         )}
+
+        <MinigameHomeCard isWaiting={storedCards === 0} />
       </main>
 
       {/* Lottie cat - bottom left */}

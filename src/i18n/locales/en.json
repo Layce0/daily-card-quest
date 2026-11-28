@@ -31,6 +31,7 @@
   "nav": {
     "home": "Home",
     "collection": "Collection",
+    "minigame": "Mini-game",
     "packs": "Packs",
     "shop": "Shop",
     "admin": "Admin",
@@ -354,7 +355,9 @@
     "rarityLegendaryTitle": "Legendary cards",
     "rarityLegendaryDesc": "The rarest of them all — golden and prestigious!",
     "stepTradeTitle": "Trade Hub & Marketplace",
-    "stepTradeDesc": "Explore the Marketplace (live auctions & direct trades), real-time P2P rooms with friends, and Recycling to turn your duplicates into free booster packs!"
+    "stepTradeDesc": "Explore the Marketplace (live auctions & direct trades), real-time P2P rooms with friends, and Recycling to turn your duplicates into free booster packs!",
+    "stepMinigameTitle": "FLIPZ Mini-game",
+    "stepMinigameDesc": "Want to play right away? Try The Higher or Lower Challenge for free to earn coins, boosters, jokers and potions!"
   },
   "tradeOverview": {
     "title": "FLIPZ Trades",
@@ -820,7 +823,15 @@
     "directPackOne": "Mystery Card Obtained",
     "directPackMany": "Set of {{count}} Guaranteed Cards",
     "cardFlippedAria": "Card revealed",
-    "mysteryCardAria": "Mystery card to flip"
+    "mysteryCardAria": "Mystery card to flip",
+    "marketShort": "Market",
+    "homeBannerEyebrow": "Free & Unlimited",
+    "homeBannerTitle": "Mini-game: The Challenge",
+    "homeBannerWaitDesc": "Play while you wait: win up to {{jackpot}} coins for boosters & jokers!",
+    "homeBannerDesc": "Bet on card rarity up to 20 tiers and win boosters, jokers & potions!",
+    "homePlayCta": "Play",
+    "freeLabel": "Free",
+    "shopShortcut": "Mini-game & Market"
   },
   "christmas": {
     "seasonLabel": "Christmas magic",

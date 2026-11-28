@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { MysteryCard } from '@/components/MysteryCard';
 import { PackOpeningAnimation } from '@/components/PackOpeningAnimation';
 import { PackSummary } from '@/components/shop/PackSummary';
-import { Play, Loader2, X, ChevronLeft, FastForward, Package, Flame, ShoppingBag, Snowflake } from 'lucide-react';
+import { Play, Loader2, X, ChevronLeft, FastForward, Package, Gamepad2, ShoppingBag, Snowflake } from 'lucide-react';
 import { ChallengeCoin } from '@/components/minigame/ChallengeCoin';
 import { useMinigame } from '@/hooks/useMinigame';
 import { MinigameSection } from '@/components/minigame/MinigameSection';
@@ -23,7 +23,6 @@ import packBoosterImg from '@/assets/pack-booster.png';
 import { useSfx } from '@/hooks/useSfx';
 import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
 import { useActiveBoosts } from '@/hooks/useActiveBoosts';
-import { useFeatureFlags } from '@/hooks/useFeatureFlags';
 import '@/components/minigame/challenge.css';
 
 const Packs = () => {
@@ -33,7 +32,6 @@ const Packs = () => {
   const { data: activeBoosts = [] } = useActiveBoosts(user?.id);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { flags: featureFlags } = useFeatureFlags();
   const { coins } = useMinigame();
   const rawTab = searchParams.get('tab');
   const view = rawTab === 'jeu' || rawTab === 'marche' ? 'minigame' : 'packs';
@@ -311,26 +309,24 @@ const Packs = () => {
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <Flame className={cn("w-3.5 h-3.5", currentTab === 'defi' ? "text-amber-300" : "")} />
-              <span>{t('packs.challenge')}</span>
+              <Gamepad2 className={cn("w-3.5 h-3.5", currentTab === 'defi' ? "text-amber-900" : "text-amber-400")} />
+              <span>{t('nav.minigame')}</span>
             </button>
 
-            {featureFlags.marketplace && (
-              <button
-                type="button"
-                aria-pressed={currentTab === 'marche'}
-                onClick={() => { play('navClick'); setSearchParams({ tab: 'marche' }); }}
-                className={cn(
-                  "px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5",
-                  currentTab === 'marche'
-                    ? "bg-amber-500 text-white shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <ShoppingBag className="w-3.5 h-3.5" />
-                <span>{t('tradeOverview.marketplaceTab')}</span>
-              </button>
-            )}
+            <button
+              type="button"
+              aria-pressed={currentTab === 'marche'}
+              onClick={() => { play('navClick'); setSearchParams({ tab: 'marche' }); }}
+              className={cn(
+                "px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5",
+                currentTab === 'marche'
+                  ? "bg-amber-500 text-black font-black shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span>{t('minigame.marketShort')}</span>
+            </button>
           </div>
 
           {view === 'minigame' && (
