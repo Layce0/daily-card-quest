@@ -831,7 +831,13 @@
     "homeBannerDesc": "¡Apuesta por la rareza hasta 20 niveles y gana sobres, comodines y pociones!",
     "homePlayCta": "Jugar",
     "freeLabel": "Gratis",
-    "shopShortcut": "Minijuego y Mercado"
+    "shopShortcut": "Minijuego y Mercado",
+    "postFlipTitle": "¡Todas las cartas reveladas!",
+    "postFlipDesc": "Juega gratis a El Desafío mientras esperas tu próxima carta.",
+    "postFlipRewardHint": "Gana hasta {{jackpot}} monedas para sobres y comodines",
+    "postFlipPlayCta": "Ir al minijuego",
+    "postFlipLaterCta": "Quedarse en inicio",
+    "postFlipInlineCta": "Jugar al minijuego mientras esperas"
   },
   "christmas": {
     "seasonLabel": "Magia de Navidad",

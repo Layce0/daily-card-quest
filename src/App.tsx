@@ -25,6 +25,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useGlobalClickSfx } from "@/hooks/useSfx";
 import { useAdMob } from "@/hooks/useAdMob";
 import { useActiveDailyBooster } from "@/hooks/useActiveDailyBooster";
+import { useHasCollectedToday } from "@/hooks/useCards";
+import { getInitialLandingTarget, markInitialLandingHandled, resetInitialLanding } from "@/lib/initialLanding";
+import { Loader2 } from "lucide-react";
 
 const Index = lazy(() => import("./pages/Index"));
 const IndexHalloween = lazy(() => import("./pages/IndexHalloween"));
@@ -96,8 +99,43 @@ const RouteSeo = () => {
 };
 
 const HomeRoute = () => {
+  const navigate = useNavigate();
+  const { user, isLoading: authLoading } = useAuth();
+  const { data: hasCollected, storedCards = 0, isError } = useHasCollectedToday(user?.id);
   const isChristmas = isChristmasEventActive();
   const { data: activeDailyBooster } = useActiveDailyBooster();
+  const landingTarget = getInitialLandingTarget({
+    userId: user?.id,
+    authLoading,
+    storedCards,
+    hasCollected,
+    isError,
+  });
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      resetInitialLanding();
+      return;
+    }
+    if (!user?.id || landingTarget === null) return;
+    markInitialLandingHandled(user.id);
+    if (landingTarget === '/minigame') {
+      navigate('/minigame', { replace: true });
+    }
+  }, [authLoading, user, landingTarget, navigate]);
+
+  if (user && landingTarget === null) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (user && landingTarget === '/minigame') {
+    return null;
+  }
+
   if (isChristmas || activeDailyBooster?.is_daily_replacement) {
     return <IndexHalloween />;
   }
@@ -115,9 +153,15 @@ const AppContent = () => {
     return () => { disposed = true; cleanup?.(); };
   }, [navigate]);
   useGlobalClickSfx();
-  useAdMob(); // PrÃ©chargement global immÃ©diat des pubs AdMob dÃ¨s le lancement
+  useAdMob(); // Préchargement global immédiat des pubs AdMob dès le lancement
   const { updateRequired, storeUrl } = useForceUpdate();
-  const { isLoading: isAuthLoading } = useAuth();
+  const { user, isLoading: isAuthLoading } = useAuth();
+
+  useEffect(() => {
+    if (!isAuthLoading && !user) {
+      resetInitialLanding();
+    }
+  }, [user, isAuthLoading]);
   const { pathname } = useLocation();
   const { data: activeDailyBooster } = useActiveDailyBooster();
   

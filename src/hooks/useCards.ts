@@ -661,10 +661,13 @@ export const useCollectCard = () => {
       if (error || data?.error || !data?.card) throw new Error(data?.error || "La carte n’a pas pu être récupérée.");
       if (data.last_daily_card_at) localStorage.setItem(`flipz_last_daily_card_${userId}`, data.last_daily_card_at);
       saveCardObtainedAt(userId, data.card.id, data.obtained_at);
-      return { success: true, card: data.card as GameCard, obtained_at: data.obtained_at };
+      return { success: true, card: data.card as GameCard, obtained_at: data.obtained_at, last_daily_card_at: data.last_daily_card_at as string | undefined };
     },
     onSuccess: (result, { userId }) => {
       const obtainedAt = result.obtained_at || new Date().toISOString();
+      if (result.last_daily_card_at) {
+        queryClient.setQueryData(['last-daily-card-at', userId], new Date(result.last_daily_card_at));
+      }
       queryClient.setQueryData(['user-cards', userId], (old: UserCardWithCount[] | undefined) => {
         const list = old ? [...old] : [];
         const existingIndex = list.findIndex((c) => c.id === result.card.id);

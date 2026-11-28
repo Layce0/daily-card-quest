@@ -831,7 +831,13 @@
     "homeBannerDesc": "Bet on card rarity up to 20 tiers and win boosters, jokers & potions!",
     "homePlayCta": "Play",
     "freeLabel": "Free",
-    "shopShortcut": "Mini-game & Market"
+    "shopShortcut": "Mini-game & Market",
+    "postFlipTitle": "All cards flipped!",
+    "postFlipDesc": "Play The Higher or Lower Challenge for free while waiting for your next card.",
+    "postFlipRewardHint": "Win up to {{jackpot}} coins for boosters & jokers",
+    "postFlipPlayCta": "Go to Mini-game",
+    "postFlipLaterCta": "Stay on Home",
+    "postFlipInlineCta": "Play Mini-game while waiting"
   },
   "christmas": {
     "seasonLabel": "Christmas magic",

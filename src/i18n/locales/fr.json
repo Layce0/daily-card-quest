@@ -831,7 +831,13 @@
     "homeBannerDesc": "Misez sur la rareté jusqu'à 20 paliers et gagnez boosters, jokers & potions !",
     "homePlayCta": "Jouer",
     "freeLabel": "Gratuit",
-    "shopShortcut": "Mini-jeu & Marché"
+    "shopShortcut": "Mini-jeu & Marché",
+    "postFlipTitle": "Toutes vos cartes sont retournées !",
+    "postFlipDesc": "Patientez jusqu'au prochain tirage en jouant gratuitement au Défi Plus ou Moins.",
+    "postFlipRewardHint": "Jusqu'à {{jackpot}} pièces à gagner pour vos boosters & jokers",
+    "postFlipPlayCta": "Aller au mini-jeu",
+    "postFlipLaterCta": "Rester sur l'accueil",
+    "postFlipInlineCta": "Jouer au mini-jeu en attendant"
   },
   "christmas": {
     "seasonLabel": "Magie de Noël",
