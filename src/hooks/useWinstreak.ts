@@ -116,12 +116,9 @@ export const useWinstreakRewards = () => {
     queryKey: ['winstreak-rewards'],
     staleTime: 10 * 60 * 1000,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('winstreak_rewards')
-        .select('*')
-        .order('day_number', { ascending: true });
+      const { data, error } = await supabase.rpc('get_winstreak_rewards');
       if (error) throw error;
-      return data as WinstreakReward[];
+      return (data ?? []) as unknown as WinstreakReward[];
     },
   });
 };

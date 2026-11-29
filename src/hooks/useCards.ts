@@ -459,10 +459,10 @@ export const useRandomCards = () => {
               .in('id', codeIds)
           : Promise.resolve({ data: [] as any[], error: null }),
         rewardIds.length > 0
-          ? supabase
-              .from('winstreak_rewards')
-              .select('id, reward_type, reward_config')
-              .in('id', rewardIds)
+          ? supabase.rpc('get_winstreak_rewards').then(({ data, error }) => ({
+              data: (data ?? []).filter((r) => rewardIds.includes(r.id)),
+              error,
+            }))
           : Promise.resolve({ data: [] as any[], error: null }),
       ]);
 

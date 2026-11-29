@@ -1065,6 +1065,18 @@ export type Database = {
         Returns: string
       }
       get_global_stats: { Args: never; Returns: Json }
+      get_winstreak_rewards: {
+        Args: never
+        Returns: {
+          created_at: string
+          day_number: number
+          icon_url: string
+          id: string
+          reward_config: Json
+          reward_type: string
+          updated_at: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
