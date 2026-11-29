@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { Loader2, UserX, RotateCcw, AlertTriangle } from 'lucide-react';
+import { Loader2, UserX, RotateCcw, AlertTriangle, Gift } from 'lucide-react';
 import { useAllProfiles } from '@/hooks/useCards';
 import { invokeEdgeFunction } from '@/lib/edgeFunctions';
 import { toast } from 'sonner';
@@ -14,6 +14,9 @@ export const UserAccountManager = () => {
   const [selectedUserId, setSelectedUserId] = useState('');
   const [confirmAction, setConfirmAction] = useState<'delete' | 'reset' | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [packType, setPackType] = useState<'standard' | 'lucky' | 'ultra' | 'noel'>('standard');
+  const [packCount, setPackCount] = useState(10);
+  const [isGifting, setIsGifting] = useState(false);
 
   const selectedProfile = profiles.find(p => p.id === selectedUserId);
 
@@ -37,6 +40,26 @@ export const UserAccountManager = () => {
       toast.error(err.message || "Erreur lors de l'opération");
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  const handleGrantPack = async () => {
+    if (!selectedUserId || isGifting) return;
+
+    setIsGifting(true);
+    try {
+      const { data, error } = await invokeEdgeFunction('manage-user-account', {
+        body: { action: 'grant_pack', targetUserId: selectedUserId, packType, packCount },
+      });
+
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      toast.success(data?.message || 'Booster offert');
+    } catch (err: any) {
+      toast.error(err.message || "Erreur lors de l'attribution du booster");
+    } finally {
+      setIsGifting(false);
     }
   };
 
@@ -89,6 +112,51 @@ export const UserAccountManager = () => {
           >
             <UserX className="w-4 h-4" />
             Supprimer
+          </Button>
+        </div>
+
+        <div className="rounded-lg border border-border bg-card p-3 space-y-3">
+          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <Gift className="w-4 h-4 text-primary" />
+            Offrir un booster
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <Select value={packType} onValueChange={value => setPackType(value as typeof packType)}>
+              <SelectTrigger className="bg-background border-border">
+                <SelectValue placeholder="Type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="standard">Standard</SelectItem>
+                <SelectItem value="lucky">Chanceux</SelectItem>
+                <SelectItem value="ultra">Ultra Chanceux</SelectItem>
+                <SelectItem value="noel">Noël</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={String(packCount)} onValueChange={value => setPackCount(Number(value))}>
+              <SelectTrigger className="bg-background border-border">
+                <SelectValue placeholder="Cartes" />
+              </SelectTrigger>
+              <SelectContent>
+                {[5, 10, 20, 50].map(count => (
+                  <SelectItem key={count} value={String(count)}>
+                    {count} cartes
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <Button
+            variant="secondary"
+            className="w-full"
+            disabled={!selectedUserId || isGifting}
+            onClick={handleGrantPack}
+          >
+            {isGifting ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Gift className="w-4 h-4" />
+            )}
+            Offrir le booster
           </Button>
         </div>
       </div>
