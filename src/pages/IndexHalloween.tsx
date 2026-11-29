@@ -9,11 +9,8 @@ import { WinstreakBadge } from '@/components/WinstreakBadge';
 import { CommunityEventBadge } from '@/components/CommunityEventBadge';
 import { AdventCalendarBadge } from '@/components/christmas/AdventCalendarBadge';
 import { MinigameBadge } from '@/components/minigame/MinigameBadge';
-import { MinigameHomeCard } from '@/components/minigame/MinigameHomeCard';
-import { PostFlipMinigameDialog } from '@/components/minigame/PostFlipMinigameDialog';
 import { isChristmasEventActive } from '@/hooks/useAdventCalendar';
-import { isOnboardingCompleted } from '@/lib/initialLanding';
-import { Clock, Gamepad2, Loader2, Sparkles, Flame, Package } from 'lucide-react';
+import { Clock, Loader2, Sparkles, Flame, Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { useAuth } from '@/contexts/AuthContext';
@@ -130,8 +127,6 @@ export const IndexHalloween = () => {
   // Pack opening flow state
   const [revealCards, setRevealCards] = useState<GameCard[]>([]);
   const [showPackReveal, setShowPackReveal] = useState(false);
-  const [showMinigamePrompt, setShowMinigamePrompt] = useState(false);
-  const [pendingMinigamePrompt, setPendingMinigamePrompt] = useState(false);
 
   const { user, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -223,17 +218,7 @@ export const IndexHalloween = () => {
   const handleCloseReveal = useCallback(() => {
     setShowPackReveal(false);
     setRevealCards([]);
-    if (storedCards <= 0 && isOnboardingCompleted()) {
-      setPendingMinigamePrompt(true);
-    }
-  }, [storedCards]);
-
-  useEffect(() => {
-    if (pendingMinigamePrompt && lostStreak === null && !showPackReveal) {
-      setPendingMinigamePrompt(false);
-      setShowMinigamePrompt(true);
-    }
-  }, [pendingMinigamePrompt, lostStreak, showPackReveal]);
+  }, []);
 
   const isLoading = collectedLoading && hasCollected === undefined;
 
@@ -364,28 +349,11 @@ export const IndexHalloween = () => {
                   }`}>
                     Prochain pack disponible à la fin du compte à rebours
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      play('navClick');
-                      navigate('/minigame');
-                    }}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500/15 border border-amber-400/45 hover:bg-amber-500/25 text-amber-300 text-xs font-semibold backdrop-blur-md transition-all active:scale-95 shadow-[0_0_16px_rgba(245,158,11,0.2)]"
-                  >
-                    <Gamepad2 className="w-3.5 h-3.5 text-amber-300" />
-                    <span>{t('minigame.postFlipInlineCta')}</span>
-                  </button>
                 </div>
               )}
             </div>
           </div>
         )}
-
-        <MinigameHomeCard
-          isWaiting={storedCards === 0}
-          isChristmas={isChristmas}
-          isHalloween={!isChristmas}
-        />
       </main>
 
       {/* FLUX D'OUVERTURE DE PACK COMPLET (SACHET + DÉCOUVERTE CARTE PAR CARTE) */}
@@ -428,13 +396,6 @@ export const IndexHalloween = () => {
           previousStreak={lostStreak}
         />
       )}
-
-      <PostFlipMinigameDialog
-        open={showMinigamePrompt}
-        onClose={() => setShowMinigamePrompt(false)}
-        lastCollectedAt={lastCollectedAt}
-        timerHours={cycleHours}
-      />
     </div>
   );
 };

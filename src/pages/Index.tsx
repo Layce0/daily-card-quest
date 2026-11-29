@@ -10,11 +10,8 @@ import { WinstreakBadge } from '@/components/WinstreakBadge';
 import { CommunityEventBadge } from '@/components/CommunityEventBadge';
 import { AdventCalendarBadge } from '@/components/christmas/AdventCalendarBadge';
 import { MinigameBadge } from '@/components/minigame/MinigameBadge';
-import { MinigameHomeCard } from '@/components/minigame/MinigameHomeCard';
-import { PostFlipMinigameDialog } from '@/components/minigame/PostFlipMinigameDialog';
 import { isChristmasEventActive } from '@/hooks/useAdventCalendar';
-import { isOnboardingCompleted } from '@/lib/initialLanding';
-import { Clock, Gamepad2, Loader2, Sparkles, Layers } from 'lucide-react';
+import { Clock, Loader2, Sparkles, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useHasCollectedToday, useCollectCard, useUserCards, useAllCards, isCardNew, useLastDailyCardAt } from '@/hooks/useCards';
@@ -137,9 +134,6 @@ const Index = () => {
   const [lostStreak, setLostStreak] = useState<number | null>(null);
   const [revealedCard, setRevealedCard] = useState<GameCard | null>(null);
   const [cardNonce, setCardNonce] = useState(0);
-  const [showMinigamePrompt, setShowMinigamePrompt] = useState(false);
-  const [pendingMinigamePrompt, setPendingMinigamePrompt] = useState(false);
-  const promptTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const drawingRef = useRef(false);
   const { user, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -219,16 +213,6 @@ const Index = () => {
       
       play('collectSuccess');
       toast.success(t('home.cardAdded'));
-
-      const nextLastAt = result?.last_daily_card_at ? new Date(result.last_daily_card_at) : new Date();
-      const elapsedAfter = Date.now() - nextLastAt.getTime();
-      const remainingAfter = Math.min(2, Math.max(0, Math.floor(elapsedAfter / cooldownMs)));
-      if (remainingAfter === 0 && isOnboardingCompleted()) {
-        if (promptTimerRef.current) clearTimeout(promptTimerRef.current);
-        promptTimerRef.current = setTimeout(() => {
-          setPendingMinigamePrompt(true);
-        }, 1400);
-      }
     } catch (error: any) {
       if (error?.code !== '23505') {
         toast.error(t('common.error'));
@@ -274,19 +258,6 @@ const Index = () => {
   }, [isRunning, catRunData, play]);
 
   const handleCatAnimationEnd = useCallback(() => setIsRunning(false), []);
-
-  useEffect(() => {
-    return () => {
-      if (promptTimerRef.current) clearTimeout(promptTimerRef.current);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (pendingMinigamePrompt && lostStreak === null) {
-      setPendingMinigamePrompt(false);
-      setShowMinigamePrompt(true);
-    }
-  }, [pendingMinigamePrompt, lostStreak]);
 
   return (
     <div className="min-h-screen pb-32">
@@ -351,25 +322,9 @@ const Index = () => {
                   )}
                 </button>
               )}
-
-              {storedCards === 0 && !!shownCard && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    play('navClick');
-                    navigate('/minigame');
-                  }}
-                  className="group flex items-center gap-2 px-4 py-2 mt-3 rounded-full bg-amber-500/15 border border-amber-400/45 hover:bg-amber-500/25 hover:border-amber-300/70 text-amber-300 text-sm font-semibold backdrop-blur-md transition-all duration-300 active:scale-95 animate-in fade-in duration-300 shadow-[0_0_20px_rgba(245,158,11,0.2)]"
-                >
-                  <Gamepad2 className="w-4 h-4 text-amber-300" />
-                  <span>{t('minigame.postFlipInlineCta')}</span>
-                </button>
-              )}
             </div>
           </>
         )}
-
-        <MinigameHomeCard isWaiting={storedCards === 0} />
       </main>
 
       {/* Lottie cat - bottom left */}
@@ -403,13 +358,6 @@ const Index = () => {
           previousStreak={lostStreak}
         />
       )}
-
-      <PostFlipMinigameDialog
-        open={showMinigamePrompt}
-        onClose={() => setShowMinigamePrompt(false)}
-        lastCollectedAt={lastCollectedAt}
-        timerHours={1}
-      />
     </div>
   );
 };
