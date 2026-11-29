@@ -4,6 +4,13 @@ import { supabase } from '@/integrations/supabase/client';
 import { invokeEdgeFunction } from '@/lib/edgeFunctions';
 import { GameCard, Rarity } from '@/types/card';
 
+export interface AdminProfile {
+  id: string;
+  email: string | null;
+  username: string | null;
+  created_at: string;
+}
+
 // Fetch all profiles (admin - to give cards)
 export const useAllProfiles = () => {
   return useQuery({
@@ -11,11 +18,11 @@ export const useAllProfiles = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, email, created_at')
+        .select('id, email, username, created_at')
         .order('created_at', { ascending: false });
       
       if (error) throw error;
-      return data as { id: string; email: string; created_at: string }[];
+      return data as AdminProfile[];
     },
   });
 };

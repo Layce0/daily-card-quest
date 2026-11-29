@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Loader2, UserX, RotateCcw, AlertTriangle, Gift } from 'lucide-react';
 import { useAllProfiles } from '@/hooks/useCards';
+import { UserSearchSelect } from '@/components/admin/UserSearchSelect';
 import { invokeEdgeFunction } from '@/lib/edgeFunctions';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
@@ -72,26 +73,13 @@ export const UserAccountManager = () => {
 
       <div className="space-y-4">
         <div className="space-y-2">
-          <Select value={selectedUserId} onValueChange={setSelectedUserId}>
-            <SelectTrigger className="bg-card border-border">
-              <SelectValue placeholder="Sélectionner un utilisateur" />
-            </SelectTrigger>
-            <SelectContent>
-              {profilesLoading ? (
-                <div className="flex justify-center py-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                </div>
-              ) : profiles.length === 0 ? (
-                <div className="text-sm text-muted-foreground p-2">Aucun utilisateur</div>
-              ) : (
-                profiles.map((profile) => (
-                  <SelectItem key={profile.id} value={profile.id}>
-                    {profile.email || profile.id}
-                  </SelectItem>
-                ))
-              )}
-            </SelectContent>
-          </Select>
+          <UserSearchSelect
+            profiles={profiles}
+            isLoading={profilesLoading}
+            value={selectedUserId}
+            onChange={setSelectedUserId}
+            placeholder="Rechercher ou sélectionner un utilisateur..."
+          />
         </div>
 
         <div className="flex gap-2">
