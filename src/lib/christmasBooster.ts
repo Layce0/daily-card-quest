@@ -112,13 +112,14 @@ export async function drawChristmasPackCards({
 
   const enrichedPool: GameCard[] = rawCards.map((c: any) => {
     const bc: any = bcMap.get(c.id);
-    const customRarity = bc?.custom_rarity || c.custom_rarity || 'Noël';
-    const customColor = customRarity && rarityColors[customRarity]
-      ? rarityColors[customRarity]
-      : '#dc2626';
-    const customIcon = customRarity && rarityColors['__icon_' + customRarity]
-      ? rarityColors['__icon_' + customRarity]
-      : '🎅';
+    const customRarity = bc?.custom_rarity || c.custom_rarity || null;
+    const isXmas = typeof customRarity === 'string' && ['noël', 'noel', 'christmas'].includes(customRarity.toLowerCase());
+    const customColor = customRarity
+      ? (rarityColors[customRarity] || c.custom_rarity_color || (isXmas ? '#dc2626' : null))
+      : null;
+    const customIcon = customRarity
+      ? (rarityColors['__icon_' + customRarity] || c.custom_rarity_icon || (isXmas ? '🎅' : null))
+      : null;
 
     return {
       ...c,

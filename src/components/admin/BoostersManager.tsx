@@ -23,6 +23,11 @@ const parsePercent = (val: string | number): number => {
   return isNaN(num) ? 0 : num;
 };
 
+const formatPercent = (val: number): string => {
+  const rounded = Math.round(val * 100) / 100;
+  return String(rounded).replace('.', ',');
+};
+
 const RARITIES: Rarity[] = ['common', 'rare', 'epic', 'legendary'];
 
 const RaritySelect = ({ value, onChange }: { value: Rarity; onChange: (r: Rarity) => void }) => (
@@ -73,6 +78,7 @@ export const BoostersManager = () => {
   const [customRarities, setCustomRarities] = useState<string[]>([]);
   const [rarityColors, setRarityColors] = useState<Record<string, string>>({});
   const [newRarity, setNewRarity] = useState('');
+  const [draftDropRates, setDraftDropRates] = useState<Record<string, string>>({});
 
   // Add existing card
   const [addCardId, setAddCardId] = useState('');
@@ -120,6 +126,7 @@ export const BoostersManager = () => {
     setRarityColors(initialColors);
     setNewRarity('');
     setAddCustomRarity('');
+    setDraftDropRates({});
     setOpen(true);
   };
 
@@ -367,8 +374,15 @@ export const BoostersManager = () => {
   };
 
   const updateDropRate = async (id: string, drop_rate: number) => {
-    const { error } = await db.from('booster_cards').update({ drop_rate: Math.max(0, drop_rate) }).eq('id', id);
+    const safeRate = Math.max(0, drop_rate);
+    const { error } = await db.from('booster_cards').update({ drop_rate: safeRate }).eq('id', id);
     if (error) return toast.error(error.message);
+    await qc.invalidateQueries({ queryKey: ['booster-cards'] });
+    setDraftDropRates(prev => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
     refresh();
   };
 
@@ -386,6 +400,12 @@ export const BoostersManager = () => {
   };
 
   const contents = editing ? boosterCards.filter(bc => bc.booster_id === editing.id) : [];
+  const validContents = contents.filter(bc => allCards.some(c => c.id === bc.card_id));
+  const totalDropRate = validContents.reduce((sum, bc) => {
+    const draft = draftDropRates[bc.id];
+    const rate = draft !== undefined ? Math.max(0, parsePercent(draft)) : Number(bc.drop_rate ?? 100);
+    return sum + rate;
+  }, 0);
   const normalCards = allCards.filter((c: any) => !c.booster_id);
 
   return (
@@ -398,24 +418,31 @@ export const BoostersManager = () => {
       </div>
 
       <div className="space-y-2">
-        {boosters.map(b => (
-          <div key={b.id} className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border">
-            {b.image_url ? <img src={b.image_url} alt={b.name} className="w-12 h-12 rounded-lg object-cover" /> : <div className="w-12 h-12 rounded-lg bg-muted" />}
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <p className="font-semibold text-foreground truncate">{b.name}</p>
-                {b.is_daily_replacement && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">
-                    <Sparkles className="w-3 h-3" /> Carte du jour ({b.daily_cycle_hours ?? 12}h)
-                  </span>
-                )}
+        {boosters.map(b => {
+          const bCards = boosterCards.filter(bc => bc.booster_id === b.id && allCards.some(c => c.id === bc.card_id));
+          const bTotalChance = bCards.reduce((sum, bc) => sum + Number(bc.drop_rate ?? 100), 0);
+          return (
+            <div key={b.id} className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border">
+              {b.image_url ? <img src={b.image_url} alt={b.name} className="w-12 h-12 rounded-lg object-cover" /> : <div className="w-12 h-12 rounded-lg bg-muted" />}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="font-semibold text-foreground truncate">{b.name}</p>
+                  {b.is_daily_replacement && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                      <Sparkles className="w-3 h-3" /> Carte du jour ({b.daily_cycle_hours ?? 12}h)
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {b.card_count} cartes/ouverture • {bCards.length} dans le booster
+                  {bCards.length > 0 && ` • Chance totale : ${formatPercent(bTotalChance)}%`}
+                </p>
               </div>
-              <p className="text-xs text-muted-foreground">{b.card_count} cartes/ouverture • {boosterCards.filter(bc => bc.booster_id === b.id).length} dans le booster</p>
+              <Button size="icon" variant="ghost" onClick={() => openEditor(b)}><Pencil className="w-4 h-4" /></Button>
+              <Button size="icon" variant="ghost" onClick={() => deleteBooster(b)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
             </div>
-            <Button size="icon" variant="ghost" onClick={() => openEditor(b)}><Pencil className="w-4 h-4" /></Button>
-            <Button size="icon" variant="ghost" onClick={() => deleteBooster(b)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -541,7 +568,20 @@ export const BoostersManager = () => {
                   </button>
                 </div>
               </div>
-              <Label>Contenu du booster</Label>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <Label>Contenu du booster</Label>
+                {validContents.length > 0 && (
+                  <span
+                    className={`text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full border ${
+                      Math.abs(totalDropRate - 100) <= 0.01
+                        ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                        : 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                    }`}
+                  >
+                    Chance totale cumulée : {formatPercent(totalDropRate)}%
+                  </span>
+                )}
+              </div>
               <div className="space-y-2">
                 {contents.map(bc => {
                   const card: any = allCards.find(c => c.id === bc.card_id);
@@ -556,8 +596,12 @@ export const BoostersManager = () => {
                         <Input
                           type="text"
                           inputMode="decimal"
-                          defaultValue={bc.drop_rate != null ? String(bc.drop_rate).replace('.', ',') : '100'}
-                          onBlur={e => updateDropRate(bc.id, parsePercent(e.target.value))}
+                          value={draftDropRates[bc.id] ?? (bc.drop_rate != null ? String(bc.drop_rate).replace('.', ',') : '100')}
+                          onChange={e => setDraftDropRates(prev => ({ ...prev, [bc.id]: e.target.value }))}
+                          onBlur={e => {
+                            const parsed = Math.max(0, parsePercent(e.target.value));
+                            updateDropRate(bc.id, parsed);
+                          }}
                           className="bg-card border-border w-20"
                           placeholder="100"
                         />

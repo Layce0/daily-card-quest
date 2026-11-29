@@ -159,7 +159,7 @@ export const ProfileInventory: React.FC = () => {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {Object.values(groupedPacks).map(({ pack, items }) => {
-              const packImg = getPackImage(pack.packId);
+              const packImg = pack.imageUrl || getPackImage(pack.packId);
               const count = items.length;
               const firstItem = items[0];
 
@@ -313,6 +313,8 @@ export const ProfileInventory: React.FC = () => {
           onClose={handleCloseReveal}
           cards={revealCards}
           packType={openingPack.packType}
+          packId={openingPack.packId}
+          packImageUrl={openingPack.imageUrl}
           packName={openingPack.name}
         />
       )}

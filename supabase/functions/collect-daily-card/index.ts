@@ -121,7 +121,6 @@ Deno.serve(async (req) => {
     const index = Math.abs(hash) % cards.length;
     let todayCard = { ...cards[index] };
     if (isChristmasEvent) {
-      todayCard.custom_rarity = todayCard.custom_rarity || 'Noël';
       todayCard.card_back_url = todayCard.card_back_url || '/christmas/card-back-noel.png';
     }
 

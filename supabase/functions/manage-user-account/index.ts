@@ -204,7 +204,8 @@ Deno.serve(async (req) => {
           .map((card: any) => {
             const link = linkById.get(card.id);
             const rarity = link?.rarity ?? card.rarity;
-            const customRarity = link?.custom_rarity || "Noël";
+            const customRarity = link?.custom_rarity || card.custom_rarity || null;
+            const isXmas = typeof customRarity === "string" && ["noël", "noel", "christmas"].includes(customRarity.toLowerCase());
             const base = Number(link?.drop_rate ?? card.drop_rate ?? 20);
             if (!Number.isFinite(base) || base < 0) throw new Error("Probabilité de Noël invalide");
             return {
@@ -213,8 +214,8 @@ Deno.serve(async (req) => {
                 ...card,
                 rarity,
                 custom_rarity: customRarity,
-                custom_rarity_color: colors[customRarity] || "#dc2626",
-                custom_rarity_icon: colors["__icon_" + customRarity] || "\u{1F385}",
+                custom_rarity_color: customRarity ? (colors[customRarity] || card.custom_rarity_color || (isXmas ? "#dc2626" : null)) : null,
+                custom_rarity_icon: customRarity ? (colors["__icon_" + customRarity] || card.custom_rarity_icon || (isXmas ? "\u{1F385}" : null)) : null,
                 card_back_url: (booster.data as any).card_back_url ?? null,
               },
             };

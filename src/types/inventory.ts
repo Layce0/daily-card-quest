@@ -9,6 +9,7 @@ export interface StoredPack {
   cardCount: number;
   cards: GameCard[];
   obtainedAt: string;
+  imageUrl?: string | null;
 }
 
 export interface StoredPotion {
