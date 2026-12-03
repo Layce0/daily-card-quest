@@ -5,6 +5,11 @@ import { readFileSync } from 'node:fs';
 // Structural guards only: these tests do not execute PostgreSQL or prove live rollback/concurrency.
 const sql = readFileSync(new URL('../drizzle/migrations/0014_advent_atomic_claim.sql', import.meta.url), 'utf8');
 const original = readFileSync(new URL('../drizzle/migrations/0011_advent_calendar.sql', import.meta.url), 'utf8');
+const restored = readFileSync(new URL('../drizzle/migrations/0018_restore_advent_atomic_claim.sql', import.meta.url), 'utf8');
+
+test('deployment repair restores the exact atomic receipt contract expected by claim-advent', () => {
+  assert.equal(restored.trim(), sql.replace(/^BEGIN;\s*/, '').replace(/\s*COMMIT;\s*$/, '').trim());
+});
 
 test('SQL structure: additive receipt migration and service-only security definer RPC', () => {
   assert.match(sql, /ALTER TABLE public\.advent_claims ADD COLUMN IF NOT EXISTS receipt jsonb/i);

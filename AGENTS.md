@@ -19,3 +19,4 @@
  - Daily streak expiry uses last_collection_at rather than updated_at because inventory/shield updates must not restart the collection window.
  - Scope player app_config reads to allowlisted shared display settings and the caller's referral-history key; unknown settings and referral-code mappings remain admin-only to prevent cross-player disclosure.
  - Administrator booster gifts are drawn and stored server-side in challenge_inventory by the manage-user-account function with shared request validation; the client never supplies cards, quantities or rewards for a gift.
+ - Advent claims require the deployed receipt column and service-only atomic claim RPC; keep this schema contract synchronized with claim-advent so retries cannot duplicate deliveries.

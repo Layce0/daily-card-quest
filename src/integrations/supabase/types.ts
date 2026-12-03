@@ -19,13 +19,16 @@ export type Database = {
           claimed_at: string | null
           day: number
           id: string
+          receipt: Json | null
           reward: Json | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           claimed_at?: string | null
           day: number
           id?: string
+          receipt?: Json | null
           reward?: Json | null
           user_id: string
         }
@@ -33,6 +36,7 @@ export type Database = {
           claimed_at?: string | null
           day?: number
           id?: string
+          receipt?: Json | null
           reward?: Json | null
           user_id?: string
         }
@@ -45,6 +49,7 @@ export type Database = {
           updated_at: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           key: string
@@ -69,6 +74,7 @@ export type Database = {
           id: string
           rarity: Database["public"]["Enums"]["card_rarity"]
         }
+        ComputedFields: never
         Insert: {
           booster_id: string
           card_id: string
@@ -114,9 +120,10 @@ export type Database = {
           image_url: string | null
           is_active: boolean
           name: string
-          rarity_colors: Json
+          rarity_colors: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           card_back_url?: string | null
           card_count?: number
@@ -126,7 +133,7 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean
           name: string
-          rarity_colors?: Json
+          rarity_colors?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -138,7 +145,7 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean
           name?: string
-          rarity_colors?: Json
+          rarity_colors?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -159,6 +166,7 @@ export type Database = {
           title_en: string | null
           title_es: string | null
         }
+        ComputedFields: never
         Insert: {
           booster_id?: string | null
           created_at?: string
@@ -206,16 +214,17 @@ export type Database = {
           expires_at: string | null
           id: string
           kind: string
-          payload: Json
+          payload: NonNullable<Json>
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           consumed_at?: string | null
           created_at?: string
           expires_at?: string | null
           id?: string
           kind: string
-          payload: Json
+          payload: NonNullable<Json>
           user_id: string
         }
         Update: {
@@ -224,7 +233,7 @@ export type Database = {
           expires_at?: string | null
           id?: string
           kind?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           user_id?: string
         }
         Relationships: []
@@ -235,6 +244,7 @@ export type Database = {
           price: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           item_id: string
           price: number
@@ -255,6 +265,7 @@ export type Database = {
           price: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           cycle_id: number
@@ -275,19 +286,20 @@ export type Database = {
         Row: {
           created_at: string
           request_id: string
-          response: Json
+          response: NonNullable<Json>
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           request_id: string
-          response: Json
+          response: NonNullable<Json>
           user_id: string
         }
         Update: {
           created_at?: string
           request_id?: string
-          response?: Json
+          response?: NonNullable<Json>
           user_id?: string
         }
         Relationships: []
@@ -304,6 +316,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           current_card_id: string
@@ -336,6 +349,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           best_streak?: number
           coins?: number
@@ -360,6 +374,7 @@ export type Database = {
           redeemed_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           boost_expires_at?: string | null
           code_id: string
@@ -393,6 +408,7 @@ export type Database = {
           event_id: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           admin_id: string
@@ -429,6 +445,7 @@ export type Database = {
           segment_type: string
           start_offset_seconds: number
         }
+        ComputedFields: never
         Insert: {
           config?: Json | null
           created_at?: string | null
@@ -486,6 +503,7 @@ export type Database = {
           type: Database["public"]["Enums"]["event_type"]
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           affects_free_pack?: boolean | null
           affects_lucky_pack?: boolean | null
@@ -569,6 +587,7 @@ export type Database = {
           y: number
           z_index: number | null
         }
+        ComputedFields: never
         Insert: {
           action_url?: string | null
           auto_hide_after_ms?: number | null
@@ -633,6 +652,7 @@ export type Database = {
           item_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           image_url: string
           item_id: string
@@ -653,6 +673,7 @@ export type Database = {
           id: string
           refresh_token: string
         }
+        ComputedFields: never
         Insert: {
           access_token: string
           challenge: string
@@ -681,6 +702,7 @@ export type Database = {
           rare_rate: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           common_rate?: number
           created_at?: string
@@ -714,6 +736,7 @@ export type Database = {
           seen: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           card_id: string
           created_at?: string
@@ -753,6 +776,7 @@ export type Database = {
           username: string | null
           visual_effects_enabled: boolean | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -788,6 +812,7 @@ export type Database = {
           session_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           card_count: number
           id?: string
@@ -816,9 +841,10 @@ export type Database = {
           is_active: boolean
           is_gift: boolean
           max_uses: number | null
-          reward_config: Json
+          reward_config: NonNullable<Json>
           reward_type: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -828,7 +854,7 @@ export type Database = {
           is_active?: boolean
           is_gift?: boolean
           max_uses?: number | null
-          reward_config?: Json
+          reward_config?: NonNullable<Json>
           reward_type: string
         }
         Update: {
@@ -840,7 +866,7 @@ export type Database = {
           is_active?: boolean
           is_gift?: boolean
           max_uses?: number | null
-          reward_config?: Json
+          reward_config?: NonNullable<Json>
           reward_type?: string
         }
         Relationships: []
@@ -852,6 +878,7 @@ export type Database = {
           obtained_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           card_id: string
           id?: string
@@ -880,6 +907,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -904,6 +932,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           current_streak?: number
           id?: string
@@ -937,6 +966,7 @@ export type Database = {
           reward_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           boost_expires_at?: string | null
           claimed_at?: string
@@ -970,17 +1000,18 @@ export type Database = {
           day_number: number
           icon_url: string | null
           id: string
-          reward_config: Json
+          reward_config: NonNullable<Json>
           reward_type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
           day_number: number
           icon_url?: string | null
           id?: string
-          reward_config?: Json
+          reward_config?: NonNullable<Json>
           reward_type: string
           updated_at?: string
         }
@@ -990,7 +1021,7 @@ export type Database = {
           day_number?: number
           icon_url?: string | null
           id?: string
-          reward_config?: Json
+          reward_config?: NonNullable<Json>
           reward_type?: string
           updated_at?: string
         }
@@ -1001,6 +1032,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      advent_claim_commit: {
+        Args: { _cards: Json; _day: number; _reward: Json; _user_id: string }
+        Returns: Json
+      }
       challenge_add_streak_shields: {
         Args: { _count: number; _user_id: string }
         Returns: number
@@ -1064,9 +1099,9 @@ export type Database = {
         Args: { _card_id: string; _user_id: string }
         Returns: string
       }
-      get_global_stats: { Args: never; Returns: Json }
+      get_global_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       get_winstreak_rewards: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           day_number: number

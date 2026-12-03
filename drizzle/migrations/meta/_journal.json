@@ -127,6 +127,13 @@
       "when": 1795952465151,
       "tag": "0017_winstreak_rewards_rpc_read",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796279598091,
+      "tag": "0018_restore_advent_atomic_claim",
+      "breakpoints": true
     }
   ]
 }
