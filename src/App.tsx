@@ -25,6 +25,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useGlobalClickSfx } from "@/hooks/useSfx";
 import { useAdMob } from "@/hooks/useAdMob";
 import { useActiveDailyBooster } from "@/hooks/useActiveDailyBooster";
+import { hydrateOfflineCache } from "@/lib/offlineCache";
 
 const Index = lazy(() => import("./pages/Index"));
 const IndexHalloween = lazy(() => import("./pages/IndexHalloween"));
@@ -46,8 +47,9 @@ const AdventCalendar = lazy(() => import('./pages/AdventCalendar'));
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 5 * 60 * 1000, // 5 min â€” avoid refetching on every mount
-      gcTime: 10 * 60 * 1000,   // 10 min garbage collection
+      staleTime: 5 * 60 * 1000, // 5 min — avoid refetching on every mount
+      gcTime: 30 * 60 * 1000,   // 30 min garbage collection
+      networkMode: 'offlineFirst',
       refetchOnWindowFocus: false,
       retry: 1,
     },
@@ -117,7 +119,10 @@ const AppContent = () => {
   useGlobalClickSfx();
   useAdMob(); // Préchargement global immédiat des pubs AdMob dès le lancement
   const { updateRequired, storeUrl } = useForceUpdate();
-  const { isLoading: isAuthLoading } = useAuth();
+  const { isLoading: isAuthLoading, user } = useAuth();
+  useEffect(() => {
+    void hydrateOfflineCache(user?.id);
+  }, [user?.id]);
   const { pathname } = useLocation();
   const { data: activeDailyBooster } = useActiveDailyBooster();
   
@@ -165,7 +170,7 @@ const AppContent = () => {
         style={{ height: 'env(safe-area-inset-top, 24px)' }} 
       />
       <ForceUpdateDialog open={updateRequired && !isCanvasPreview} storeUrl={storeUrl} />
-      <ParticlesBackground />
+      {!isHalloweenActive && !isChristmasActive && <ParticlesBackground />}
       {isHalloweenActive && <HalloweenThemeOverlay />}
       {isChristmasActive && <ChristmasThemeOverlay />}
       <ActiveBoostsOverlay />

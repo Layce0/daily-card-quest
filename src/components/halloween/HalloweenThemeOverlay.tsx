@@ -97,16 +97,13 @@ const HalloweenEmbersCanvas = memo(() => {
 
         const pulse = 0.65 + 0.35 * Math.sin(e.wobble * 2.2);
 
-        ctx.save();
         ctx.globalAlpha = e.alpha * pulse;
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = e.glowColor;
         ctx.fillStyle = e.color;
         ctx.beginPath();
         ctx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
       }
+      ctx.globalAlpha = 1;
     };
 
     animId = requestAnimationFrame(render);

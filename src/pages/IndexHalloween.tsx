@@ -8,7 +8,6 @@ import { PackRevealFlow } from '@/components/shop/PackRevealFlow';
 import { WinstreakBadge } from '@/components/WinstreakBadge';
 import { CommunityEventBadge } from '@/components/CommunityEventBadge';
 import { AdventCalendarBadge } from '@/components/christmas/AdventCalendarBadge';
-import { MinigameBadge } from '@/components/minigame/MinigameBadge';
 import { isChristmasEventActive } from '@/hooks/useAdventCalendar';
 import { Clock, Loader2, Sparkles, Package } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -83,10 +82,10 @@ const CountdownTimer = ({
 
   return (
     <div data-tour="timer" className="relative flex flex-col items-center gap-1 mb-3">
-      <div className={`flex items-center gap-2 px-5 py-2.5 rounded-full border backdrop-blur-md ${
+      <div className={`flex items-center gap-2 px-5 py-2.5 rounded-full border ${
         isChristmas
-          ? 'bg-black/65 border-amber-400/50 shadow-[0_0_15px_rgba(251,191,36,0.3)]'
-          : 'bg-black/60 border-orange-500/40 shadow-[0_0_15px_rgba(255,102,0,0.25)]'
+          ? 'bg-black/75 border-amber-400/50 shadow-[0_0_15px_rgba(251,191,36,0.3)]'
+          : 'bg-black/70 border-orange-500/40 shadow-[0_0_15px_rgba(255,102,0,0.25)]'
       }`}>
         {isAvailable ? (
           <>
@@ -101,7 +100,7 @@ const CountdownTimer = ({
             <span className={`text-sm ${isChristmas ? 'text-amber-200/90' : 'text-orange-200/90'}`}>
               {isChristmas ? "Prochain pack de Noël dans" : t('home.nextCard')}
             </span>
-            <span ref={timerRef} className={`font-mono font-bold ${isChristmas ? 'text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.5)]' : 'text-orange-400 drop-shadow-[0_0_6px_rgba(255,119,0,0.5)]'}`}>
+            <span ref={timerRef} className={`font-mono font-bold tabular-nums ${isChristmas ? 'text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.5)]' : 'text-orange-400 drop-shadow-[0_0_6px_rgba(255,119,0,0.5)]'}`}>
               00:00:00
             </span>
           </>
@@ -124,7 +123,7 @@ export const IndexHalloween = () => {
   const [revealCards, setRevealCards] = useState<GameCard[]>([]);
   const [showPackReveal, setShowPackReveal] = useState(false);
 
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading, startGuestSession } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { play } = useSfx();
@@ -138,13 +137,6 @@ export const IndexHalloween = () => {
     import('@/assets/lottie-cat.json').then(m => setCatData(m.default));
   }, []);
 
-  // Redirect unauthenticated users to auth page
-  useEffect(() => {
-    if (!authLoading && !user) {
-      navigate('/auth');
-    }
-  }, [user, authLoading, navigate]);
-  
   const { data: hasCollected, storedCards = 0, isLoading: collectedLoading } = useHasCollectedToday(user?.id, undefined, cycleHours);
   const { data: lastCollectedAt } = useLastDailyCardAt(user?.id);
   const { data: streakData } = useUserStreak(user?.id);
@@ -155,9 +147,14 @@ export const IndexHalloween = () => {
 
   // Claim the booster pack via server-side Edge Function (works for all users under RLS)
   const handleClaimPack = useCallback(async () => {
-    if (!user) {
-      navigate('/auth');
-      return;
+    let activeUser = user;
+    if (!activeUser) {
+      const session = await startGuestSession();
+      activeUser = session?.user ?? null;
+      if (!activeUser) {
+        toast.info("Connexion Internet requise pour ouvrir le booster.");
+        return;
+      }
     }
     if (isClaiming) return;
 
@@ -198,11 +195,11 @@ export const IndexHalloween = () => {
         throw new Error('Aucune carte disponible dans ce booster.');
       }
 
-      cards.forEach((c) => saveCardObtainedAt(user.id, c.id, data?.obtained_at));
+      cards.forEach((c) => saveCardObtainedAt(activeUser.id, c.id, data?.obtained_at));
 
       // Update streak
       try {
-        const streakRes = await updateStreak.mutateAsync(user.id);
+        const streakRes = await updateStreak.mutateAsync(activeUser.id);
         if (streakRes?.streak_reset) {
           setLostStreak(streakData?.current_streak ?? 1);
         }
@@ -210,9 +207,9 @@ export const IndexHalloween = () => {
         console.warn('Streak update skipped:', e);
       }
 
-      const newLastAt = data?.last_daily_card_at || consumeDailyTimerCooldown(user.id, cycleHours);
-      localStorage.setItem(`flipz_last_daily_card_${user.id}`, newLastAt);
-      queryClient.setQueryData(['last-daily-card-at', user.id], new Date(newLastAt));
+      const newLastAt = data?.last_daily_card_at || consumeDailyTimerCooldown(activeUser.id, cycleHours);
+      localStorage.setItem(`flipz_last_daily_card_${activeUser.id}`, newLastAt);
+      queryClient.setQueryData(['last-daily-card-at', activeUser.id], new Date(newLastAt));
       window.dispatchEvent(new CustomEvent('flipz_daily_timer_reset', {
         detail: { lastCollectedAt: newLastAt, cycleHours },
       }));
@@ -260,31 +257,28 @@ export const IndexHalloween = () => {
   return (
     <div className="min-h-screen pb-32 relative overflow-x-hidden">
       {/* Header */}
-      <header className="pt-2 pb-1 px-4 text-center relative">
-        <div className="flex items-center justify-end min-h-[32px] relative z-20">
+      <header className="pb-0 px-4 text-center relative">
+        <div className="absolute top-20 right-4 z-20 flex flex-col items-end gap-2">
           {streakData && <WinstreakBadge streak={streakData.current_streak} />}
+          <CommunityEventBadge isHalloween={!isChristmas} />
+          <AdventCalendarBadge />
         </div>
-        <div className="mt-1" data-tour="logo">
+        <div className="translate-y-[6px] relative z-10 pointer-events-none" data-tour="logo">
           <img 
             src={flipzLogo} 
             alt={isChristmas ? "FLIPZ Noël" : "FLIPZ Halloween"} 
-            className={`w-64 sm:w-80 max-w-[78vw] mx-auto transition-all duration-300 ${
+            decoding="async"
+            className={`w-[96vw] max-w-[440px] sm:max-w-[520px] scale-[1.08] mx-auto transition-transform duration-200 ${
               isChristmas
-                ? 'drop-shadow-[0_0_24px_rgba(34,197,94,0.45)]'
-                : 'drop-shadow-[0_0_24px_rgba(255,102,0,0.5)]'
+                ? 'drop-shadow-[0_0_30px_rgba(34,197,94,0.5)] brightness-105'
+                : 'drop-shadow-[0_0_30px_rgba(255,102,0,0.55)] brightness-105'
             }`} 
           />
         </div>
 
-        <p className={`${isChristmas ? 'text-emerald-200/90' : 'text-orange-200/80'} text-sm relative z-10 mt-1 mb-2.5`}>
+        <p className={`${isChristmas ? 'text-emerald-200/90' : 'text-orange-200/80'} text-sm relative z-10 mb-3`}>
           {t('home.subtitle')}
         </p>
-
-        <div className="flex flex-wrap items-center justify-center gap-1.5 relative z-20 mb-3">
-          <CommunityEventBadge isHalloween={!isChristmas} />
-          <AdventCalendarBadge />
-          <MinigameBadge />
-        </div>
       </header>
 
       {/* Main Booster Section (Remplace la carte) */}
@@ -296,18 +290,22 @@ export const IndexHalloween = () => {
             <Loader2 className={`w-10 h-10 animate-spin ${isChristmas ? 'text-emerald-400' : 'text-orange-500'}`} />
           </div>
         ) : (
-          <div className="relative mb-4 flex flex-col items-center gap-3">
-            {/* Ambient Halo */}
-            <div className={`absolute -inset-10 bg-gradient-radial ${
-              isChristmas
-                ? "from-emerald-500/25 via-red-600/20 to-transparent"
-                : "from-orange-500/35 via-purple-700/25 to-transparent"
-            } blur-3xl pointer-events-none`} />
+          <div className="relative mb-4 flex flex-col items-center gap-4">
+            {/* Lightweight radial halo */}
+            <div
+              aria-hidden="true"
+              className="absolute -inset-8 rounded-full pointer-events-none"
+              style={{
+                background: isChristmas
+                  ? 'radial-gradient(circle, rgba(16,185,129,0.22) 0%, rgba(220,38,38,0.16) 45%, transparent 72%)'
+                  : 'radial-gradient(circle, rgba(249,115,22,0.3) 0%, rgba(126,34,206,0.2) 45%, transparent 72%)',
+              }}
+            />
 
             {/* VISUEL MAJESTUEUX DU PACK DE BOOSTER */}
-            <div className="flex flex-col items-center gap-3 animate-in fade-in zoom-in-95 duration-300">
+            <div className="flex flex-col items-center gap-4 animate-in fade-in zoom-in-95 duration-200" data-tour="card">
               <div 
-                className={`relative group select-none transition-transform duration-300 ${
+                className={`relative group select-none transition-transform duration-150 ${
                   storedCards > 0 ? 'cursor-pointer active:scale-95 hover:scale-105' : 'opacity-90'
                 }`}
                 onClick={storedCards > 0 ? handleClaimPack : undefined}
@@ -315,21 +313,22 @@ export const IndexHalloween = () => {
                 <img
                   src={boosterImage}
                   alt={boosterName}
-                  className={`w-56 sm:w-64 md:w-72 max-w-[72vw] h-auto object-contain transition-all duration-300 ${
+                  decoding="async"
+                  className={`w-72 sm:w-80 md:w-[22rem] max-w-[85vw] h-auto object-contain transition-transform duration-150 ${
                     isChristmas
-                      ? "drop-shadow-[0_20px_45px_rgba(34,197,94,0.45)]"
-                      : "drop-shadow-[0_20px_45px_rgba(255,102,0,0.6)]"
+                      ? "drop-shadow-[0_18px_36px_rgba(34,197,94,0.45)]"
+                      : "drop-shadow-[0_18px_36px_rgba(255,102,0,0.55)]"
                   }`}
                   draggable={false}
                 />
               </div>
 
               {/* Pastille de stock et cycle déplacée en bas */}
-              <div className="mt-1 mb-0.5">
+              <div className="mt-1 mb-1">
                 <span className={`text-[11px] font-medium px-3.5 py-1 rounded-full border shadow-md ${
                   isChristmas
-                    ? "text-amber-200/95 bg-emerald-950/70 border-emerald-500/40"
-                    : "text-amber-300/90 bg-orange-950/60 border-orange-500/40"
+                    ? "text-amber-200/95 bg-emerald-950/85 border-emerald-500/40"
+                    : "text-amber-300/90 bg-orange-950/80 border-orange-500/40"
                 }`}>
                   {t('home.storedStock', { current: storedCards, max: 2 })} • Cycle {cycleHours}h
                 </span>
@@ -340,10 +339,10 @@ export const IndexHalloween = () => {
                 <button
                   onClick={handleClaimPack}
                   disabled={isClaiming}
-                  className={`mt-1 flex items-center gap-2 px-4 py-2 rounded-full border text-xs font-semibold backdrop-blur-md transition-all duration-200 active:scale-95 disabled:opacity-50 shadow-sm ${
+                  className={`mt-1 flex items-center gap-2 px-5 py-2.5 rounded-full border text-xs font-semibold transition-transform duration-150 active:scale-95 disabled:opacity-50 shadow-sm ${
                     isChristmas
-                      ? "bg-emerald-950/70 border-emerald-500/50 hover:bg-emerald-900/60 hover:border-emerald-400 text-amber-200"
-                      : "bg-black/50 border-orange-500/30 hover:bg-orange-950/50 hover:border-orange-500/60 text-orange-200/90"
+                      ? "bg-emerald-950/90 border-emerald-500/50 hover:bg-emerald-900/80 hover:border-emerald-400 text-amber-200"
+                      : "bg-black/75 border-orange-500/35 hover:bg-orange-950/75 hover:border-orange-500/60 text-orange-200/90"
                   }`}
                 >
                   {isClaiming ? (
@@ -366,11 +365,11 @@ export const IndexHalloween = () => {
                   )}
                 </button>
               ) : (
-                <div className="text-center mt-1 space-y-2 flex flex-col items-center">
-                  <p className={`text-xs font-medium px-4 py-1.5 rounded-full border backdrop-blur-sm ${
+                <div className="text-center mt-2 space-y-2 flex flex-col items-center">
+                  <p className={`text-xs font-medium px-4 py-1.5 rounded-full border ${
                     isChristmas
-                      ? "text-emerald-200/90 bg-emerald-950/60 border-emerald-500/30"
-                      : "text-orange-300/80 bg-black/50 border-orange-500/30"
+                      ? "text-emerald-200/90 bg-emerald-950/80 border-emerald-500/30"
+                      : "text-orange-300/80 bg-black/70 border-orange-500/30"
                   }`}>
                     Prochain pack disponible à la fin du compte à rebours
                   </p>
@@ -395,10 +394,10 @@ export const IndexHalloween = () => {
       {!showPackReveal && catData && (
         <Suspense fallback={null}>
           <div 
-            className="fixed bottom-24 left-3 z-10 cursor-pointer"
+            className="fixed bottom-24 left-4 z-10 cursor-pointer"
             onClick={handleCatClick}
           >
-            <Lottie animationData={catData} loop className="w-20 h-20 sm:w-28 sm:h-28" />
+            <Lottie animationData={catData} loop className="w-28 h-28 sm:w-32 sm:h-32" />
           </div>
 
           {isRunning && catRunData && (

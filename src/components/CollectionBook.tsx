@@ -179,19 +179,27 @@ const CardSlot = memo(({ card, isCollected, count, isNew, onClick }: { card: Gam
   }
 
   return (
-    <div className="relative group cursor-pointer" onClick={onClick}>
+    <div
+      className={cn(
+        "relative group cursor-pointer",
+        isNew && "animate-in fade-in zoom-in-95 duration-500"
+      )}
+      onClick={onClick}
+    >
       <div 
         className={cn(
           "absolute -inset-1 rounded-xl opacity-50 group-hover:opacity-100 transition-opacity blur-sm",
-          card.rarity === 'legendary' && "animate-glow-pulse"
+          card.rarity === 'legendary' && "animate-glow-pulse",
+          isNew && "opacity-90"
         )}
         style={{ background: isChristmasCard ? '#991b1b' : cardDisplayColor(card) }}
       />
       
       <div
         className={cn(
-          "relative rounded-xl overflow-hidden bg-card card-shadow aspect-[3/4]",
-          isChristmasCard ? "christmas-card-double-border" : "border-2"
+          "relative rounded-xl overflow-hidden bg-card card-shadow aspect-[3/4] transition-shadow duration-700",
+          isChristmasCard ? "christmas-card-double-border" : "border-2",
+          isNew && "ring-2 ring-primary/80 ring-offset-2 ring-offset-background"
         )}
         style={isChristmasCard ? undefined : { borderColor: cardDisplayColor(card) }}
       >

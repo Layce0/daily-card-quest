@@ -7,6 +7,13 @@ import {
   markAuthBootstrapReady,
   syncSessionToNativeStorage,
 } from '@/lib/capacitorSession';
+import {
+  ensureGuestSession,
+  getDisplayGuestCode,
+  hasExplicitSignOut,
+  isGuestUser,
+  markExplicitSignOut,
+} from '@/lib/guestAuth';
 
 export interface SignUpResult {
   error: Error | null;
@@ -19,12 +26,16 @@ export interface SignUpResult {
 interface AuthContextType {
   user: User | null;
   session: Session | null;
+  isGuest: boolean;
+  guestCode: string | null;
   isAdmin: boolean;
   isModerator: boolean;
   isLoading: boolean;
   signIn: (email: string, password: string) => Promise<{ data?: any; error: Error | null }>;
   signUp: (email: string, password: string) => Promise<SignUpResult>;
   resendConfirmationEmail: (email: string) => Promise<{ error: Error | null }>;
+  linkGuestWithEmail: (email: string, password: string) => Promise<{ error: Error | null; needsConfirmation?: boolean }>;
+  startGuestSession: () => Promise<Session | null>;
   signOut: () => Promise<void>;
 }
 
@@ -161,7 +172,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         const { data: { session: initialSession } } = await supabase.auth.getSession();
         if (!isMounted || sessionVersion !== 0) return;
-        applySession(initialSession);
+        if (initialSession) {
+          applySession(initialSession);
+          return;
+        }
+
+        // Sans session existante : créer / restaurer un compte invité par numéro local automatiquement
+        if (!hasExplicitSignOut() && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+          const guestSession = await Promise.race([
+            ensureGuestSession(),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000)),
+          ]);
+          if (!isMounted || sessionVersion !== 0) return;
+          if (guestSession) {
+            applySession(guestSession);
+            return;
+          }
+        }
+
+        applySession(null);
       } catch {
         if (isMounted && sessionVersion === 0) applySession(null);
       } finally {
@@ -181,6 +210,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signIn = async (email: string, password: string) => {
     const cleanEmail = email.trim().toLowerCase();
+    markExplicitSignOut(false);
     const { data, error } = await supabase.auth.signInWithPassword({
       email: cleanEmail,
       password,
@@ -190,6 +220,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signUp = async (email: string, password: string): Promise<SignUpResult> => {
     const cleanEmail = email.trim().toLowerCase();
+    markExplicitSignOut(false);
     const redirectUrl = `${window.location.origin}/`;
     const { data, error } = await supabase.auth.signUp({
       email: cleanEmail,
@@ -265,20 +296,54 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return { error };
   };
 
+  const linkGuestWithEmail = async (email: string, password: string): Promise<{ error: Error | null; needsConfirmation?: boolean }> => {
+    const cleanEmail = email.trim().toLowerCase();
+    const { data, error } = await supabase.auth.updateUser({
+      email: cleanEmail,
+      password,
+      data: {
+        ...(user?.user_metadata || {}),
+        pending_link_email: cleanEmail,
+      },
+    });
+    if (error) return { error };
+    if (data?.user) {
+      setUser(data.user);
+    }
+    const emailUpdatedImmediately = data?.user?.email?.toLowerCase() === cleanEmail;
+    if (emailUpdatedImmediately && user?.id) {
+      await supabase.from('profiles').update({ email: cleanEmail }).eq('id', user.id);
+    }
+    return { error: null, needsConfirmation: !emailUpdatedImmediately };
+  };
+
+  const startGuestSession = async () => {
+    markExplicitSignOut(false);
+    return ensureGuestSession();
+  };
+
   const signOut = async () => {
+    markExplicitSignOut(true);
     await supabase.auth.signOut();
   };
+
+  const isGuest = isGuestUser(user);
+  const guestCode = getDisplayGuestCode(user);
 
   return (
     <AuthContext.Provider value={{
       user,
       session,
+      isGuest,
+      guestCode,
       isAdmin,
       isModerator,
       isLoading,
       signIn,
       signUp,
       resendConfirmationEmail,
+      linkGuestWithEmail,
+      startGuestSession,
       signOut,
     }}>
       {children}

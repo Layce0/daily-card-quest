@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { readOfflineCache, writeOfflineCache } from '@/lib/offlineCache';
 import { Rarity } from '@/types/card';
 
 export interface Booster {
@@ -40,24 +41,48 @@ export const parseBoosterEventMeta = (b: any): Booster => {
   };
 };
 
-export const useBoosters = () =>
-  useQuery({
+export const useBoosters = () => {
+  const cached = readOfflineCache<Booster[]>('boosters');
+  return useQuery({
     queryKey: ['boosters'],
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000,
+    initialData: cached?.data,
+    initialDataUpdatedAt: cached?.updatedAt,
     queryFn: async () => {
-      const { data, error } = await db.from('boosters').select('*').order('created_at', { ascending: false });
-      if (error) throw error;
-      return (data || []).map(parseBoosterEventMeta) as Booster[];
+      try {
+        const { data, error } = await db.from('boosters').select('*').order('created_at', { ascending: false });
+        if (error) throw error;
+        const parsed = (data || []).map(parseBoosterEventMeta) as Booster[];
+        writeOfflineCache('boosters', parsed);
+        return parsed;
+      } catch (err) {
+        const fallback = readOfflineCache<Booster[]>('boosters');
+        if (fallback?.data) return fallback.data;
+        throw err;
+      }
     },
   });
+};
 
-export const useBoosterCards = () =>
-  useQuery({
+export const useBoosterCards = () => {
+  const cached = readOfflineCache<BoosterCard[]>('booster-cards');
+  return useQuery({
     queryKey: ['booster-cards'],
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000,
+    initialData: cached?.data,
+    initialDataUpdatedAt: cached?.updatedAt,
     queryFn: async () => {
-      const { data, error } = await db.from('booster_cards').select('id, booster_id, card_id, rarity, drop_rate, custom_rarity');
-      if (error) throw error;
-      return (data || []) as BoosterCard[];
+      try {
+        const { data, error } = await db.from('booster_cards').select('id, booster_id, card_id, rarity, drop_rate, custom_rarity');
+        if (error) throw error;
+        const rows = (data || []) as BoosterCard[];
+        writeOfflineCache('booster-cards', rows);
+        return rows;
+      } catch (err) {
+        const fallback = readOfflineCache<BoosterCard[]>('booster-cards');
+        if (fallback?.data) return fallback.data;
+        throw err;
+      }
     },
   });
+};

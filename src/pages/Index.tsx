@@ -9,7 +9,6 @@ import { Navigation } from '@/components/Navigation';
 import { WinstreakBadge } from '@/components/WinstreakBadge';
 import { CommunityEventBadge } from '@/components/CommunityEventBadge';
 import { AdventCalendarBadge } from '@/components/christmas/AdventCalendarBadge';
-import { MinigameBadge } from '@/components/minigame/MinigameBadge';
 import { isChristmasEventActive } from '@/hooks/useAdventCalendar';
 import { Clock, Loader2, Sparkles, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -91,7 +90,7 @@ const CountdownTimer = ({ lastCollectedAt, timerHours = 1, storedCards = 0 }: { 
 
   return (
     <div data-tour="timer" className="relative flex flex-col items-center gap-1 mb-4 mt-[-0.5rem]">
-      <div className="flex items-center gap-2 bg-card/80 px-5 py-2.5 rounded-full timer-glow-border">
+      <div className="flex items-center gap-2 bg-card/90 px-5 py-2.5 rounded-full timer-glow-border">
         {isAvailable ? (
           <>
             <Sparkles className="w-4 h-4 text-green-400" />
@@ -101,7 +100,7 @@ const CountdownTimer = ({ lastCollectedAt, timerHours = 1, storedCards = 0 }: { 
           <>
             <Clock className="w-4 h-4 text-primary" />
             <span className="text-sm text-muted-foreground">{t('home.nextCard')}</span>
-            <span ref={timerRef} className="font-mono text-primary font-semibold">00:00:00</span>
+            <span ref={timerRef} className="font-mono text-primary font-semibold tabular-nums">00:00:00</span>
           </>
         )}
       </div>
@@ -132,10 +131,10 @@ const Index = () => {
   const [catData, setCatData] = useState<any>(null);
   const [catRunData, setCatRunData] = useState<any>(null);
   const [lostStreak, setLostStreak] = useState<number | null>(null);
-  const [revealedCard, setRevealedCard] = useState<GameCard | null>(null);
+  const [revealedCard, setRevealedCard] = useState<GameCard | null>(() => readLastDrawn(user?.id));
   const [cardNonce, setCardNonce] = useState(0);
   const drawingRef = useRef(false);
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading, startGuestSession } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { play } = useSfx();
@@ -145,12 +144,10 @@ const Index = () => {
     import('@/assets/lottie-cat.json').then(m => setCatData(m.default));
   }, []);
 
-  // Redirect unauthenticated users to auth page
+  // Synchronize revealedCard if user finishes initializing
   useEffect(() => {
-    if (!authLoading && !user) {
-      navigate('/auth');
-    }
-  }, [user, authLoading, navigate]);
+    setRevealedCard(readLastDrawn(user?.id));
+  }, [user?.id]);
   
   const { data: hasCollected, storedCards = 0, isLoading: collectedLoading } = useHasCollectedToday(user?.id, undefined);
   const { data: lastCollectedAt } = useLastDailyCardAt(user?.id);
@@ -180,14 +177,19 @@ const Index = () => {
   useAllCards();
 
   const handleReveal = useCallback(async () => {
-    if (!user) {
-      navigate('/auth');
-      return;
+    let activeUserId = user?.id;
+    if (!activeUserId) {
+      const s = await startGuestSession();
+      activeUserId = s?.user?.id;
+      if (!activeUserId) {
+        toast.info('Connexion requise pour tirer une carte (hors ligne ?)');
+        return;
+      }
     }
     if (drawingRef.current) return;
 
     const cooldownMs = 60 * 60 * 1000;
-    const localStored = localStorage.getItem(`flipz_last_daily_card_${user.id}`);
+    const localStored = localStorage.getItem(`flipz_last_daily_card_${activeUserId}`);
     const lastAt = localStored ? new Date(localStored) : null;
     const elapsed = lastAt ? Date.now() - lastAt.getTime() : cooldownMs * 2;
     const available = Math.min(2, Math.max(0, Math.floor(elapsed / cooldownMs)));
@@ -195,15 +197,15 @@ const Index = () => {
 
     drawingRef.current = true;
     try {
-      const result = await collectCard.mutateAsync({ userId: user.id });
+      const result = await collectCard.mutateAsync({ userId: activeUserId });
       
       if (result?.card) {
         setRevealedCard(result.card);
-        sessionStorage.setItem(lastDrawnKey(user.id), JSON.stringify(result.card));
+        sessionStorage.setItem(lastDrawnKey(activeUserId), JSON.stringify(result.card));
       }
 
       try {
-        const streakRes = await updateStreak.mutateAsync(user.id);
+        const streakRes = await updateStreak.mutateAsync(activeUserId);
         if (streakRes?.streak_reset) {
           setLostStreak(streakData?.current_streak ?? 1);
         }
@@ -260,21 +262,18 @@ const Index = () => {
   const handleCatAnimationEnd = useCallback(() => setIsRunning(false), []);
 
   return (
-    <div className="min-h-screen pb-32">
+    <div className="min-h-screen pb-32 overflow-x-hidden">
       {/* Header */}
-      <header className="pt-2 pb-1 px-4 text-center relative">
-        <div className="flex items-center justify-end min-h-[32px] relative z-20">
+      <header className="pb-0 px-4 text-center relative">
+        <div className="absolute top-20 right-4 z-20 flex flex-col items-end gap-2">
           {streakData && <WinstreakBadge streak={streakData.current_streak} />}
-        </div>
-        <div className="mt-1" data-tour="logo">
-          <img src={flipzLogo} alt="FLIPZ" className="w-64 sm:w-80 max-w-[78vw] mx-auto" />
-        </div>
-        <p className="text-muted-foreground text-sm relative z-10 mt-1 mb-2.5">{t('home.subtitle')}</p>
-        <div className="flex flex-wrap items-center justify-center gap-1.5 relative z-20 mb-3">
           <CommunityEventBadge />
           <AdventCalendarBadge />
-          <MinigameBadge />
         </div>
+        <div className="translate-y-[10px]" data-tour="logo">
+          <img src={flipzLogo} alt="FLIPZ" decoding="async" className="w-[calc(42rem+125px)] sm:w-[calc(50rem+125px)] mx-auto" />
+        </div>
+        <p className="text-muted-foreground text-sm relative z-10 mb-3">{t('home.subtitle')}</p>
       </header>
 
       {/* Daily card section */}
@@ -293,7 +292,11 @@ const Index = () => {
         ) : (
           <>
             <div className="relative mb-4 flex flex-col items-center gap-4" data-tour="card">
-              <div className="absolute -inset-8 bg-gradient-radial from-primary/20 via-transparent to-transparent blur-2xl" />
+              <div
+                aria-hidden="true"
+                className="absolute -inset-6 rounded-full pointer-events-none"
+                style={{ background: 'radial-gradient(circle, hsl(var(--primary) / 0.2) 0%, transparent 70%)' }}
+              />
               <MysteryCard 
                 key={`daily-${cardNonce}`}
                 card={displayedCard} 
@@ -309,7 +312,7 @@ const Index = () => {
                 <button
                   onClick={handleStockReveal}
                   disabled={isStockOpening}
-                  className="group flex items-center gap-2 px-4 py-2 mt-3 rounded-full bg-primary/10 border border-primary/30 hover:bg-primary/20 hover:border-primary/60 text-primary text-sm font-semibold backdrop-blur-md transition-all duration-300 active:scale-95 disabled:opacity-50 animate-in fade-in duration-300"
+                  className="group flex items-center gap-2 px-4 py-2 mt-3 rounded-full bg-primary/15 border border-primary/40 hover:bg-primary/25 hover:border-primary/60 text-primary text-sm font-semibold transition-transform duration-150 active:scale-95 disabled:opacity-50 animate-in fade-in duration-200"
                 >
                   {isStockOpening ? (
                     <Loader2 className="w-4 h-4 animate-spin" />

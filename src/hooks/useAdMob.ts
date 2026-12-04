@@ -16,11 +16,14 @@ const REWARDED_AD_UNIT_ANDROID = 'ca-app-pub-6710624405927150/1148212433';
 const TEST_REWARDED_AD_UNIT_IOS = 'ca-app-pub-3940256099942544/1712485313';
 const TEST_REWARDED_AD_UNIT_ANDROID = 'ca-app-pub-3940256099942544/5224354917';
 
-const PREPARE_TIMEOUT_MS = 8000;
+const PREPARE_TIMEOUT_MS = 6000;
 const SHOW_TIMEOUT_MS = 120000;
-const CONSENT_TIMEOUT_MS = 5000;
-const ATT_TIMEOUT_MS = 8000;
-const INIT_TIMEOUT_MS = 8000;
+const CONSENT_TIMEOUT_MS = 4500;
+const ATT_TIMEOUT_MS = 7000;
+const INIT_TIMEOUT_MS = 7000;
+const POST_REWARD_FALLBACK_MS = 1200;
+const DISMISS_GRACE_MS = 1200;
+const FAKE_AD_SECONDS = 3;
 
 const withTimeout = <T,>(promise: Promise<T>, ms: number, label: string): Promise<T> =>
   Promise.race([
@@ -31,9 +34,35 @@ const withTimeout = <T,>(promise: Promise<T>, ms: number, label: string): Promis
   ]);
 
 // ---------------------------------------------------------------------------
-// Initialisation (une seule fois par session native)
+// État partagé entre tous les composants (évite les double-préchargements)
 // ---------------------------------------------------------------------------
 let initPromise: Promise<boolean> | null = null;
+let sharedIsAdReady = false;
+let sharedIsLoading = false;
+let sharedPreloadPromise: Promise<boolean> | null = null;
+let sharedRetryAttempt = 0;
+let sharedPreloadRetryTimer: ReturnType<typeof setTimeout> | null = null;
+
+const readyListeners = new Set<(ready: boolean) => void>();
+const loadingListeners = new Set<(loading: boolean) => void>();
+
+const setSharedAdReady = (ready: boolean) => {
+  sharedIsAdReady = ready;
+  readyListeners.forEach((cb) => cb(ready));
+};
+
+const setSharedLoading = (loading: boolean) => {
+  sharedIsLoading = loading;
+  loadingListeners.forEach((cb) => cb(loading));
+};
+
+const buildAdOptions = (isTesting: boolean): RewardAdOptions => {
+  const platform = Capacitor.getPlatform();
+  const adId = isTesting
+    ? platform === 'ios' ? TEST_REWARDED_AD_UNIT_IOS : TEST_REWARDED_AD_UNIT_ANDROID
+    : platform === 'ios' ? REWARDED_AD_UNIT_IOS : REWARDED_AD_UNIT_ANDROID;
+  return { adId, isTesting };
+};
 
 const ensureAdMobInitialized = (isTesting: boolean): Promise<boolean> => {
   if (!Capacitor.isNativePlatform()) return Promise.resolve(false);
@@ -95,86 +124,83 @@ const ensureAdMobInitialized = (isTesting: boolean): Promise<boolean> => {
   return initPromise;
 };
 
+const preloadSharedRewardedAd = (isTesting: boolean): Promise<boolean> => {
+  if (!Capacitor.isNativePlatform()) return Promise.resolve(false);
+  if (sharedIsAdReady) return Promise.resolve(true);
+  if (sharedPreloadPromise) return sharedPreloadPromise;
+
+  const task = (async () => {
+    const initialized = await ensureAdMobInitialized(isTesting);
+    if (!initialized) return false;
+
+    try {
+      console.log('[AdMob] Preloading rewarded video in background...');
+      await withTimeout(
+        AdMob.prepareRewardVideoAd(buildAdOptions(isTesting)),
+        PREPARE_TIMEOUT_MS,
+        'preloadRewardVideoAd'
+      );
+      sharedRetryAttempt = 0;
+      setSharedAdReady(true);
+      console.log('[AdMob] Rewarded video successfully preloaded & ready!');
+      return true;
+    } catch (error) {
+      sharedRetryAttempt += 1;
+      const retryDelay = Math.min(20_000, 3000 * sharedRetryAttempt);
+      console.warn(`[AdMob] Preload failed (retrying in ${retryDelay / 1000}s):`, error);
+      setSharedAdReady(false);
+      if (sharedPreloadRetryTimer) clearTimeout(sharedPreloadRetryTimer);
+      sharedPreloadRetryTimer = setTimeout(() => {
+        void preloadSharedRewardedAd(isTesting);
+      }, retryDelay);
+      return false;
+    } finally {
+      sharedPreloadPromise = null;
+    }
+  })();
+
+  sharedPreloadPromise = task;
+  return task;
+};
+
 // ---------------------------------------------------------------------------
 // Hook
 // ---------------------------------------------------------------------------
 export const useAdMob = () => {
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState<boolean>(() => sharedIsLoading);
+  const [isAdReady, setIsAdReady] = useState<boolean>(() => sharedIsAdReady);
   const isNative = Capacitor.isNativePlatform();
   const isTestMode = import.meta.env.DEV;
 
-  // État de préchargement de la vidéo récompensée
-  const isAdReadyRef = useRef<boolean>(false);
-  const [isAdReady, setIsAdReady] = useState<boolean>(false);
-  const preloadPromiseRef = useRef<Promise<boolean> | null>(null);
-  const retryAttemptRef = useRef<number>(0);
-  const preloadRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const getAdOptions = useCallback((): RewardAdOptions => buildAdOptions(isTestMode), [isTestMode]);
 
-  const getAdOptions = useCallback((): RewardAdOptions => {
-    const platform = Capacitor.getPlatform();
-    const adId = isTestMode
-      ? platform === 'ios' ? TEST_REWARDED_AD_UNIT_IOS : TEST_REWARDED_AD_UNIT_ANDROID
-      : platform === 'ios' ? REWARDED_AD_UNIT_IOS : REWARDED_AD_UNIT_ANDROID;
-    return { adId, isTesting: isTestMode };
-  }, [isTestMode]);
+  const preloadRewardedAd = useCallback(
+    (): Promise<boolean> => preloadSharedRewardedAd(isTestMode),
+    [isTestMode]
+  );
 
-  // Fonction de préchargement automatique en tâche de fond (dédupliquée)
-  const preloadRewardedAd = useCallback((): Promise<boolean> => {
-    if (!isNative) return Promise.resolve(false);
-    if (isAdReadyRef.current) return Promise.resolve(true);
-    if (preloadPromiseRef.current) return preloadPromiseRef.current;
-
-    const task = (async () => {
-      const initialized = await ensureAdMobInitialized(isTestMode);
-      if (!initialized) return false;
-
-      try {
-        console.log('[AdMob] Preloading rewarded video in background...');
-        await withTimeout(
-          AdMob.prepareRewardVideoAd(getAdOptions()),
-          PREPARE_TIMEOUT_MS,
-          'preloadRewardVideoAd'
-        );
-        isAdReadyRef.current = true;
-        retryAttemptRef.current = 0;
-        setIsAdReady(true);
-        console.log('[AdMob] Rewarded video successfully preloaded & ready!');
-        return true;
-      } catch (error) {
-        retryAttemptRef.current += 1;
-        const retryDelay = Math.min(20_000, 3000 * retryAttemptRef.current);
-        console.warn(`[AdMob] Preload failed (retrying in ${retryDelay / 1000}s):`, error);
-        isAdReadyRef.current = false;
-        setIsAdReady(false);
-        if (preloadRetryTimerRef.current) clearTimeout(preloadRetryTimerRef.current);
-        preloadRetryTimerRef.current = setTimeout(() => {
-          void preloadRewardedAd();
-        }, retryDelay);
-        return false;
-      } finally {
-        preloadPromiseRef.current = null;
-      }
-    })();
-
-    preloadPromiseRef.current = task;
-    return task;
-  }, [isNative, isTestMode, getAdOptions]);
-
-  // Initialise et lance le préchargement dès l'arrivée sur l'app
+  // Synchronise avec l'état global et lance le préchargement unique au besoin
   useEffect(() => {
-    if (isNative) {
-      void preloadRewardedAd();
+    const onReady = (ready: boolean) => setIsAdReady(ready);
+    const onLoad = (loading: boolean) => setIsLoading(loading);
+    readyListeners.add(onReady);
+    loadingListeners.add(onLoad);
+    setIsAdReady(sharedIsAdReady);
+    setIsLoading(sharedIsLoading);
+
+    if (isNative && !sharedIsAdReady && !sharedPreloadPromise) {
+      void preloadSharedRewardedAd(isTestMode);
     }
+
     return () => {
-      if (preloadRetryTimerRef.current) {
-        clearTimeout(preloadRetryTimerRef.current);
-      }
+      readyListeners.delete(onReady);
+      loadingListeners.delete(onLoad);
     };
-  }, [isNative, preloadRewardedAd]);
+  }, [isNative, isTestMode]);
 
   // -------------------- Fausse pub web (aperçu / tests) --------------------
   const [showFakeAd, setShowFakeAd] = useState(false);
-  const [fakeAdCountdown, setFakeAdCountdown] = useState(5);
+  const [fakeAdCountdown, setFakeAdCountdown] = useState(FAKE_AD_SECONDS);
   const fakeAdResolveRef = useRef<((val: boolean) => void) | null>(null);
   const fakeAdIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -184,6 +210,7 @@ export const useAdMob = () => {
       fakeAdIntervalRef.current = null;
     }
     setShowFakeAd(false);
+    setSharedLoading(false);
     setIsLoading(false);
     fakeAdResolveRef.current?.(result);
     fakeAdResolveRef.current = null;
@@ -192,13 +219,14 @@ export const useAdMob = () => {
   const dismissFakeAd = useCallback(() => finishFakeAd(true), [finishFakeAd]);
 
   const showFakeRewardedAd = useCallback((): Promise<boolean> => {
+    setSharedLoading(true);
     setIsLoading(true);
-    setFakeAdCountdown(5);
+    setFakeAdCountdown(FAKE_AD_SECONDS);
     setShowFakeAd(true);
 
     return new Promise<boolean>((resolve) => {
       fakeAdResolveRef.current = resolve;
-      let count = 5;
+      let count = FAKE_AD_SECONDS;
       fakeAdIntervalRef.current = setInterval(() => {
         count--;
         setFakeAdCountdown(count);
@@ -214,9 +242,9 @@ export const useAdMob = () => {
       return false;
     }
 
-    // Si un préchargement est déjà en cours, l'attendre au lieu de lancer un second prepare en parallèle
-    if (preloadPromiseRef.current) {
-      await preloadPromiseRef.current;
+    // Si un préchargement global est déjà en cours, l'attendre au lieu de lancer un second prepare
+    if (sharedPreloadPromise) {
+      await sharedPreloadPromise;
     }
 
     return new Promise<boolean>(async (resolve) => {
@@ -250,20 +278,18 @@ export const useAdMob = () => {
         if (settled) return;
         settled = true;
         cleanup();
+        setSharedLoading(false);
         setIsLoading(false);
-        isAdReadyRef.current = false;
-        setIsAdReady(false);
-        void preloadRewardedAd();
+        setSharedAdReady(false);
+        void preloadSharedRewardedAd(isTestMode);
         resolve(result);
       };
 
       const schedulePostRewardFallback = () => {
         if (postRewardFallbackTimer || settled) return;
-        // Attend normalement Dismissed pour ne pas démarrer le pack sous la pub encore affichée,
-        // avec filet de sécurité si l'événement Dismissed n'est pas relayé.
         postRewardFallbackTimer = setTimeout(() => {
           settle(true);
-        }, 4000);
+        }, POST_REWARD_FALLBACK_MS);
       };
 
       // 1. Enregistrement de tous les listeners
@@ -289,12 +315,12 @@ export const useAdMob = () => {
               settle(true);
               return;
             }
-            // Période de grâce de 2s pour le pont Capacitor iOS/Android
+            // Période de grâce pour le pont Capacitor iOS/Android
             if (!dismissTimeout) {
               dismissTimeout = setTimeout(() => {
                 console.log('[AdMob] Dismiss grace timeout ended, rewardEarned:', rewardEarned);
                 settle(rewardEarned);
-              }, 2000);
+              }, DISMISS_GRACE_MS);
             }
           }),
           await AdMob.addListener(RewardAdPluginEvents.FailedToLoad, (error) => {
@@ -305,8 +331,7 @@ export const useAdMob = () => {
           }),
           await AdMob.addListener(RewardAdPluginEvents.FailedToShow, (error) => {
             console.warn('[AdMob] FailedToShow:', error);
-            isAdReadyRef.current = false;
-            setIsAdReady(false);
+            setSharedAdReady(false);
             if (!rewardEarned) {
               settle(false);
             }
@@ -327,21 +352,19 @@ export const useAdMob = () => {
             PREPARE_TIMEOUT_MS,
             'prepareRewardVideoAd'
           );
-          isAdReadyRef.current = true;
-          setIsAdReady(true);
+          setSharedAdReady(true);
           return true;
         } catch (error) {
           console.warn('[AdMob] prepare failed:', error);
-          isAdReadyRef.current = false;
-          setIsAdReady(false);
+          setSharedAdReady(false);
           return false;
         } finally {
           isPreparing = false;
         }
       };
 
-      // 2. Si pas déjà préchargée, on la prépare maintenant
-      if (!isAdReadyRef.current) {
+      // 2. Si pas déjà préchargée globalement, on la prépare maintenant
+      if (!sharedIsAdReady) {
         const prepared = await prepareNow();
         if (!prepared) {
           settle(false);
@@ -384,8 +407,7 @@ export const useAdMob = () => {
           return;
         }
         if (!adShowed && !settled) {
-          isAdReadyRef.current = false;
-          setIsAdReady(false);
+          setSharedAdReady(false);
           const reprepared = await prepareNow();
           if (reprepared && !settled) {
             try {
@@ -403,20 +425,21 @@ export const useAdMob = () => {
         } else if (!dismissTimeout) {
           dismissTimeout = setTimeout(() => {
             settle(rewardEarned);
-          }, 2000);
+          }, DISMISS_GRACE_MS);
         }
       }
     });
-  }, [isTestMode, getAdOptions, preloadRewardedAd]);
+  }, [isTestMode, getAdOptions]);
 
   // ------------------------------- API publique ----------------------------
   const showRewardedAd = useCallback(async (): Promise<boolean> => {
-    if (isLoading) return false;
+    if (sharedIsLoading) return false;
 
     if (!isNative) {
       return showFakeRewardedAd();
     }
 
+    setSharedLoading(true);
     setIsLoading(true);
     try {
       return await showNativeRewardedAd();
@@ -424,17 +447,18 @@ export const useAdMob = () => {
       console.warn('[AdMob] unexpected error — no reward granted:', error);
       return false;
     } finally {
+      setSharedLoading(false);
       setIsLoading(false);
     }
-  }, [isLoading, isNative, showFakeRewardedAd, showNativeRewardedAd]);
+  }, [isNative, showFakeRewardedAd, showNativeRewardedAd]);
 
-  return { 
-    showRewardedAd, 
-    isLoading, 
-    isNative, 
+  return {
+    showRewardedAd,
+    isLoading,
+    isNative,
     showFakeAd,
     fakeAdCountdown,
     dismissFakeAd,
-    isAdReady
+    isAdReady,
   };
 };

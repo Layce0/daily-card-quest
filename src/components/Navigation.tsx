@@ -1,5 +1,5 @@
 import { memo, useMemo, useState, useEffect } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Home, BookOpen, Package, Gamepad2, Shield, LogIn, ShoppingBag, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -10,15 +10,12 @@ import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
 
 export const Navigation = memo(() => {
   const location = useLocation();
-  const [searchParams] = useSearchParams();
   const { user, isAdmin, isModerator } = useAuth();
   const { t } = useTranslation();
   const { hasNewCards } = useNewCardIndicator();
   const { play } = useSfx();
   const { data: activeDailyBooster } = useActiveDailyBooster();
   const isHalloweenActive = !!activeDailyBooster?.is_daily_replacement;
-  const packsTab = searchParams.get('tab');
-  const isPacksMinigameTab = location.pathname === '/packs' && (packsTab === 'jeu' || packsTab === 'marche');
 
   const [hideAdmin, setHideAdmin] = useState(() => localStorage.getItem('flipz_hide_admin') === 'true');
 
@@ -44,19 +41,15 @@ export const Navigation = memo(() => {
   return (
     <nav 
       className={cn(
-        "fixed bottom-0 left-0 right-0 z-50 backdrop-blur-xl border-t safe-area-bottom transition-all duration-300",
+        "fixed bottom-0 left-0 right-0 z-50 border-t safe-area-bottom transition-colors duration-200",
         isHalloweenActive
-          ? "bg-[#0b0114]/95 border-orange-500/40 shadow-[0_-5px_30px_rgba(255,107,0,0.22)]"
-          : "bg-card/95 border-border shadow-[0_-5px_20px_rgba(0,0,0,0.4)]"
+          ? "bg-[#0b0114]/98 border-orange-500/40 shadow-[0_-5px_24px_rgba(255,107,0,0.2)]"
+          : "bg-card/98 border-border shadow-[0_-5px_18px_rgba(0,0,0,0.38)]"
       )}
     >
       <div className="flex items-center justify-around gap-0.5 sm:gap-1 py-1.5 sm:py-2 px-1.5 sm:px-3 max-w-lg mx-auto">
         {visibleItems.map(({ path, icon: Icon, labelKey, badge, accent, tour }) => {
-          const isActive = path === '/minigame'
-            ? (location.pathname === '/minigame' || isPacksMinigameTab)
-            : path === '/packs'
-              ? (location.pathname === '/packs' && !isPacksMinigameTab)
-              : location.pathname === path;
+          const isActive = location.pathname === path;
           return (
             <Link
               key={path}

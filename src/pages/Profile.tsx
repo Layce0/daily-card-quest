@@ -27,7 +27,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { User, Settings, BarChart3, LogOut, Camera as CameraIcon, Lock, Save, GraduationCap, Info, FileText, AlertTriangle, Volume2, VolumeX, Shield, Users } from 'lucide-react';
+import { User, Settings, BarChart3, LogOut, Camera as CameraIcon, Lock, Save, GraduationCap, Info, FileText, AlertTriangle, Volume2, VolumeX, Shield, Users, Sparkles, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import { FriendsTab } from '@/components/FriendsTab';
 import { ProfileInventory } from '@/components/inventory/ProfileInventory';
@@ -48,9 +48,15 @@ interface ProfileData {
 }
 
 const Profile = () => {
-  const { user, signOut, isAdmin, isModerator } = useAuth();
+  const { user, isGuest, guestCode, linkGuestWithEmail, signOut, isAdmin, isModerator } = useAuth();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
+  const [linkEmail, setLinkEmail] = useState('');
+  const [linkPassword, setLinkPassword] = useState('');
+  const [linkingAccount, setLinkingAccount] = useState(false);
+  const [pendingConfirmationEmail, setPendingConfirmationEmail] = useState<string | null>(
+    () => (user?.user_metadata?.pending_link_email as string | undefined) ?? null
+  );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const { data: cardStats = { total: 0, common: 0, rare: 0, epic: 0, legendary: 0 } } = useUserCardStats(user?.id);
@@ -288,6 +294,36 @@ const Profile = () => {
     }
   };
 
+  const handleLinkGuestEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanEmail = linkEmail.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      toast.error(t('auth.invalidEmail'));
+      return;
+    }
+    if (linkPassword.length < 8) {
+      toast.error('Le mot de passe doit contenir au moins 8 caractères.');
+      return;
+    }
+    setLinkingAccount(true);
+    try {
+      const { error, needsConfirmation } = await linkGuestWithEmail(cleanEmail, linkPassword);
+      if (error) {
+        toast.error(error.message || 'Impossible de lier cet e-mail.');
+        return;
+      }
+      if (needsConfirmation) {
+        setPendingConfirmationEmail(cleanEmail);
+        toast.success(`Lien de confirmation envoyé à ${cleanEmail}. Tes cartes restent en sécurité !`);
+      } else {
+        toast.success('Compte sécurisé ! Ta progression est maintenant liée à ton e-mail.');
+      }
+      setLinkPassword('');
+    } finally {
+      setLinkingAccount(false);
+    }
+  };
+
   const handleLogout = async () => {
     await signOut();
     navigate('/');
@@ -358,9 +394,13 @@ const Profile = () => {
             />
           </div>
           <h1 className="text-xl font-bold mt-3 text-foreground">
-            {profile.username || user?.email?.split('@')[0] || 'Joueur'}
+            {profile.username || (isGuest && guestCode ? `Joueur #${guestCode}` : user?.email?.split('@')[0]) || 'Joueur'}
           </h1>
-          <p className="text-sm text-muted-foreground">{user?.email}</p>
+          <p className="text-sm text-muted-foreground">
+            {isGuest
+              ? `Compte invité${guestCode ? ` #${guestCode}` : ''} · progression sauvegardée`
+              : user?.email}
+          </p>
         </div>
 
         {/* Tabs */}
@@ -406,6 +446,66 @@ const Profile = () => {
 
           {/* Profile Tab */}
           <TabsContent value="profile" className="space-y-4">
+            {isGuest && (
+              <Card className="border-primary/40 bg-primary/5">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-lg flex items-center gap-2 text-primary">
+                    <Sparkles className="w-5 h-5" />
+                    Sauvegarder ma progression
+                  </CardTitle>
+                  <CardDescription>
+                    Tu joues sans inscription avec ton numéro local {guestCode ? `#${guestCode}` : ''}. Lie un e-mail si tu veux retrouver toutes tes cartes sur un autre appareil.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {pendingConfirmationEmail ? (
+                    <div className="p-3 rounded-lg bg-primary/10 border border-primary/25 text-xs text-foreground">
+                      Un e-mail de confirmation a été envoyé à <span className="font-bold">{pendingConfirmationEmail}</span>. Clique sur le lien reçu pour finaliser la liaison.
+                    </div>
+                  ) : null}
+                  <form onSubmit={handleLinkGuestEmail} className="space-y-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="link-email">Adresse e-mail</Label>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                        <Input
+                          id="link-email"
+                          type="email"
+                          value={linkEmail}
+                          onChange={(e) => setLinkEmail(e.target.value)}
+                          placeholder="ton@email.com"
+                          className="pl-10"
+                          required
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="link-password">Nouveau mot de passe (8+ car.)</Label>
+                      <Input
+                        id="link-password"
+                        type="password"
+                        value={linkPassword}
+                        onChange={(e) => setLinkPassword(e.target.value)}
+                        placeholder="••••••••"
+                        required
+                      />
+                    </div>
+                    <Button type="submit" variant="gold" disabled={linkingAccount} className="w-full">
+                      {linkingAccount ? t('common.loading') : 'Sécuriser ce compte et garder mes cartes'}
+                    </Button>
+                  </form>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full text-xs"
+                    onClick={() => navigate('/auth?next=/profile')}
+                  >
+                    J’ai déjà un compte (Connexion / Google / Apple)
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg">{t('profile.info.title')}</CardTitle>
@@ -428,55 +528,57 @@ const Profile = () => {
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Lock className="w-5 h-5" />
-                  {t('profile.password.title')}
-                </CardTitle>
-                <CardDescription>{t('profile.password.description')}</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="current-password">{t('profile.password.current')}</Label>
-                  <Input
-                    id="current-password"
-                    type="password"
-                    value={passwords.current}
-                    onChange={(e) => setPasswords(prev => ({ ...prev, current: e.target.value }))}
-                    placeholder="••••••••"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="new-password">{t('profile.password.new')}</Label>
-                  <Input
-                    id="new-password"
-                    type="password"
-                    value={passwords.new}
-                    onChange={(e) => setPasswords(prev => ({ ...prev, new: e.target.value }))}
-                    placeholder="••••••••"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="confirm-password">{t('profile.password.confirm')}</Label>
-                  <Input
-                    id="confirm-password"
-                    type="password"
-                    value={passwords.confirm}
-                    onChange={(e) => setPasswords(prev => ({ ...prev, confirm: e.target.value }))}
-                    placeholder="••••••••"
-                  />
-                </div>
-                <Button 
-                  onClick={changePassword} 
-                  disabled={changingPassword || !passwords.new || !passwords.confirm}
-                  variant="outline"
-                  className="w-full"
-                >
-                  {changingPassword ? t('profile.password.changing') : t('profile.password.change')}
-                </Button>
-              </CardContent>
-            </Card>
+            {!isGuest && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Lock className="w-5 h-5" />
+                    {t('profile.password.title')}
+                  </CardTitle>
+                  <CardDescription>{t('profile.password.description')}</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="current-password">{t('profile.password.current')}</Label>
+                    <Input
+                      id="current-password"
+                      type="password"
+                      value={passwords.current}
+                      onChange={(e) => setPasswords(prev => ({ ...prev, current: e.target.value }))}
+                      placeholder="••••••••"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="new-password">{t('profile.password.new')}</Label>
+                    <Input
+                      id="new-password"
+                      type="password"
+                      value={passwords.new}
+                      onChange={(e) => setPasswords(prev => ({ ...prev, new: e.target.value }))}
+                      placeholder="••••••••"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="confirm-password">{t('profile.password.confirm')}</Label>
+                    <Input
+                      id="confirm-password"
+                      type="password"
+                      value={passwords.confirm}
+                      onChange={(e) => setPasswords(prev => ({ ...prev, confirm: e.target.value }))}
+                      placeholder="••••••••"
+                    />
+                  </div>
+                  <Button 
+                    onClick={changePassword} 
+                    disabled={changingPassword || !passwords.new || !passwords.confirm}
+                    variant="outline"
+                    className="w-full"
+                  >
+                    {changingPassword ? t('profile.password.changing') : t('profile.password.change')}
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
 
             <Button onClick={handleLogout} variant="destructive" className="w-full">
               <LogOut className="w-4 h-4 mr-2" />

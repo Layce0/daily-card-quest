@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Navigation } from '@/components/Navigation';
@@ -113,11 +113,7 @@ const Collection = () => {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
 
-  useEffect(() => {
-    if (!authLoading && !user) {
-      navigate('/auth');
-    }
-  }, [user, authLoading, navigate]);
+  // Do not force a login redirect on startup; Collection loads from cache/guest session seamlessly
 
   const collectedCardIds = useMemo(() => new Set(userCards.map(card => card.id)), [userCards]);
   
@@ -221,7 +217,71 @@ const Collection = () => {
     return tabs;
   }, [activeBooster, boosters, allCards, userCards]);
 
-  const progressPercent = useMemo(() => allCards.length > 0 ? Math.round((userCards.length / allCards.length) * 100) : 0, [allCards.length, userCards.length]);
+  const formatFrenchPercent = (value: number) => {
+    if (value <= 0) return '0';
+    if (value >= 100) return '100';
+    return value.toFixed(1).replace('.', ',');
+  };
+
+  const progressExact = useMemo(
+    () => (allCards.length > 0 ? Math.min(100, (userCards.length / allCards.length) * 100) : 0),
+    [allCards.length, userCards.length]
+  );
+  const progressPercent = Math.floor(progressExact + 1e-6);
+
+  // Compute how many newly unlocked cards appeared in this view to animate smoothly
+  const newVisibleCount = useMemo(
+    () => userCards.reduce((sum, c) => sum + (newCardIds.has(c.id) ? 1 : 0), 0),
+    [userCards, newCardIds]
+  );
+  const previousPercent = useMemo(() => {
+    if (allCards.length === 0 || newVisibleCount === 0) return progressExact;
+    return Math.max(0, ((userCards.length - newVisibleCount) / allCards.length) * 100);
+  }, [allCards.length, userCards.length, newVisibleCount, progressExact]);
+
+  const [displayedPercent, setDisplayedPercent] = useState(progressExact);
+  const [arrivalDelta, setArrivalDelta] = useState<{ pct: number; count: number } | null>(null);
+  const arrivalAnimatedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (cardsLoading || userCardsLoading || allCards.length === 0) return;
+
+    const categoryKey = `${activeBooster ?? 'main'}:${newVisibleCount}`;
+    if (newVisibleCount > 0 && progressExact > previousPercent && arrivalAnimatedRef.current !== categoryKey) {
+      arrivalAnimatedRef.current = categoryKey;
+      setDisplayedPercent(previousPercent);
+      setArrivalDelta({ pct: progressExact - previousPercent, count: newVisibleCount });
+
+      let rafId = 0;
+      const delayTimer = setTimeout(() => {
+        const start = performance.now();
+        const duration = 850;
+        const tick = (now: number) => {
+          const tNorm = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - tNorm, 3);
+          setDisplayedPercent(previousPercent + (progressExact - previousPercent) * eased);
+          if (tNorm < 1) {
+            rafId = requestAnimationFrame(tick);
+          } else {
+            setDisplayedPercent(progressExact);
+          }
+        };
+        rafId = requestAnimationFrame(tick);
+      }, 140);
+
+      const hideDeltaTimer = setTimeout(() => {
+        setArrivalDelta(null);
+      }, 3600);
+
+      return () => {
+        clearTimeout(delayTimer);
+        clearTimeout(hideDeltaTimer);
+        if (rafId) cancelAnimationFrame(rafId);
+      };
+    }
+
+    setDisplayedPercent(progressExact);
+  }, [cardsLoading, userCardsLoading, allCards.length, activeBooster, newVisibleCount, progressExact, previousPercent]);
 
   const availableMilestones = useMemo(() => {
     const milestones = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
@@ -248,16 +308,12 @@ const Collection = () => {
 
   const isLoading = authLoading || cardsLoading || userCardsLoading;
 
-  if (authLoading) {
+  if (authLoading && allCards.length === 0) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
-  }
-
-  if (!user) {
-    return null;
   }
 
   return (
@@ -283,24 +339,31 @@ const Collection = () => {
                 {t('collection.uniqueCards', { collected: userCards.length, total: allCards.length, totalCount: totalCardsCollected })}
               </p>
             </div>
-            <div className="text-right leading-none">
-              <span
-                className="font-display font-black text-5xl bg-clip-text text-transparent"
-                style={{
-                  backgroundImage: 'linear-gradient(135deg, hsl(45 95% 65%), hsl(35 90% 50%))',
-                  filter: 'drop-shadow(0 0 12px hsl(45 90% 55% / 0.35))',
-                }}
-              >
-                {progressPercent}
-              </span>
-              <span className="font-display font-bold text-2xl text-primary/80 ml-0.5">%</span>
+            <div className="text-right leading-none flex flex-col items-end">
+              <div className="flex items-baseline">
+                <span
+                  className="font-display font-black text-4xl sm:text-5xl bg-clip-text text-transparent tabular-nums"
+                  style={{
+                    backgroundImage: 'linear-gradient(135deg, hsl(45 95% 65%), hsl(35 90% 50%))',
+                    filter: 'drop-shadow(0 0 12px hsl(45 90% 55% / 0.35))',
+                  }}
+                >
+                  {formatFrenchPercent(displayedPercent)}
+                </span>
+                <span className="font-display font-bold text-2xl text-primary/80 ml-0.5">%</span>
+              </div>
+              {arrivalDelta && arrivalDelta.pct > 0 && (
+                <span className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold tabular-nums animate-in fade-in slide-in-from-bottom-1 duration-300">
+                  +{formatFrenchPercent(arrivalDelta.pct)}% · +{arrivalDelta.count} ajoutée{arrivalDelta.count > 1 ? 's' : ''}
+                </span>
+              )}
             </div>
           </div>
           <div className="h-2.5 rounded-full bg-muted/40 overflow-hidden border border-primary/10">
             <div
-              className="h-full rounded-full transition-all duration-1000 ease-out relative"
+              className="h-full rounded-full relative"
               style={{
-                width: `${progressPercent}%`,
+                width: `${Math.min(100, Math.max(0, displayedPercent))}%`,
                 background: 'linear-gradient(90deg, hsl(45 90% 55%), hsl(35 90% 50%))',
                 boxShadow: '0 0 16px hsl(45 90% 55% / 0.55)',
               }}

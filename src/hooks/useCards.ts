@@ -2,6 +2,7 @@ import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { invokeEdgeFunction } from '@/lib/edgeFunctions';
+import { readOfflineCache, writeOfflineCache } from '@/lib/offlineCache';
 import { GameCard, Rarity } from '@/types/card';
 
 export interface AdminProfile {
@@ -50,55 +51,68 @@ export const useGiveCard = () => {
   });
 };
 
-// Fetch all cards
+// Fetch all cards (offline-cached for instant launch & offline browsing)
 export const useAllCards = () => {
+  const cached = readOfflineCache<GameCard[]>('cards');
   return useQuery({
     queryKey: ['cards'],
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000,
+    initialData: cached?.data,
+    initialDataUpdatedAt: cached?.updatedAt,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('cards')
-        .select('*')
-        .order('created_at', { ascending: false });
-      
-      if (error) throw error;
-      if (!data) return [];
-
       try {
-        const [bcRes, bRes] = await Promise.all([
-          supabase.from('booster_cards').select('card_id, booster_id, custom_rarity'),
-          supabase.from('boosters').select('id, rarity_colors, card_back_url'),
-        ]);
+        const { data, error } = await supabase
+          .from('cards')
+          .select('*')
+          .order('created_at', { ascending: false });
 
-        const boosterMap = new Map((bRes.data || []).map((b: any) => [b.id, b]));
-        const bcMap = new Map(
-          (bcRes.data || [])
-            .filter((bc: any) => bc.custom_rarity)
-            .map((bc: any) => [bc.card_id, bc])
-        );
+        if (error) throw error;
+        if (!data) return [];
 
-        return data.map((c: any) => {
-          const bc = bcMap.get(c.id);
-          const boosterId = bc?.booster_id || c.booster_id;
-          const booster = boosterId ? boosterMap.get(boosterId) : null;
-          const customRarity = bc?.custom_rarity || c.custom_rarity || null;
-          const customColor = customRarity && booster?.rarity_colors?.[customRarity] 
-            ? booster.rarity_colors[customRarity] 
-            : c.custom_rarity_color || null;
-          const customIcon = customRarity && booster?.rarity_colors?.['__icon_' + customRarity]
-            ? booster.rarity_colors['__icon_' + customRarity]
-            : c.custom_rarity_icon || null;
+        let result: GameCard[] = data as GameCard[];
+        try {
+          const [bcRes, bRes] = await Promise.all([
+            supabase.from('booster_cards').select('card_id, booster_id, custom_rarity'),
+            supabase.from('boosters').select('id, rarity_colors, card_back_url'),
+          ]);
 
-          return {
-            ...c,
-            custom_rarity: customRarity,
-            custom_rarity_color: customColor,
-            custom_rarity_icon: customIcon,
-            card_back_url: booster?.card_back_url || c.card_back_url || null,
-          } as GameCard;
-        });
+          const boosterMap = new Map((bRes.data || []).map((b: any) => [b.id, b]));
+          const bcMap = new Map(
+            (bcRes.data || [])
+              .filter((bc: any) => bc.custom_rarity)
+              .map((bc: any) => [bc.card_id, bc])
+          );
+
+          result = data.map((c: any) => {
+            const bc = bcMap.get(c.id);
+            const boosterId = bc?.booster_id || c.booster_id;
+            const booster = boosterId ? boosterMap.get(boosterId) : null;
+            const customRarity = bc?.custom_rarity || c.custom_rarity || null;
+            const customColor = customRarity && booster?.rarity_colors?.[customRarity]
+              ? booster.rarity_colors[customRarity]
+              : c.custom_rarity_color || null;
+            const customIcon = customRarity && booster?.rarity_colors?.['__icon_' + customRarity]
+              ? booster.rarity_colors['__icon_' + customRarity]
+              : c.custom_rarity_icon || null;
+
+            return {
+              ...c,
+              custom_rarity: customRarity,
+              custom_rarity_color: customColor,
+              custom_rarity_icon: customIcon,
+              card_back_url: booster?.card_back_url || c.card_back_url || null,
+            } as GameCard;
+          });
+        } catch {
+          result = data as GameCard[];
+        }
+
+        writeOfflineCache('cards', result);
+        return result;
       } catch (err) {
-        return data as GameCard[];
+        const fallback = readOfflineCache<GameCard[]>('cards');
+        if (fallback?.data) return fallback.data;
+        throw err;
       }
     },
   });
@@ -174,13 +188,19 @@ export const useUserCards = (userId: string | undefined) => {
     };
   }, [queryClient]);
 
+  const cacheKey = userId ? `user-cards:${userId}` : null;
+  const cached = cacheKey ? readOfflineCache<(GameCard & { obtained_at: string; count: number })[]>(cacheKey) : undefined;
+
   return useQuery({
     queryKey: ['user-cards', userId],
     staleTime: 5 * 60 * 1000,
-    refetchOnMount: 'always',
+    initialData: cached?.data,
+    initialDataUpdatedAt: cached?.updatedAt,
+    refetchOnMount: true,
     queryFn: async () => {
       // Fetch all user cards in batches to support up to 10000 cards
       let allData: any[] = [];
+      let hadFetchError = false;
       if (userId) {
         let from = 0;
         const batchSize = 1000;
@@ -198,13 +218,21 @@ export const useUserCards = (userId: string | undefined) => {
             .order('obtained_at', { ascending: false })
             .range(from, from + batchSize - 1);
           
-          if (batchError) break;
+          if (batchError) {
+            hadFetchError = true;
+            break;
+          }
           if (!batch || batch.length === 0) break;
           
           allData = allData.concat(batch);
           if (batch.length < batchSize) break;
           from += batchSize;
         }
+      }
+
+      if (hadFetchError && allData.length === 0 && cacheKey) {
+        const fallback = readOfflineCache<(GameCard & { obtained_at: string; count: number })[]>(cacheKey);
+        if (fallback?.data) return fallback.data;
       }
       
       const data = allData;
@@ -301,7 +329,7 @@ export const useUserCards = (userId: string | undefined) => {
         }
       } catch {}
 
-      return Array.from(cardCountMap.values())
+      const sorted = Array.from(cardCountMap.values())
         .map(({ card, count, obtained_at }) => ({
           ...card,
           count,
@@ -312,6 +340,11 @@ export const useUserCards = (userId: string | undefined) => {
           if (byDate !== 0) return byDate;
           return a.id.localeCompare(b.id);
         });
+
+      if (cacheKey && !hadFetchError) {
+        writeOfflineCache(cacheKey, sorted);
+      }
+      return sorted;
     },
     enabled: true,
   });

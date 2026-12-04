@@ -102,11 +102,9 @@ const BoostCard = ({ boost }: { boost: ActiveBoost }) => {
     <div
       className="relative flex items-center gap-2.5 pl-1 pr-3 py-1.5 rounded-2xl overflow-hidden"
       style={{
-        background: `linear-gradient(135deg, hsl(240 15% 12% / 0.85) 0%, hsl(240 15% 8% / 0.9) 100%)`,
-        backdropFilter: 'blur(20px)',
-        WebkitBackdropFilter: 'blur(20px)',
+        background: `linear-gradient(135deg, hsl(240 15% 12% / 0.94) 0%, hsl(240 15% 8% / 0.96) 100%)`,
         border: `1.5px solid ${borderColor}`,
-        boxShadow: `0 4px 24px ${glowColor}, inset 0 1px 0 hsl(0 0% 100% / 0.06)`,
+        boxShadow: `0 4px 16px ${glowColor}, inset 0 1px 0 hsl(0 0% 100% / 0.06)`,
         animation: 'boost-slide-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
       }}
     >

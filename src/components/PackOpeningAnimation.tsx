@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useSfx } from '@/hooks/useSfx';
 
 import packSachetImg from '@/assets/pack-sachet.png';
@@ -52,7 +53,7 @@ export const PackOpeningAnimation = ({ isOpen, onComplete, packType = 'free', pa
   const glowColor = GLOW_COLORS[packType] || GLOW_COLORS.free;
 
   const ambientParticles = useMemo(() => {
-    return Array.from({ length: 15 }).map((_, i) => ({
+    return Array.from({ length: 10 }).map((_, i) => ({
       id: i,
       width: Math.random() * 3 + 1,
       height: Math.random() * 3 + 1,
@@ -65,7 +66,7 @@ export const PackOpeningAnimation = ({ isOpen, onComplete, packType = 'free', pa
 
   // Burst particles generated once per opening
   const burstParticles = useRef(
-    Array.from({ length: 36 }).map(() => {
+    Array.from({ length: 24 }).map(() => {
       const angle = Math.random() * Math.PI * 2;
       const dist = 120 + Math.random() * 260;
       return {
@@ -132,7 +133,7 @@ export const PackOpeningAnimation = ({ isOpen, onComplete, packType = 'free', pa
 
   if (!isOpen) return null;
 
-  return (
+  const content = (
     <div
       className="fixed inset-0 z-[110] flex flex-col items-center justify-center overflow-hidden px-4 pt-[calc(env(safe-area-inset-top,24px)+1rem)] pb-[calc(env(safe-area-inset-bottom,16px)+1rem)]"
       style={{ background: "radial-gradient(ellipse at 50% 60%, #1a0535 0%, #0d0019 50%, #060008 100%)", touchAction: "none" }}
@@ -281,4 +282,6 @@ export const PackOpeningAnimation = ({ isOpen, onComplete, packType = 'free', pa
       )}
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
 };

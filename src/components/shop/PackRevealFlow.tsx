@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { MysteryCard } from '@/components/MysteryCard';
 import { PackOpeningAnimation, PackAnimationType } from '@/components/PackOpeningAnimation';
 import { PackSummary } from '@/components/shop/PackSummary';
@@ -212,7 +213,7 @@ export const PackRevealFlow = ({ cards, isOpen, onClose, initialOwnedCardIds, pa
 
   const isLast = currentCardIndex >= cards.length - 1;
 
-  return (
+  const content = (
     <div
       className="fixed inset-0 z-[110] bg-background flex flex-col items-center justify-center px-4 pt-[calc(env(safe-area-inset-top,16px)+2.5rem)] pb-[calc(env(safe-area-inset-bottom,12px)+4.5rem)] select-none"
       style={{ touchAction: 'pan-y' }}
@@ -240,7 +241,11 @@ export const PackRevealFlow = ({ cards, isOpen, onClose, initialOwnedCardIds, pa
         onTouchEnd={handleTouchEnd}
         onMouseDown={handleMouseDown}
       >
-        <div className="absolute -inset-8 bg-gradient-radial from-primary/20 via-transparent to-transparent blur-2xl" />
+        <div
+          aria-hidden="true"
+          className="absolute -inset-6 rounded-full pointer-events-none"
+          style={{ background: 'radial-gradient(circle, hsl(var(--primary) / 0.18) 0%, transparent 70%)' }}
+        />
         <div
           style={{
             transform: slideDir
@@ -304,11 +309,13 @@ export const PackRevealFlow = ({ cards, isOpen, onClose, initialOwnedCardIds, pa
         variant="ghost"
         size="sm"
         onClick={handleSkip}
-        className="absolute bottom-[calc(env(safe-area-inset-bottom,12px)+1rem)] left-1/2 -translate-x-1/2 z-30 gap-2 bg-card/20 hover:bg-card/30 backdrop-blur-sm border border-border/20 text-muted-foreground/70"
+        className="absolute bottom-[calc(env(safe-area-inset-bottom,12px)+1rem)] left-1/2 -translate-x-1/2 z-30 gap-2 bg-card/85 hover:bg-card border border-border/40 text-muted-foreground"
       >
         <FastForward className="w-4 h-4" />
         {t('packs.skipReveal')}
       </Button>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
 };

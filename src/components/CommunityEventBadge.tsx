@@ -47,24 +47,15 @@ export const CommunityEventBadge = memo(({ isHalloween = false }: CommunityEvent
       <button
         onClick={() => setOpen(true)}
         className={cn(
-          'group relative flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-all duration-300 cursor-pointer backdrop-blur-md active:scale-95 shadow-lg',
+          'group relative flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-transform duration-200 cursor-pointer active:scale-95 shadow-lg',
           isHalloween
-            ? 'bg-gradient-to-r from-orange-950/70 via-purple-950/60 to-orange-950/70 border-orange-500/50 hover:border-orange-400/80 shadow-[0_0_15px_rgba(249,115,22,0.2)]'
+            ? 'bg-gradient-to-r from-orange-950/90 via-purple-950/85 to-orange-950/90 border-orange-500/50 hover:border-orange-400/80 shadow-[0_0_15px_rgba(249,115,22,0.2)]'
             : isChristmas
-              ? 'bg-gradient-to-r from-red-950/75 via-purple-950/65 to-emerald-950/75 border-yellow-400/50 hover:border-yellow-300/80 shadow-[0_0_15px_rgba(234,179,8,0.25)]'
-              : 'bg-gradient-to-r from-primary/15 via-card/80 to-primary/15 border-primary/40 hover:border-primary/80 shadow-primary/10'
+              ? 'bg-gradient-to-r from-red-950/90 via-purple-950/85 to-emerald-950/90 border-yellow-400/50 hover:border-yellow-300/80 shadow-[0_0_15px_rgba(234,179,8,0.25)]'
+              : 'bg-gradient-to-r from-primary/20 via-card/90 to-primary/20 border-primary/40 hover:border-primary/80 shadow-primary/10'
         )}
         title={t('communityEvent.badgeTitle')}
       >
-        {/* Glow d'arrière-plan */}
-        <span
-          className={cn(
-            'absolute -inset-[1px] rounded-full blur-sm opacity-40 group-hover:opacity-75 transition-opacity pointer-events-none',
-            isHalloween
-              ? 'bg-gradient-to-r from-orange-500/40 via-purple-500/30 to-orange-500/40'
-              : 'bg-gradient-to-r from-primary/30 via-yellow-400/20 to-primary/30'
-          )}
-        />
 
         {/* Icône Petit Manuel / Livre ou Communauté */}
         <div className="relative flex items-center justify-center">

@@ -26,3 +26,6 @@ verify_jwt = false
 
 [functions.mcp]
 verify_jwt = false
+
+[functions.guest-auth]
+verify_jwt = false

@@ -50,7 +50,7 @@ const Auth = () => {
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockoutUntil, setLockoutUntil] = useState<number | null>(null);
   const [lockoutRemaining, setLockoutRemaining] = useState(0);
-  const { signIn, signUp, user } = useAuth();
+  const { signIn, signUp, user, isGuest, guestCode, startGuestSession } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { t } = useTranslation();
@@ -80,10 +80,10 @@ const Auth = () => {
   const allPasswordValid = passwordChecks.every(c => c.pass);
 
   useEffect(() => {
-    if (user) {
+    if (user && !isGuest) {
       navigate(safeNext, { replace: true });
     }
-  }, [user, navigate, safeNext]);
+  }, [user, isGuest, navigate, safeNext]);
 
   // Lockout countdown timer
   useEffect(() => {
@@ -120,11 +120,13 @@ const Auth = () => {
     if (isLoading) return;
     setIsLoading(true);
     try {
-      const { data: existing } = await supabase.auth.getSession();
-      if (existing.session) { await syncSessionToNativeStorage(existing.session); return; }
-      const { data, error } = await supabase.auth.signInAnonymously();
-      if (error || !data.session) throw new Error('Impossible de démarrer la partie invitée.');
-      await syncSessionToNativeStorage(data.session);
+      if (user && isGuest) {
+        navigate(safeNext, { replace: true });
+        return;
+      }
+      const session = await startGuestSession();
+      if (!session) throw new Error('Impossible de démarrer la partie invitée.');
+      navigate(safeNext, { replace: true });
     } catch { toast.error(t('auth.guestError')); }
     finally { setIsLoading(false); }
   };
@@ -245,6 +247,19 @@ const Auth = () => {
           <p className="text-muted-foreground text-sm">
             {isLogin ? t('auth.loginSubtitle') : t('auth.signupSubtitle')}
           </p>
+          {user && isGuest && (
+            <div className="mt-3 p-2.5 rounded-xl bg-primary/10 border border-primary/25 text-xs text-foreground">
+              Tu joues déjà en invité{guestCode ? ` (#${guestCode})` : ''}. Connecte un compte existant ci-dessous ou{' '}
+              <button
+                type="button"
+                onClick={() => navigate('/profile')}
+                className="font-bold text-primary underline underline-offset-2"
+              >
+                lie ton e-mail dans Profil
+              </button>{' '}
+              pour garder tes cartes.
+            </div>
+          )}
         </div>
 
         {/* Form */}

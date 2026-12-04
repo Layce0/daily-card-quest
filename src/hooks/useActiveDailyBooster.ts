@@ -75,10 +75,10 @@ export const useActiveDailyBooster = () => {
 
   return useQuery({
     queryKey: ['active-daily-booster'],
-    staleTime: 5 * 1000,
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: 'always',
-    refetchInterval: 30 * 1000, // Vérification automatique toutes les 30s
+    staleTime: 2 * 60 * 1000,
+    refetchOnMount: true,
+    refetchOnWindowFocus: false,
+    refetchInterval: 5 * 60 * 1000, // Realtime + appStateChange gèrent les mises à jour instantanées
     queryFn: async (): Promise<Booster | null> => {
       try {
         // 1. Vérifier app_config d'abord pour savoir si l'événement / remplacement est expressément désactivé

@@ -1,9 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Globe, Gift, Loader2 } from 'lucide-react';
+import { Gift, Loader2, ArrowRight, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { useClaimMilestone } from '@/hooks/useCards';
@@ -13,18 +12,12 @@ import { toast } from 'sonner';
 
 const ONBOARDING_KEY = 'flipz_onboarding_done';
 
-const LANGUAGES = [
-  { code: 'fr', label: '🇫🇷 Français' },
-  { code: 'en', label: '🇬🇧 English' },
-  { code: 'es', label: '🇪🇸 Español' },
-];
-
-type InteractionType = 'none' | 'click-target' | 'flip-card' | 'open-welcome-pack';
+type InteractionType = 'click-target' | 'open-first-booster' | 'open-welcome-pack';
 
 interface SpotlightStep {
   selector: string;
-  titleKey: string;
-  descKey: string;
+  title: string;
+  desc: string;
   position: 'top' | 'bottom';
   interaction: InteractionType;
   navigateTo?: string;
@@ -32,19 +25,38 @@ interface SpotlightStep {
 }
 
 const TOUR_STEPS: SpotlightStep[] = [
-  { selector: '[data-tour="logo"]', titleKey: 'onboarding.step1Title', descKey: 'onboarding.step1Desc', position: 'bottom', interaction: 'none', onPage: '/' },
-  { selector: '[data-tour="timer"]', titleKey: 'onboarding.step2Title', descKey: 'onboarding.step2Desc', position: 'bottom', interaction: 'none', onPage: '/' },
-  { selector: '[data-tour="card"]', titleKey: 'onboarding.step3Title', descKey: 'onboarding.step3Desc', position: 'top', interaction: 'flip-card', onPage: '/' },
-  { selector: '[data-tour="nav-packs"]', titleKey: 'onboarding.stepNavPacksTitle', descKey: 'onboarding.stepNavPacksDesc', position: 'top', interaction: 'click-target', navigateTo: '/packs' },
-  { selector: '[data-tour="pack-booster"]', titleKey: 'onboarding.stepWelcomePackTitle', descKey: 'onboarding.stepWelcomePackDesc', position: 'top', interaction: 'open-welcome-pack', onPage: '/packs' },
-  { selector: '[data-tour="nav-collection"]', titleKey: 'onboarding.step4Title', descKey: 'onboarding.step4Desc', position: 'top', interaction: 'click-target', navigateTo: '/collection' },
-  { selector: '[data-tour="rarity-tab-common"]', titleKey: 'onboarding.rarityCommonTitle', descKey: 'onboarding.rarityCommonDesc', position: 'bottom', interaction: 'none', onPage: '/collection' },
-  { selector: '[data-tour="rarity-tab-rare"]', titleKey: 'onboarding.rarityRareTitle', descKey: 'onboarding.rarityRareDesc', position: 'bottom', interaction: 'none', onPage: '/collection' },
-  { selector: '[data-tour="rarity-tab-epic"]', titleKey: 'onboarding.rarityEpicTitle', descKey: 'onboarding.rarityEpicDesc', position: 'bottom', interaction: 'none', onPage: '/collection' },
-  { selector: '[data-tour="rarity-tab-legendary"]', titleKey: 'onboarding.rarityLegendaryTitle', descKey: 'onboarding.rarityLegendaryDesc', position: 'bottom', interaction: 'none', onPage: '/collection' },
-  { selector: '[data-tour="nav-shop"]', titleKey: 'onboarding.step6Title', descKey: 'onboarding.step6Desc', position: 'top', interaction: 'click-target', navigateTo: '/shop' },
-  { selector: '[data-tour="trade-button"]', titleKey: 'onboarding.stepTradeTitle', descKey: 'onboarding.stepTradeDesc', position: 'bottom', interaction: 'none', onPage: '/shop' },
-  { selector: '[data-tour="nav-minigame"]', titleKey: 'onboarding.stepMinigameTitle', descKey: 'onboarding.stepMinigameDesc', position: 'top', interaction: 'none' },
+  {
+    selector: '[data-tour="card"]',
+    title: 'Ouvre ton booster !',
+    desc: 'Touche ta carte ou ton booster pour démarrer ta collection.',
+    position: 'top',
+    interaction: 'open-first-booster',
+    onPage: '/',
+  },
+  {
+    selector: '[data-tour="nav-packs"]',
+    title: 'Pack cadeau offert',
+    desc: 'Touche Packs en bas pour récupérer ton cadeau de bienvenue.',
+    position: 'top',
+    interaction: 'click-target',
+    navigateTo: '/packs',
+  },
+  {
+    selector: '[data-tour="pack-booster"]',
+    title: 'Ton pack de bienvenue 🎁',
+    desc: '5 cartes gratuites pour bien commencer.',
+    position: 'top',
+    interaction: 'open-welcome-pack',
+    onPage: '/packs',
+  },
+  {
+    selector: '[data-tour="nav-collection"]',
+    title: 'Vois ta progression',
+    desc: 'Touche Collection pour voir tes cartes et ton % monter !',
+    position: 'top',
+    interaction: 'click-target',
+    navigateTo: '/collection',
+  },
 ];
 
 interface Rect {
@@ -55,13 +67,13 @@ interface Rect {
 }
 
 export const OnboardingTutorial = () => {
-  const [phase, setPhase] = useState<'idle' | 'lang' | 'tour' | 'finish' | 'done'>('idle');
+  const [phase, setPhase] = useState<'idle' | 'tour' | 'done'>('idle');
   const [tourStep, setTourStep] = useState(0);
   const [targetRect, setTargetRect] = useState<Rect | null>(null);
   const [waitingForInteraction, setWaitingForInteraction] = useState(false);
   const [minimized, setMinimized] = useState(false);
   const [isReplay, setIsReplay] = useState(false);
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const rafRef = useRef<number>();
@@ -72,11 +84,15 @@ export const OnboardingTutorial = () => {
   const [isRevealing, setIsRevealing] = useState(false);
   const [claimingPack, setClaimingPack] = useState(false);
 
+  // Start directly into step 1/4 without a language wall modal
   useEffect(() => {
     if (!user) return;
     const done = localStorage.getItem(ONBOARDING_KEY);
     if (!done) {
-      const timer = setTimeout(() => setPhase('lang'), 800);
+      const timer = setTimeout(() => {
+        if (location.pathname !== '/') navigate('/');
+        setPhase('tour');
+      }, 650);
       return () => clearTimeout(timer);
     }
   }, [user]);
@@ -89,59 +105,90 @@ export const OnboardingTutorial = () => {
       setWaitingForInteraction(false);
       setMinimized(false);
       setIsReplay(true);
-      setPhase('lang');
+      if (location.pathname !== '/') navigate('/');
+      setPhase('tour');
     };
     window.addEventListener('flipz:replay-tutorial', handler);
     return () => window.removeEventListener('flipz:replay-tutorial', handler);
+  }, [location.pathname, navigate]);
+
+  const finishOnboarding = useCallback(() => {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    localStorage.setItem(ONBOARDING_KEY, 'true');
+    setPhase('done');
+    toast.success("C'est parti ! Astuce : essaie le code 'debut' en Boutique 🎁");
   }, []);
 
   const advanceStep = useCallback(() => {
     if (tourStep < TOUR_STEPS.length - 1) {
       setTourStep(tourStep + 1);
     } else {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      setPhase('finish');
+      finishOnboarding();
     }
-  }, [tourStep]);
+  }, [tourStep, finishOnboarding]);
 
-  // Auto-advance click-target steps once we're on the right page
+  // Auto-advance click-target steps as soon as user lands on destination page
   useEffect(() => {
     if (phase !== 'tour' || !waitingForInteraction) return;
     const step = TOUR_STEPS[tourStep];
     if (step.interaction === 'click-target' && step.navigateTo && location.pathname === step.navigateTo) {
       setMinimized(true);
+      const isFinalStep = tourStep === TOUR_STEPS.length - 1;
       const timer = setTimeout(() => {
         setMinimized(false);
         setWaitingForInteraction(false);
-        advanceStep();
-      }, 1500);
+        if (isFinalStep) {
+          finishOnboarding();
+        } else {
+          advanceStep();
+        }
+      }, isFinalStep ? 250 : 400);
       return () => clearTimeout(timer);
     }
-  }, [location.pathname, phase, tourStep, waitingForInteraction, advanceStep]);
+  }, [location.pathname, phase, tourStep, waitingForInteraction, advanceStep, finishOnboarding]);
 
-  // Listen for card flip during flip-card step
+  // Watch step 1 (either flip card on Home OR open booster on Christmas/Halloween Home)
   useEffect(() => {
     if (phase !== 'tour' || !waitingForInteraction) return;
     const step = TOUR_STEPS[tourStep];
-    if (step.interaction !== 'flip-card') return;
+    if (step.interaction !== 'open-first-booster') return;
 
     let cancelled = false;
-    const checkFlipped = () => {
+    let sawRevealOverlay = false;
+
+    const checkProgress = () => {
       if (cancelled) return;
       const cardInner = document.querySelector('[data-tour="card"] .flip-card-inner');
-      if (cardInner?.classList.contains('flipped')) {
+      const hasRevealModal = Boolean(document.querySelector('[class*="z-[110]"], [class*="z-[115]"]'));
+
+      if (hasRevealModal) {
+        sawRevealOverlay = true;
+        setMinimized(true);
+      } else if (sawRevealOverlay) {
+        // Pack opening flow just closed -> continue seamlessly
+        setWaitingForInteraction(false);
+        setMinimized(false);
+        advanceStep();
+        return;
+      } else if (cardInner?.classList.contains('flipped')) {
         setWaitingForInteraction(false);
         setMinimized(true);
         setTimeout(() => {
-          setMinimized(false);
-          advanceStep();
-        }, 2000);
+          if (!cancelled) {
+            setMinimized(false);
+            advanceStep();
+          }
+        }, 1200);
         return;
       }
-      requestAnimationFrame(checkFlipped);
+      setTimeout(checkProgress, 200);
     };
-    const id = requestAnimationFrame(checkFlipped);
-    return () => { cancelled = true; cancelAnimationFrame(id); };
+
+    const timer = setTimeout(checkProgress, 200);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [phase, tourStep, waitingForInteraction, advanceStep]);
 
   const measureTarget = useCallback(() => {
@@ -166,66 +213,30 @@ export const OnboardingTutorial = () => {
   useEffect(() => {
     if (phase === 'tour') {
       rafRef.current = requestAnimationFrame(measureTarget);
-      return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
+      return () => {
+        if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      };
     }
   }, [phase, tourStep, measureTarget]);
 
-  // When entering a new step, set up interaction mode and navigate if needed
+  // Ensure current step page & interaction state
   useEffect(() => {
     if (phase !== 'tour') return;
     const step = TOUR_STEPS[tourStep];
-    // Skip the welcome pack step during replay (already claimed once)
     if (isReplay && step.interaction === 'open-welcome-pack') {
       advanceStep();
       return;
     }
-    // Ensure we're on the right page for onPage steps
     if (step.onPage && location.pathname !== step.onPage) {
       navigate(step.onPage);
     }
-    setWaitingForInteraction(step.interaction !== 'none');
-
-    // For rarity tab steps, auto-click the tab and scroll it into view
-    if (step.selector.startsWith('[data-tour="rarity-tab-')) {
-      const tryActivate = (attempts = 0) => {
-        const el = document.querySelector(step.selector) as HTMLElement | null;
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-          el.click();
-        } else if (attempts < 20) {
-          setTimeout(() => tryActivate(attempts + 1), 100);
-        }
-      };
-      setTimeout(() => tryActivate(), 200);
-    }
-  }, [phase, tourStep]);
-
-  const handleLanguageChange = (code: string) => {
-    i18n.changeLanguage(code);
-    localStorage.setItem('i18nextLng', code);
-  };
-
-  const handleLangNext = () => {
-    if (location.pathname !== '/') navigate('/');
-    setPhase('tour');
-  };
-
-  const handleFinish = () => {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    localStorage.setItem(ONBOARDING_KEY, 'true');
-    setPhase('finish');
-  };
+    setWaitingForInteraction(true);
+  }, [phase, tourStep, isReplay, location.pathname, navigate, advanceStep]);
 
   const handleSkip = () => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     localStorage.setItem(ONBOARDING_KEY, 'true');
     setPhase('done');
-  };
-
-  const handleTourNext = () => {
-    const step = TOUR_STEPS[tourStep];
-    if (step.interaction !== 'none') return;
-    advanceStep();
   };
 
   const handleOpenWelcomePack = async () => {
@@ -239,11 +250,9 @@ export const OnboardingTutorial = () => {
         setIsRevealing(true);
         toast.success(t('onboarding.packReceived'));
       } else {
-        // No cards? just move on
         advanceStep();
       }
-    } catch (e) {
-      console.error(e);
+    } catch {
       toast.error(t('onboarding.packError'));
       advanceStep();
     } finally {
@@ -251,87 +260,7 @@ export const OnboardingTutorial = () => {
     }
   };
 
-  // Language dialog
-  if (phase === 'lang') {
-    return (
-      <Dialog open onOpenChange={() => {}}>
-        <DialogContent className="max-w-sm rounded-2xl border-primary/30 bg-card p-0 overflow-hidden [&>button]:hidden">
-          <div className="flex flex-col items-center text-center px-6 py-8 gap-4">
-            <div className="w-20 h-20 rounded-2xl bg-primary/10 flex items-center justify-center">
-              <Globe className="w-12 h-12 text-primary" />
-            </div>
-            <h2 className="text-xl font-display font-bold text-foreground">
-              {t('onboarding.langTitle')}
-            </h2>
-            <p className="text-muted-foreground text-sm leading-relaxed">
-              {t('onboarding.langDesc')}
-            </p>
-            <div className="flex flex-col gap-2 w-full mt-2">
-              {LANGUAGES.map((lang) => (
-                <button
-                  key={lang.code}
-                  onClick={() => handleLanguageChange(lang.code)}
-                  className={cn(
-                    "w-full py-3 px-4 rounded-xl text-sm font-medium transition-all duration-200 border",
-                    i18n.language?.startsWith(lang.code)
-                      ? "bg-primary/15 border-primary text-foreground"
-                      : "bg-muted/50 border-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
-                  )}
-                >
-                  {lang.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="flex items-center justify-between px-6 pb-6">
-            <Button variant="ghost" size="sm" onClick={handleSkip} className="text-muted-foreground">
-              {t('onboarding.skip')}
-            </Button>
-            <Button variant="default" size="sm" onClick={handleLangNext}>
-              {t('common.next')}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    );
-  }
-
-  // Finish screen (no more pack claim — already done during tour)
-  if (phase === 'finish' && !isRevealing) {
-    return (
-      <Dialog open onOpenChange={() => {}}>
-        <DialogContent className="max-w-sm rounded-2xl border-primary/30 bg-card p-0 overflow-hidden [&>button]:hidden">
-          <div className="flex flex-col items-center text-center px-6 py-10 gap-4">
-            <div className="text-6xl mb-2">🎉</div>
-            <h2 className="text-2xl font-display font-bold text-foreground">
-              {t('onboarding.finishTitle')}
-            </h2>
-            <p className="text-muted-foreground text-sm leading-relaxed">
-              {t('onboarding.finishDesc')}
-            </p>
-            <div className="mt-2 px-4 py-2.5 rounded-xl bg-primary/10 border border-primary/20">
-              <p className="text-xs text-muted-foreground">
-                💡 {t('onboarding.codeHint')} <span className="font-mono font-bold text-primary">debut</span>
-              </p>
-            </div>
-            <Button
-              variant="gold"
-              size="lg"
-              className="mt-4 w-full text-base font-bold"
-              onClick={() => {
-                localStorage.setItem(ONBOARDING_KEY, 'true');
-                setPhase('done');
-              }}
-            >
-              {t('common.finish')}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    );
-  }
-
-  // Pack reveal takes over during tour or finish
+  // Pack reveal takes over during welcome pack step
   if (isRevealing) {
     return (
       <PackRevealFlow
@@ -341,82 +270,36 @@ export const OnboardingTutorial = () => {
           setIsRevealing(false);
           setMinimized(false);
           setRevealedCards([]);
-          if (phase === 'tour') {
-            advanceStep();
-          } else {
-            setPhase('done');
-          }
+          advanceStep();
         }}
         packType="standard"
       />
     );
   }
 
-  // Interactive spotlight tour
   if (phase === 'tour' && (targetRect || minimized)) {
-    const goldenBorder = (
-      <div className="fixed inset-0 z-[101] pointer-events-none">
-        <div className="absolute inset-0 border-[3px] border-primary/60 rounded-none shadow-[inset_0_0_30px_hsl(45_90%_55%_/_0.15),0_0_30px_hsl(45_90%_55%_/_0.1)]" />
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
-        <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
-        <div className="absolute top-0 bottom-0 left-0 w-1 bg-gradient-to-b from-transparent via-primary/50 to-transparent" />
-        <div className="absolute top-0 bottom-0 right-0 w-1 bg-gradient-to-b from-transparent via-primary/50 to-transparent" />
-      </div>
-    );
-
     if (minimized || !targetRect) {
-      return <>{goldenBorder}<div className="fixed inset-0 z-[100] pointer-events-none" /></>;
+      return null;
     }
-    const step = TOUR_STEPS[tourStep];
-    const isLast = tourStep === TOUR_STEPS.length - 1;
-    const isInteractive = step.interaction !== 'none';
-    const allowClickThrough = isInteractive && waitingForInteraction && step.interaction !== 'open-welcome-pack';
 
-    // Tooltip position
-    const tooltipStyle: React.CSSProperties = {};
+    const step = TOUR_STEPS[tourStep];
+    const allowClickThrough = step.interaction !== 'open-welcome-pack';
+
+    const tooltipStyle: React.CSSProperties = {
+      left: '50%',
+      transform: 'translateX(-50%)',
+    };
     if (step.position === 'bottom') {
-      tooltipStyle.top = targetRect.top + targetRect.height + 16;
-      tooltipStyle.left = '50%';
-      tooltipStyle.transform = 'translateX(-50%)';
+      tooltipStyle.top = Math.min(window.innerHeight - 210, targetRect.top + targetRect.height + 14);
     } else {
-      tooltipStyle.bottom = window.innerHeight - targetRect.top + 16;
-      tooltipStyle.left = '50%';
-      tooltipStyle.transform = 'translateX(-50%)';
+      tooltipStyle.bottom = Math.min(window.innerHeight - 190, window.innerHeight - targetRect.top + 14);
     }
 
     return (
-      <>
-      {goldenBorder}
-      <div className={cn("fixed inset-0 z-[100]", allowClickThrough && "pointer-events-none")}>
-        {/* Dark overlay with spotlight cutout */}
-        <svg className="absolute inset-0 w-full h-full" style={{ pointerEvents: allowClickThrough ? 'none' : 'auto' }}>
-          <defs>
-            <mask id="spotlight-mask">
-              <rect x="0" y="0" width="100%" height="100%" fill="white" />
-              <rect
-                x={targetRect.left}
-                y={targetRect.top}
-                width={targetRect.width}
-                height={targetRect.height}
-                rx="12"
-                fill="black"
-              />
-            </mask>
-          </defs>
-          <rect
-            x="0" y="0"
-            width="100%" height="100%"
-            fill="rgba(0,0,0,0.45)"
-            mask="url(#spotlight-mask)"
-          />
-        </svg>
-
-        {/* Spotlight ring */}
+      <div className={cn('fixed inset-0 z-[100]', allowClickThrough && 'pointer-events-none')}>
+        {/* Subtle spotlight ring */}
         <div
-          className={cn(
-            "absolute rounded-xl border-2 border-primary shadow-[0_0_20px_hsl(45_90%_55%_/_0.4)] pointer-events-none transition-all duration-500 ease-out",
-            allowClickThrough && "animate-pulse"
-          )}
+          className="absolute rounded-2xl border-2 border-primary shadow-[0_0_24px_hsl(45_90%_55%_/_0.45)] pointer-events-none transition-all duration-300 ease-out animate-pulse"
           style={{
             top: targetRect.top,
             left: targetRect.left,
@@ -425,35 +308,33 @@ export const OnboardingTutorial = () => {
           }}
         />
 
-        {/* Floating label on card for flip step */}
-        {step.interaction === 'flip-card' && waitingForInteraction && targetRect && (
-          <div
-            className="absolute pointer-events-none z-10 flex flex-col items-center animate-bounce"
-            style={{
-              top: targetRect.top + targetRect.height / 2 - 16,
-              left: targetRect.left + targetRect.width / 2,
-              transform: 'translateX(-50%)',
-            }}
-          >
-            <span className="px-4 py-2 rounded-full bg-primary text-primary-foreground text-sm font-bold shadow-lg whitespace-nowrap">
-              👆 {t('onboarding.flipHint')}
-            </span>
-          </div>
-        )}
-
-        {/* Tooltip */}
+        {/* Compact action card */}
         <div
-          className="absolute w-[85vw] max-w-xs animate-fade-in pointer-events-auto"
+          className="absolute w-[88vw] max-w-xs animate-in fade-in slide-in-from-bottom-2 duration-200 pointer-events-auto"
           style={tooltipStyle}
         >
-          <div className="bg-card border border-primary/30 rounded-2xl p-5 shadow-[0_0_30px_hsl(45_90%_55%_/_0.15)]">
-            {/* Progress dots */}
-            <div className="flex gap-1 mb-4">
+          <div className="bg-card/95 border border-primary/40 rounded-2xl p-4 shadow-2xl">
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-primary/15 text-primary">
+                Étape {tourStep + 1} / {TOUR_STEPS.length}
+              </span>
+              <button
+                type="button"
+                onClick={handleSkip}
+                className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
+              >
+                <span>{t('onboarding.skip')}</span>
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Segmented progress bar */}
+            <div className="flex gap-1 mb-3">
               {TOUR_STEPS.map((_, i) => (
                 <div
                   key={i}
                   className={cn(
-                    "h-1.5 flex-1 rounded-full transition-colors duration-300",
+                    'h-1.5 flex-1 rounded-full transition-colors duration-300',
                     i <= tourStep ? 'bg-primary' : 'bg-muted'
                   )}
                 />
@@ -461,10 +342,10 @@ export const OnboardingTutorial = () => {
             </div>
 
             <h3 className="text-base font-display font-bold text-foreground mb-1">
-              {t(step.titleKey)}
+              {step.title}
             </h3>
-            <p className="text-muted-foreground text-sm leading-relaxed mb-4">
-              {t(step.descKey)}
+            <p className="text-muted-foreground text-xs leading-relaxed mb-3">
+              {step.desc}
             </p>
 
             {step.interaction === 'open-welcome-pack' ? (
@@ -482,36 +363,26 @@ export const OnboardingTutorial = () => {
                 )}
               </Button>
             ) : (
-              <>
-                {isInteractive && waitingForInteraction && (
-                  <p className="text-primary text-xs font-semibold mb-3 animate-pulse">
-                    👆 {t('onboarding.interactHint')}
-                  </p>
-                )}
-
-                <div className="flex items-center justify-between">
-                  <Button variant="ghost" size="sm" onClick={handleSkip} className="text-muted-foreground">
-                    {t('onboarding.skip')}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-primary font-semibold animate-pulse">
+                  👆 Touche l'élément entouré
+                </span>
+                {step.interaction === 'open-first-booster' && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={advanceStep}
+                    className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1 shrink-0"
+                  >
+                    Suivant <ArrowRight className="w-3 h-3" />
                   </Button>
-                  <span className="text-xs text-muted-foreground">
-                    {tourStep + 1} / {TOUR_STEPS.length}
-                  </span>
-                  {isInteractive ? (
-                    <span className="text-xs text-muted-foreground italic">
-                      {t('onboarding.waitAction')}
-                    </span>
-                  ) : (
-                    <Button variant={isLast ? 'gold' : 'default'} size="sm" onClick={handleTourNext}>
-                      {isLast ? t('common.finish') : t('common.next')}
-                    </Button>
-                  )}
-                </div>
-              </>
+                )}
+              </div>
             )}
           </div>
         </div>
       </div>
-      </>
     );
   }
 

@@ -74,11 +74,18 @@ export const GlobalGifsOverlay = memo(({ placement = 'page' }: { placement?: 'pa
     if (hiddenIds.has(item.id)) return false;
     if (item.initially_hidden && !triggeredIds.has(item.id)) return false;
     if (!item.visible) return false;
-    // Never render unedited/unlinked Canvas Studio placeholder buttons (e.g. default "Cliquez ici")
+    const rawLabel = item.content_text?.trim().toLowerCase() ?? '';
+    const baseLabel = rawLabel.replace(/(\s*\(copie\))+$/g, '').trim();
+    const hasAction = Boolean(item.action_url?.trim() || item.click_target_id);
+    // Never render unedited/unlinked or duplicated Canvas Studio placeholder elements
     if (item.element_type === 'button') {
-      const label = item.content_text?.trim().toLowerCase();
-      const hasAction = Boolean(item.action_url?.trim() || item.click_target_id);
-      if (!hasAction || label === 'cliquez ici') return false;
+      if (!hasAction || baseLabel === 'cliquez ici') return false;
+    }
+    if (item.element_type === 'badge') {
+      if (!hasAction || baseLabel === 'badge' || baseLabel.endsWith('badge')) return false;
+    }
+    if (!hasAction && (baseLabel === 'nouveau titre' || baseLabel === 'paragraphe de texte...' || baseLabel === 'paragraphe de texte' || baseLabel === 'progression' || baseLabel === 'fond')) {
+      return false;
     }
     return true;
   });

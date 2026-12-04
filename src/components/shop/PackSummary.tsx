@@ -1,5 +1,6 @@
 import { cardDisplayColor, rarityBadgeStyle } from '@/lib/boosterAppearance';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { GameCard, RARITY_CONFIG, Rarity } from '@/types/card';
 import { Button } from '@/components/ui/button';
@@ -35,7 +36,7 @@ export const PackSummary = ({ cards, ownedSnapshot, onClose }: PackSummaryProps)
     return acc;
   }, {});
 
-  return (
+  const content = (
     <div className="fixed inset-0 z-[115] bg-background flex flex-col items-center px-4 overflow-y-auto">
       <div className="w-full max-w-md flex flex-col items-center pt-[calc(env(safe-area-inset-top,16px)+1.25rem)] pb-[calc(env(safe-area-inset-bottom,16px)+6.5rem)]">
         <h2 className="font-display text-2xl font-bold text-gradient-gold mb-1">
@@ -155,4 +156,6 @@ export const PackSummary = ({ cards, ownedSnapshot, onClose }: PackSummaryProps)
       })()}
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
 };

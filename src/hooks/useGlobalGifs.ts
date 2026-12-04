@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { readOfflineCache, writeOfflineCache } from '@/lib/offlineCache';
 
 export interface GlobalGif {
   id: string;
@@ -28,16 +29,26 @@ export interface GlobalGif {
 }
 
 export const useGlobalGifs = (adminMode = false) => {
+  const cached = !adminMode ? readOfflineCache<GlobalGif[]>('global-gifs') : undefined;
   return useQuery({
     queryKey: ['global-gifs', adminMode],
     staleTime: adminMode ? 0 : 10 * 60 * 1000,
+    initialData: cached?.data,
+    initialDataUpdatedAt: cached?.updatedAt,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('global_gifs' as any)
-        .select('*')
-        .order('created_at', { ascending: true });
-      if (error) throw error;
-      return (data || []) as unknown as GlobalGif[];
+      try {
+        const { data, error } = await supabase
+          .from('global_gifs' as any)
+          .select('*')
+          .order('created_at', { ascending: true });
+        if (error) throw error;
+        const items = (data || []) as unknown as GlobalGif[];
+        if (!adminMode) writeOfflineCache('global-gifs', items);
+        return items;
+      } catch (err) {
+        if (!adminMode && cached?.data) return cached.data;
+        throw err;
+      }
     },
   });
 };
