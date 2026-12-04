@@ -135,6 +135,7 @@ export const PackOpeningAnimation = ({ isOpen, onComplete, packType = 'free', pa
 
   const content = (
     <div
+      data-pack-reveal="true"
       className="fixed inset-0 z-[110] flex flex-col items-center justify-center overflow-hidden px-4 pt-[calc(env(safe-area-inset-top,24px)+1rem)] pb-[calc(env(safe-area-inset-bottom,16px)+1rem)]"
       style={{ background: "radial-gradient(ellipse at 50% 60%, #1a0535 0%, #0d0019 50%, #060008 100%)", touchAction: "none" }}
 

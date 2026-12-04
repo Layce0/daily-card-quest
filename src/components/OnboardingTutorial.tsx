@@ -159,7 +159,7 @@ export const OnboardingTutorial = () => {
     const checkProgress = () => {
       if (cancelled) return;
       const cardInner = document.querySelector('[data-tour="card"] .flip-card-inner');
-      const hasRevealModal = Boolean(document.querySelector('[class*="z-[110]"], [class*="z-[115]"]'));
+      const hasRevealModal = Boolean(document.querySelector('[data-pack-reveal="true"]'));
 
       if (hasRevealModal) {
         sawRevealOverlay = true;

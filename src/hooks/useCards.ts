@@ -635,27 +635,46 @@ export const useDeleteUserCards = () => {
   });
 };
 
-// Fetch the last time the user collected a daily card
+// Fetch the last time the user collected a daily card (cached locally for instant timer display)
 export const useLastDailyCardAt = (userId: string | undefined) => {
+  const initialDate = React.useMemo(() => {
+    if (!userId) return undefined;
+    try {
+      const raw = localStorage.getItem(`flipz_last_daily_card_${userId}`);
+      if (!raw) return undefined;
+      const d = new Date(raw);
+      return Number.isNaN(d.getTime()) ? undefined : d;
+    } catch {
+      return undefined;
+    }
+  }, [userId]);
+
   return useQuery({
     queryKey: ['last-daily-card-at', userId],
+    staleTime: 60 * 1000,
+    initialData: initialDate,
     queryFn: async () => {
       if (!userId) return null;
 
-      // Database fallback
-      const { data } = await supabase
-        .from('profiles')
-        .select('last_daily_card_at')
-        .eq('id', userId)
-        .maybeSingle();
-      
-      if (data?.last_daily_card_at) {
-        const dbDate = new Date(data.last_daily_card_at);
-        localStorage.setItem(`flipz_last_daily_card_${userId}`, dbDate.toISOString());
-        return dbDate;
-      }
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('last_daily_card_at')
+          .eq('id', userId)
+          .maybeSingle();
 
-      return null;
+        if (error) throw error;
+
+        if (data?.last_daily_card_at) {
+          const dbDate = new Date(data.last_daily_card_at);
+          localStorage.setItem(`flipz_last_daily_card_${userId}`, dbDate.toISOString());
+          return dbDate;
+        }
+        return null;
+      } catch (err) {
+        if (initialDate) return initialDate;
+        throw err;
+      }
     },
     enabled: !!userId,
   });

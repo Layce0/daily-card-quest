@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { invokeEdgeFunction } from '@/lib/edgeFunctions';
+import { readOfflineCache, writeOfflineCache } from '@/lib/offlineCache';
 
 export interface WinstreakReward {
   id: string;
@@ -73,17 +74,29 @@ const extractEdgeErrorDetails = async (error: unknown) => {
 };
 
 export const useUserStreak = (userId: string | undefined) => {
+  const cacheKey = userId ? `user-streak:${userId}` : null;
+  const cached = cacheKey ? readOfflineCache<UserStreak | null>(cacheKey) : undefined;
   return useQuery({
     queryKey: ['user-streak', userId],
+    staleTime: 2 * 60 * 1000,
+    initialData: cached?.data,
+    initialDataUpdatedAt: cached?.updatedAt,
     queryFn: async () => {
       if (!userId) return null;
-      const { data, error } = await supabase
-        .from('user_streaks')
-        .select('*')
-        .eq('user_id', userId)
-        .maybeSingle();
-      if (error) throw error;
-      return data as UserStreak | null;
+      try {
+        const { data, error } = await supabase
+          .from('user_streaks')
+          .select('*')
+          .eq('user_id', userId)
+          .maybeSingle();
+        if (error) throw error;
+        const streak = data as UserStreak | null;
+        if (cacheKey) writeOfflineCache(cacheKey, streak);
+        return streak;
+      } catch (err) {
+        if (cached && 'data' in cached) return cached.data;
+        throw err;
+      }
     },
     enabled: !!userId,
   });
@@ -112,13 +125,23 @@ export const useUpdateStreak = () => {
 };
 
 export const useWinstreakRewards = () => {
+  const cached = readOfflineCache<WinstreakReward[]>('winstreak-rewards');
   return useQuery({
     queryKey: ['winstreak-rewards'],
     staleTime: 10 * 60 * 1000,
+    initialData: cached?.data,
+    initialDataUpdatedAt: cached?.updatedAt,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('get_winstreak_rewards');
-      if (error) throw error;
-      return (data ?? []) as unknown as WinstreakReward[];
+      try {
+        const { data, error } = await supabase.rpc('get_winstreak_rewards');
+        if (error) throw error;
+        const rewards = (data ?? []) as unknown as WinstreakReward[];
+        writeOfflineCache('winstreak-rewards', rewards);
+        return rewards;
+      } catch (err) {
+        if (cached?.data) return cached.data;
+        throw err;
+      }
     },
   });
 };

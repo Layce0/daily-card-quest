@@ -31,7 +31,7 @@ const saveKnown = (userId: string, ids: Set<string>) => {
 
 export const useNewCardIndicator = () => {
   const { user } = useAuth();
-  const { data: userCards } = useUserCards(user?.id);
+  const { data: userCards, isFetched } = useUserCards(user?.id);
   const safeUserCards = userCards ?? EMPTY_CARDS;
 
   const currentIds = useMemo(
@@ -47,10 +47,20 @@ export const useNewCardIndicator = () => {
       return;
     }
 
+    const storageKey = `${KNOWN_IDS_KEY}_${user.id}`;
+    const hasSeededKey = localStorage.getItem(storageKey) !== null;
+
+    // Seed empty known set once user cards load with 0 cards so their very first unlock animates
+    if (!hasSeededKey && isFetched && currentIds.size === 0) {
+      saveKnown(user.id, new Set());
+      setNewCardIds((prev) => (prev.size === 0 ? prev : new Set()));
+      return;
+    }
+
     const known = loadKnown(user.id);
 
-    // First visit ever: seed known set with current cards, no badge
-    if (known.size === 0 && currentIds.size > 0 && !localStorage.getItem(`${KNOWN_IDS_KEY}_${user.id}`)) {
+    // Pre-existing account visiting after feature rollout: seed silently without flashing hundreds of old cards
+    if (!hasSeededKey && currentIds.size > 0 && localStorage.getItem('flipz_onboarding_done') === 'true') {
       saveKnown(user.id, currentIds);
       setNewCardIds((prev) => (prev.size === 0 ? prev : new Set()));
       return;
@@ -61,7 +71,7 @@ export const useNewCardIndicator = () => {
       if (!known.has(id)) fresh.add(id);
     });
     setNewCardIds((prev) => (areSetsEqual(prev, fresh) ? prev : fresh));
-  }, [user?.id, currentIds]);
+  }, [user?.id, currentIds, isFetched]);
 
   const hasNewCards = newCardIds.size > 0;
 

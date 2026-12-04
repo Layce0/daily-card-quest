@@ -215,6 +215,7 @@ export const PackRevealFlow = ({ cards, isOpen, onClose, initialOwnedCardIds, pa
 
   const content = (
     <div
+      data-pack-reveal="true"
       className="fixed inset-0 z-[110] bg-background flex flex-col items-center justify-center px-4 pt-[calc(env(safe-area-inset-top,16px)+2.5rem)] pb-[calc(env(safe-area-inset-bottom,12px)+4.5rem)] select-none"
       style={{ touchAction: 'pan-y' }}
       onMouseMove={handleMouseMove}

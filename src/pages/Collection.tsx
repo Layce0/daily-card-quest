@@ -102,12 +102,17 @@ const Collection = () => {
   const [revealedCards, setRevealedCards] = useState<GameCard[]>([]);
   const [isRevealing, setIsRevealing] = useState(false);
 
-  // Clear "Nouveau" badges when leaving the collection page
+  // Clear "Nouveau" badges only when actually leaving the collection page
+  const markAsSeenRef = useRef(markAsSeen);
+  useEffect(() => {
+    markAsSeenRef.current = markAsSeen;
+  }, [markAsSeen]);
+
   useEffect(() => {
     return () => {
-      markAsSeen();
+      markAsSeenRef.current();
     };
-  }, [markAsSeen]);
+  }, []);
   
   // Card detail dialog state — index into the navigable (collected) list
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);

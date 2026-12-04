@@ -37,7 +37,7 @@ export const PackSummary = ({ cards, ownedSnapshot, onClose }: PackSummaryProps)
   }, {});
 
   const content = (
-    <div className="fixed inset-0 z-[115] bg-background flex flex-col items-center px-4 overflow-y-auto">
+    <div data-pack-reveal="true" className="fixed inset-0 z-[115] bg-background flex flex-col items-center px-4 overflow-y-auto">
       <div className="w-full max-w-md flex flex-col items-center pt-[calc(env(safe-area-inset-top,16px)+1.25rem)] pb-[calc(env(safe-area-inset-bottom,16px)+6.5rem)]">
         <h2 className="font-display text-2xl font-bold text-gradient-gold mb-1">
           {t('packs.summaryTitle')}
