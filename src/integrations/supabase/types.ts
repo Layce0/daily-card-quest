@@ -1095,6 +1095,14 @@ export type Database = {
         }
         Returns: boolean
       }
+      collect_booster_cards: {
+        Args: {
+          _card_ids: string[]
+          _cooldown_seconds: number
+          _user_id: string
+        }
+        Returns: Json
+      }
       collect_hourly_card: {
         Args: { _card_id: string; _user_id: string }
         Returns: string

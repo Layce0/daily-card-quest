@@ -20,3 +20,4 @@
  - Scope player app_config reads to allowlisted shared display settings and the caller's referral-history key; unknown settings and referral-code mappings remain admin-only to prevent cross-player disclosure.
  - Administrator booster gifts are drawn and stored server-side in challenge_inventory by the manage-user-account function with shared request validation; the client never supplies cards, quantities or rewards for a gift.
  - Advent claims require the deployed receipt column and service-only atomic claim RPC; keep this schema contract synchronized with claim-advent so retries cannot duplicate deliveries.
+ - Home event/Christmas booster claims commit through the service-only collect_booster_cards RPC (profile lock, cooldown check, card inserts and cooldown update in one transaction); never write the cooldown and the cards in separate requests, so a failed delivery cannot consume a booster.

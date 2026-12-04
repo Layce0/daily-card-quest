@@ -208,41 +208,23 @@ Deno.serve(async (req) => {
       }
 
       const selectedCards = drawWeightedCards(pool, bcMap, cardCount, booster);
-      const nextLastAt =
-        storedCards >= 2
-          ? new Date(now.getTime() - cooldownMs).toISOString()
-          : now.toISOString();
-
-      let updateQuery = adminClient
-        .from("profiles")
-        .update({ last_daily_card_at: nextLastAt })
-        .eq("id", userId);
-      updateQuery = prevLastAt
-        ? updateQuery.eq("last_daily_card_at", prevLastAt)
-        : updateQuery.is("last_daily_card_at", null);
-
-      const { data: updatedProfile, error: updateErr } = await updateQuery.select("id").maybeSingle();
-      if (updateErr || !updatedProfile) {
+      // Cooldown check, card delivery and cooldown update happen in one database
+      // transaction: a failed delivery never consumes the booster, and concurrent
+      // requests cannot both pass the cooldown.
+      const { data: commit, error: commitErr } = await adminClient.rpc("collect_booster_cards", {
+        _user_id: userId,
+        _card_ids: selectedCards.map((c: any) => c.id),
+        _cooldown_seconds: Math.round(cooldownMs / 1000),
+      });
+      if (commitErr) throw commitErr;
+      if (commit?.status !== "ok") {
         return new Response(
           JSON.stringify({ error: "Le prochain booster n'est pas encore prêt !" }),
           { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
-
-      const obtainedAt = now.toISOString();
-      const { error: insertErr } = await adminClient
-        .from("user_cards")
-        .insert(selectedCards.map((c: any) => ({ user_id: userId, card_id: c.id, obtained_at: obtainedAt })));
-
-      if (insertErr) {
-        // Restore previous cooldown if card insertion failed so the player never loses their booster
-        await adminClient
-          .from("profiles")
-          .update({ last_daily_card_at: prevLastAt })
-          .eq("id", userId)
-          .eq("last_daily_card_at", nextLastAt);
-        throw insertErr;
-      }
+      const obtainedAt = commit.obtained_at as string;
+      const nextLastAt = commit.last_daily_card_at as string;
 
       return new Response(
         JSON.stringify({
