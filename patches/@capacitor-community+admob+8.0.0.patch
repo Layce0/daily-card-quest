@@ -1,0 +1,117 @@
+diff --git a/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/AdMobPlugin.swift b/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/AdMobPlugin.swift
+index 6b20075..bad9c7e 100644
+--- a/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/AdMobPlugin.swift
++++ b/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/AdMobPlugin.swift
+@@ -52,8 +52,11 @@ public class AdMobPlugin: CAPPlugin, CAPBridgedPlugin {
+         self.consentExecutor.plugin = self
+         self.setRequestConfiguration(call)
+ 
+-        MobileAds.shared.start(completionHandler: nil)
+-        call.resolve([:])
++        MobileAds.shared.start { _ in
++            DispatchQueue.main.async {
++                call.resolve([:])
++            }
++        }
+     }
+ 
+     /**
+@@ -311,12 +314,19 @@ public class AdMobPlugin: CAPPlugin, CAPBridgedPlugin {
+         var window: UIWindow? = UIApplication.shared.delegate?.window ?? nil
+ 
+         if window == nil {
+-            let scene: UIWindowScene? = UIApplication.shared.connectedScenes.first as? UIWindowScene
++            let scene: UIWindowScene? = UIApplication.shared.connectedScenes
++                .compactMap({ $0 as? UIWindowScene })
++                .first(where: { $0.activationState == .foregroundActive })
++                ?? UIApplication.shared.connectedScenes.first as? UIWindowScene
+             window = scene?.windows.filter({$0.isKeyWindow}).first
+             if window == nil {
+                 window = scene?.windows.first
+             }
+         }
+-        return window?.rootViewController
++        var topVC = window?.rootViewController
++        while let presented = topVC?.presentedViewController {
++            topVC = presented
++        }
++        return topVC
+     }
+ }
+diff --git a/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/Rewarded/AdRewardExecutor.swift b/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/Rewarded/AdRewardExecutor.swift
+index 8e4d434..6743d2a 100644
+--- a/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/Rewarded/AdRewardExecutor.swift
++++ b/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/Rewarded/AdRewardExecutor.swift
+@@ -4,7 +4,8 @@ import GoogleMobileAds
+ 
+ class AdRewardExecutor: NSObject, FullScreenContentDelegate {
+     weak var plugin: AdMobPlugin?
+-    var rewardedAd: RewardedAd!
++    var rewardedAd: RewardedAd?
++    private var showCall: CAPPluginCall?
+ 
+     func prepareRewardVideoAd(_ call: CAPPluginCall, _ request: Request, _ adUnitID: String) {
+         RewardedAd.load(
+@@ -13,6 +14,7 @@ class AdRewardExecutor: NSObject, FullScreenContentDelegate {
+             completionHandler: { (ad, error) in
+                 if let error = error {
+                     NSLog("Rewarded ad failed to load with error: \(error.localizedDescription)")
++                    self.rewardedAd = nil
+                     self.plugin?.notifyListeners(RewardAdPluginEvents.FailedToLoad.rawValue, data: [
+                         "code": 0,
+                         "message": error.localizedDescription
+@@ -51,23 +53,30 @@ class AdRewardExecutor: NSObject, FullScreenContentDelegate {
+     }
+ 
+     func showRewardVideoAd(_ call: CAPPluginCall) {
+-        if let rootViewController = plugin?.getRootVC() {
+-            if let ad = self.rewardedAd {
+-                ad.present(from: rootViewController,
+-                           userDidEarnRewardHandler: {
+-                            let reward = ad.adReward
+-                            self.plugin?.notifyListeners(RewardAdPluginEvents.Rewarded.rawValue, data: ["type": reward.type, "amount": reward.amount])
+-                            call.resolve(["type": reward.type, "amount": reward.amount])
+-                           }
+-                )
+-            } else {
+-                call.reject("Reward Video is Not Ready Yet")
+-            }
++        guard let rootViewController = plugin?.getRootVC() else {
++            call.reject("No ViewController available to present ad")
++            return
++        }
++        guard let ad = self.rewardedAd else {
++            call.reject("Reward Video is Not Ready Yet")
++            return
+         }
++        self.showCall = call
++        ad.present(from: rootViewController,
++                   userDidEarnRewardHandler: {
++                    let reward = ad.adReward
++                    self.plugin?.notifyListeners(RewardAdPluginEvents.Rewarded.rawValue, data: ["type": reward.type, "amount": reward.amount])
++                    self.showCall?.resolve(["type": reward.type, "amount": reward.amount])
++                    self.showCall = nil
++                   }
++        )
+     }
+ 
+     func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
+         NSLog("RewardFullScreenDelegate Ad failed to present full screen content with error \(error.localizedDescription).")
++        self.rewardedAd = nil
++        self.showCall?.reject(error.localizedDescription)
++        self.showCall = nil
+         self.plugin?.notifyListeners(RewardAdPluginEvents.FailedToShow.rawValue, data: [
+             "code": 0,
+             "message": error.localizedDescription
+@@ -81,6 +90,11 @@ class AdRewardExecutor: NSObject, FullScreenContentDelegate {
+ 
+     func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
+         NSLog("RewardFullScreenDelegate Ad did dismiss full screen content.")
++        self.rewardedAd = nil
++        if let pendingCall = self.showCall {
++            pendingCall.reject("Ad dismissed before reward")
++            self.showCall = nil
++        }
+         self.plugin?.notifyListeners(RewardAdPluginEvents.Dismissed.rawValue, data: [:])
+     }
+ }

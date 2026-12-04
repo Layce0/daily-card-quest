@@ -262,17 +262,19 @@ const Index = () => {
   return (
     <div className="min-h-screen pb-32">
       {/* Header */}
-      <header className="pb-0 px-4 text-center relative">
-        <div className="absolute top-20 right-4 z-20 flex flex-col items-end gap-2">
+      <header className="pt-2 pb-1 px-4 text-center relative">
+        <div className="flex items-center justify-end min-h-[32px] relative z-20">
           {streakData && <WinstreakBadge streak={streakData.current_streak} />}
+        </div>
+        <div className="mt-1" data-tour="logo">
+          <img src={flipzLogo} alt="FLIPZ" className="w-64 sm:w-80 max-w-[78vw] mx-auto" />
+        </div>
+        <p className="text-muted-foreground text-sm relative z-10 mt-1 mb-2.5">{t('home.subtitle')}</p>
+        <div className="flex flex-wrap items-center justify-center gap-1.5 relative z-20 mb-3">
           <CommunityEventBadge />
           <AdventCalendarBadge />
           <MinigameBadge />
         </div>
-        <div className="translate-y-[10px]" data-tour="logo">
-          <img src={flipzLogo} alt="FLIPZ" className="w-[calc(42rem+125px)] sm:w-[calc(50rem+125px)] mx-auto" />
-        </div>
-        <p className="text-muted-foreground text-sm relative z-10 mb-3">{t('home.subtitle')}</p>
       </header>
 
       {/* Daily card section */}

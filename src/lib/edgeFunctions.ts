@@ -103,10 +103,25 @@ export const invokeEdgeFunction = async <T = any>(
   };
 
   try {
-    return await supabase.functions.invoke<T>(functionName, {
+    const result = await supabase.functions.invoke<T>(functionName, {
       ...options,
       headers,
     });
+
+    if (result.error) {
+      const { status, parsed } = await parseEdgeInvokeError(result.error);
+      return {
+        data: (result.data ?? (parsed as T) ?? null) as T | null,
+        error: {
+          ...(typeof result.error === 'object' && result.error !== null ? result.error : {}),
+          status,
+          parsed,
+          message: parsed?.error ?? result.error?.message ?? 'Edge function request failed',
+        },
+      };
+    }
+
+    return result;
   } catch (error: any) {
     const { status, parsed } = await parseEdgeInvokeError(error);
 

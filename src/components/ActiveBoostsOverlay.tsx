@@ -171,7 +171,7 @@ export const ActiveBoostsOverlay = memo(() => {
   const sortedBoosts = [...luckBoosts, ...otherBoosts];
 
   return createPortal(
-    <div className="fixed top-3 left-3 z-[2147483647] flex flex-col gap-2 pointer-events-none">
+    <div className="fixed top-[calc(env(safe-area-inset-top,24px)+0.5rem)] left-3 z-30 flex flex-col gap-2 pointer-events-none">
       {sortedBoosts.map((boost) => (
         <BoostCard key={boost.id} boost={boost} />
       ))}

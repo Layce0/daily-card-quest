@@ -74,6 +74,12 @@ export const GlobalGifsOverlay = memo(({ placement = 'page' }: { placement?: 'pa
     if (hiddenIds.has(item.id)) return false;
     if (item.initially_hidden && !triggeredIds.has(item.id)) return false;
     if (!item.visible) return false;
+    // Never render unedited/unlinked Canvas Studio placeholder buttons (e.g. default "Cliquez ici")
+    if (item.element_type === 'button') {
+      const label = item.content_text?.trim().toLowerCase();
+      const hasAction = Boolean(item.action_url?.trim() || item.click_target_id);
+      if (!hasAction || label === 'cliquez ici') return false;
+    }
     return true;
   });
 
@@ -104,7 +110,7 @@ export const GlobalGifsOverlay = memo(({ placement = 'page' }: { placement?: 'pa
             css += `${gif.hide_selector} {
               transform: translate(${tx}px, ${ty}px) scale(${scaleX}, ${scaleY}) !important;
               transform-origin: top left !important;
-              z-index: ${gif.z_index || 9999} !important;
+              z-index: ${Math.min(25, gif.z_index || 25)} !important;
               position: relative !important;
             }\n`;
           }
@@ -131,7 +137,7 @@ export const GlobalGifsOverlay = memo(({ placement = 'page' }: { placement?: 'pa
       className={placement === 'packs-ad'
         ? 'absolute right-full mr-1 top-1/2 -mt-2 -translate-y-1/2 h-20 w-14 pointer-events-none sm:mr-2 sm:h-28 sm:w-20'
         : 'absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-[420px] h-full pointer-events-none'}
-      style={{ zIndex: Math.min(55, Math.max(30, ...visibleItems.map(i => i.z_index ?? 30))) }}
+      style={{ zIndex: Math.min(25, Math.max(10, ...visibleItems.map(i => i.z_index ?? 20))) }}
     >
       {visibleItems.filter(item => item.element_type !== 'dom_transform').map((item) => {
         const style = getMediaStyle(item);

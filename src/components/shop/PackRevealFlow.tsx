@@ -214,7 +214,7 @@ export const PackRevealFlow = ({ cards, isOpen, onClose, initialOwnedCardIds, pa
 
   return (
     <div
-      className="fixed inset-0 z-[60] bg-background flex flex-col items-center justify-center p-4 select-none"
+      className="fixed inset-0 z-[110] bg-background flex flex-col items-center justify-center px-4 pt-[calc(env(safe-area-inset-top,16px)+2.5rem)] pb-[calc(env(safe-area-inset-bottom,12px)+4.5rem)] select-none"
       style={{ touchAction: 'pan-y' }}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
@@ -225,7 +225,7 @@ export const PackRevealFlow = ({ cards, isOpen, onClose, initialOwnedCardIds, pa
         variant="ghost"
         size="icon"
         onClick={handleClose}
-        className="absolute top-4 right-4 bg-card/80"
+        className="absolute top-[calc(env(safe-area-inset-top,16px)+0.75rem)] right-4 z-30 bg-card/80"
       >
         <X className="w-5 h-5" />
       </Button>
@@ -234,7 +234,7 @@ export const PackRevealFlow = ({ cards, isOpen, onClose, initialOwnedCardIds, pa
       {/* Card with swipe */}
       <div
         ref={cardContainerRef}
-        className="relative mb-6 cursor-grab active:cursor-grabbing"
+        className="relative mb-4 cursor-grab active:cursor-grabbing"
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
@@ -304,7 +304,7 @@ export const PackRevealFlow = ({ cards, isOpen, onClose, initialOwnedCardIds, pa
         variant="ghost"
         size="sm"
         onClick={handleSkip}
-        className="absolute bottom-6 left-1/2 -translate-x-1/2 gap-2 bg-card/20 hover:bg-card/30 backdrop-blur-sm border border-border/20 text-muted-foreground/70"
+        className="absolute bottom-[calc(env(safe-area-inset-bottom,12px)+1rem)] left-1/2 -translate-x-1/2 z-30 gap-2 bg-card/20 hover:bg-card/30 backdrop-blur-sm border border-border/20 text-muted-foreground/70"
       >
         <FastForward className="w-4 h-4" />
         {t('packs.skipReveal')}

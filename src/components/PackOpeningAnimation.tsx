@@ -134,7 +134,7 @@ export const PackOpeningAnimation = ({ isOpen, onComplete, packType = 'free', pa
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex flex-col items-center justify-center overflow-hidden"
+      className="fixed inset-0 z-[110] flex flex-col items-center justify-center overflow-hidden px-4 pt-[calc(env(safe-area-inset-top,24px)+1rem)] pb-[calc(env(safe-area-inset-bottom,16px)+1rem)]"
       style={{ background: "radial-gradient(ellipse at 50% 60%, #1a0535 0%, #0d0019 50%, #060008 100%)", touchAction: "none" }}
 
       onClick={handleTap}
@@ -150,6 +150,7 @@ export const PackOpeningAnimation = ({ isOpen, onComplete, packType = 'free', pa
               height: p.height,
               left: p.left,
               top: p.top,
+              backgroundColor: p.id % 2 === 0 ? 'rgba(255,255,255,0.65)' : glowColor,
               animation: `ambient-drift ${p.duration}s linear infinite`,
               animationDelay: `${p.delay}s`,
             }}
@@ -218,7 +219,7 @@ export const PackOpeningAnimation = ({ isOpen, onComplete, packType = 'free', pa
             <img
               src={mainImg}
               alt={packName ?? 'Pack'}
-              className={packImageUrl ? 'w-72 h-96 object-contain select-none relative z-10 transition-transform duration-300' : 'w-80 h-auto select-none relative z-10 transition-transform duration-300'}
+              className={packImageUrl ? 'w-64 sm:w-72 h-80 sm:h-96 max-h-[50dvh] object-contain select-none relative z-10 transition-transform duration-300' : 'w-72 sm:w-80 max-h-[50dvh] h-auto object-contain select-none relative z-10 transition-transform duration-300'}
               style={{
                 filter: `drop-shadow(0 10px 25px rgba(0,0,0,0.8)) drop-shadow(0 0 ${tapCount * 14}px ${glowColor})`,
                 transform: `scale(${1 + tapCount * 0.06})`,
@@ -227,7 +228,7 @@ export const PackOpeningAnimation = ({ isOpen, onComplete, packType = 'free', pa
             />
           </div>
         ) : (
-          <div className={packImageUrl ? 'relative w-72 h-96 flex flex-col items-center justify-center' : 'relative w-80 flex flex-col items-center justify-center'}>
+          <div className={packImageUrl ? 'relative w-64 sm:w-72 h-80 sm:h-96 max-h-[50dvh] flex flex-col items-center justify-center' : 'relative w-72 sm:w-80 max-h-[50dvh] flex flex-col items-center justify-center'}>
 
             {/* Top slice flying off */}
             <div 
@@ -252,14 +253,14 @@ export const PackOpeningAnimation = ({ isOpen, onComplete, packType = 'free', pa
             </div>
             
             {/* To keep layout spacing */}
-            <img src={mainImg} alt="" className={packImageUrl ? 'w-72 h-96 object-contain opacity-0' : 'w-80 h-auto opacity-0'} />
+            <img src={mainImg} alt="" className={packImageUrl ? 'w-64 sm:w-72 h-80 sm:h-96 max-h-[50dvh] object-contain opacity-0' : 'w-72 sm:w-80 max-h-[50dvh] h-auto object-contain opacity-0'} />
           </div>
         )}
       </div>
 
       {/* Tap indicator */}
       {!isTearing && (
-        <div className="z-20 mt-16 flex flex-col items-center gap-4 pointer-events-none">
+        <div className="z-20 mt-8 sm:mt-12 flex flex-col items-center gap-3 pointer-events-none">
           <p className="text-xs font-semibold tracking-[0.2em] uppercase text-white/50 animate-pulse">
             {tapCount === 0 ? 'Appuyez pour ouvrir' : tapCount === 1 ? 'Encore...' : 'Presque !'}
           </p>

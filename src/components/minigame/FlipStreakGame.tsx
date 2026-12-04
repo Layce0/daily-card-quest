@@ -738,8 +738,8 @@ export const FlipStreakGame = ({ onMarket }: { onMarket: () => void }) => {
 
       {/* Fake Ad Overlay for Web Testing */}
       {showFakeAd && (
-        <div className="fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center">
-          <div className="absolute top-4 right-4 flex items-center gap-2">
+        <div className="fixed inset-0 z-[120] bg-black flex flex-col items-center justify-center">
+          <div className="absolute top-[calc(env(safe-area-inset-top,16px)+0.75rem)] right-4 flex items-center gap-2">
             {fakeAdCountdown <= 0 ? (
               <Button variant="ghost" size="icon" onClick={dismissFakeAd} className="text-white border border-white/30">
                 <X className="w-5 h-5" />

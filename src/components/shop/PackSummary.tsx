@@ -36,8 +36,8 @@ export const PackSummary = ({ cards, ownedSnapshot, onClose }: PackSummaryProps)
   }, {});
 
   return (
-    <div className="fixed inset-0 z-[70] bg-background flex flex-col items-center p-4 overflow-y-auto">
-      <div className="w-full max-w-md flex flex-col items-center pt-6 pb-28">
+    <div className="fixed inset-0 z-[115] bg-background flex flex-col items-center px-4 overflow-y-auto">
+      <div className="w-full max-w-md flex flex-col items-center pt-[calc(env(safe-area-inset-top,16px)+1.25rem)] pb-[calc(env(safe-area-inset-bottom,16px)+6.5rem)]">
         <h2 className="font-display text-2xl font-bold text-gradient-gold mb-1">
           {t('packs.summaryTitle')}
         </h2>
@@ -86,7 +86,7 @@ export const PackSummary = ({ cards, ownedSnapshot, onClose }: PackSummaryProps)
         </div>
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-background via-background to-transparent z-10">
+      <div className="fixed bottom-0 left-0 right-0 p-4 pb-[calc(env(safe-area-inset-bottom,12px)+1rem)] bg-gradient-to-t from-background via-background to-transparent z-10">
         <div className="max-w-md mx-auto">
           <Button variant="gold" size="xl" className="w-full" onClick={onClose}>
             {t('common.finish')}
@@ -99,7 +99,7 @@ export const PackSummary = ({ cards, ownedSnapshot, onClose }: PackSummaryProps)
         const count = counts[selectedCard.id] || 1;
         return (
           <div
-            className="fixed inset-0 z-[90] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
+            className="fixed inset-0 z-[125] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
             onClick={() => setSelectedCard(null)}
           >
             <div

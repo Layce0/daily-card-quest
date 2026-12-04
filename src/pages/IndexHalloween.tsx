@@ -10,24 +10,20 @@ import { CommunityEventBadge } from '@/components/CommunityEventBadge';
 import { AdventCalendarBadge } from '@/components/christmas/AdventCalendarBadge';
 import { MinigameBadge } from '@/components/minigame/MinigameBadge';
 import { isChristmasEventActive } from '@/hooks/useAdventCalendar';
-import { Clock, Loader2, Sparkles, Flame, Package } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Clock, Loader2, Sparkles, Package } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useHasCollectedToday, useLastDailyCardAt } from '@/hooks/useCards';
+import { useHasCollectedToday, useLastDailyCardAt, saveCardObtainedAt } from '@/hooks/useCards';
 import { GameCard } from '@/types/card';
 import { useUserStreak, useUpdateStreak } from '@/hooks/useWinstreak';
 import { useNotifications } from '@/hooks/useNotifications';
-import { useInventory } from '@/hooks/useInventory';
 import { toast } from 'sonner';
 import { StreakLostDialog } from '@/components/StreakLostDialog';
 import { useSfx } from '@/hooks/useSfx';
 import { useActiveDailyBooster } from '@/hooks/useActiveDailyBooster';
-import { useGenerateBoosterPack, saveCardsToUserCollection, consumeDailyTimerCooldown } from '@/hooks/useCollectBoosterDailyCard';
-import { CHRISTMAS_BOOSTER_IMAGE_URL, drawChristmasPackCards } from '@/lib/christmasBooster';
+import { consumeDailyTimerCooldown } from '@/hooks/useCollectBoosterDailyCard';
+import { CHRISTMAS_BOOSTER_IMAGE_URL } from '@/lib/christmasBooster';
+import { invokeEdgeFunction } from '@/lib/edgeFunctions';
 import packBoosterImg from '@/assets/pack-booster.png';
-import packNoelImg from '@/assets/pack-noel.png';
-import inventoryBagImg from '@/assets/inventory-bag.png';
 import { useQueryClient } from '@tanstack/react-query';
 
 
@@ -86,7 +82,7 @@ const CountdownTimer = ({
   }, [lastCollectedAt, timerHours]);
 
   return (
-    <div data-tour="timer" className="relative flex flex-col items-center gap-1 mb-4 mt-[-0.5rem]">
+    <div data-tour="timer" className="relative flex flex-col items-center gap-1 mb-3">
       <div className={`flex items-center gap-2 px-5 py-2.5 rounded-full border backdrop-blur-md ${
         isChristmas
           ? 'bg-black/65 border-amber-400/50 shadow-[0_0_15px_rgba(251,191,36,0.3)]'
@@ -132,7 +128,6 @@ export const IndexHalloween = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { play } = useSfx();
-  const { addPack, packs: inventoryPacks } = useInventory();
   const queryClient = useQueryClient();
 
   const { data: activeBooster } = useActiveDailyBooster();
@@ -152,14 +147,13 @@ export const IndexHalloween = () => {
   
   const { data: hasCollected, storedCards = 0, isLoading: collectedLoading } = useHasCollectedToday(user?.id, undefined, cycleHours);
   const { data: lastCollectedAt } = useLastDailyCardAt(user?.id);
-  const generatePack = useGenerateBoosterPack(activeBooster);
   const { data: streakData } = useUserStreak(user?.id);
   const updateStreak = useUpdateStreak();
 
   const hasUpdatedStreakToday = streakData?.last_streak_date === new Date().toISOString().split('T')[0];
   useNotifications(hasCollected, hasUpdatedStreakToday);
 
-  // Claim the booster pack
+  // Claim the booster pack via server-side Edge Function (works for all users under RLS)
   const handleClaimPack = useCallback(async () => {
     if (!user) {
       navigate('/auth');
@@ -176,16 +170,36 @@ export const IndexHalloween = () => {
     play('packTap');
 
     try {
-      let cards: GameCard[] = [];
-      if (isChristmas) {
-        cards = await drawChristmasPackCards({ count: 5, luck: 1.0, userId: user.id });
-        await saveCardsToUserCollection(user.id, cards, queryClient);
-      } else {
-        const result = await generatePack.mutateAsync({ userId: user.id });
-        cards = result.cards;
-        await saveCardsToUserCollection(user.id, cards, queryClient);
+      const { data, error } = await invokeEdgeFunction<{
+        success?: boolean;
+        cards?: GameCard[];
+        card?: GameCard;
+        obtained_at?: string;
+        last_daily_card_at?: string;
+        error?: string;
+      }>('collect-daily-card', {
+        body: {
+          mode: isChristmas ? 'christmas_booster' : 'event_booster',
+          boosterId: activeBooster?.id ?? null,
+          cycleHours,
+        },
+      });
+
+      if (error || data?.error) {
+        const msg = (error as any)?.parsed?.error || data?.error || (error as any)?.message;
+        throw new Error(msg || t('common.error'));
       }
-      
+
+      const cards: GameCard[] = Array.isArray(data?.cards) && data.cards.length > 0
+        ? data.cards
+        : (data?.card ? [data.card] : []);
+
+      if (cards.length === 0) {
+        throw new Error('Aucune carte disponible dans ce booster.');
+      }
+
+      cards.forEach((c) => saveCardObtainedAt(user.id, c.id, data?.obtained_at));
+
       // Update streak
       try {
         const streakRes = await updateStreak.mutateAsync(user.id);
@@ -196,8 +210,14 @@ export const IndexHalloween = () => {
         console.warn('Streak update skipped:', e);
       }
 
-      const newLastAt = consumeDailyTimerCooldown(user.id, cycleHours);
+      const newLastAt = data?.last_daily_card_at || consumeDailyTimerCooldown(user.id, cycleHours);
+      localStorage.setItem(`flipz_last_daily_card_${user.id}`, newLastAt);
       queryClient.setQueryData(['last-daily-card-at', user.id], new Date(newLastAt));
+      window.dispatchEvent(new CustomEvent('flipz_daily_timer_reset', {
+        detail: { lastCollectedAt: newLastAt, cycleHours },
+      }));
+      queryClient.invalidateQueries({ queryKey: ['user-cards'] });
+      queryClient.invalidateQueries({ queryKey: ['user-card-stats'] });
       queryClient.invalidateQueries({ queryKey: ['hasCollectedToday'] });
       queryClient.invalidateQueries({ queryKey: ['last-daily-card-at'] });
       queryClient.invalidateQueries({ queryKey: ['lastDailyCardAt'] });
@@ -207,11 +227,11 @@ export const IndexHalloween = () => {
       setShowPackReveal(true);
       play('packTear');
     } catch (error: any) {
-      toast.error(error.message || t('common.error'));
+      toast.error(error?.message || t('common.error'));
     } finally {
       setIsClaiming(false);
     }
-  }, [user, navigate, isClaiming, storedCards, isChristmas, cycleHours, generatePack, updateStreak, streakData, play, t, queryClient]);
+  }, [user, navigate, isClaiming, storedCards, isChristmas, activeBooster?.id, cycleHours, updateStreak, streakData, play, t, queryClient]);
 
   
 
@@ -238,28 +258,33 @@ export const IndexHalloween = () => {
   const boosterCardCount = Math.max(1, activeBooster?.card_count || 5);
 
   return (
-    <div className="min-h-screen pb-32 relative overflow-hidden">
+    <div className="min-h-screen pb-32 relative overflow-x-hidden">
       {/* Header */}
-      <header className="pb-0 px-4 text-center relative">
-        <div className="absolute top-20 right-4 z-20 flex flex-col items-end gap-2">
+      <header className="pt-2 pb-1 px-4 text-center relative">
+        <div className="flex items-center justify-end min-h-[32px] relative z-20">
           {streakData && <WinstreakBadge streak={streakData.current_streak} />}
+        </div>
+        <div className="mt-1" data-tour="logo">
+          <img 
+            src={flipzLogo} 
+            alt={isChristmas ? "FLIPZ Noël" : "FLIPZ Halloween"} 
+            className={`w-64 sm:w-80 max-w-[78vw] mx-auto transition-all duration-300 ${
+              isChristmas
+                ? 'drop-shadow-[0_0_24px_rgba(34,197,94,0.45)]'
+                : 'drop-shadow-[0_0_24px_rgba(255,102,0,0.5)]'
+            }`} 
+          />
+        </div>
+
+        <p className={`${isChristmas ? 'text-emerald-200/90' : 'text-orange-200/80'} text-sm relative z-10 mt-1 mb-2.5`}>
+          {t('home.subtitle')}
+        </p>
+
+        <div className="flex flex-wrap items-center justify-center gap-1.5 relative z-20 mb-3">
           <CommunityEventBadge isHalloween={!isChristmas} />
           <AdventCalendarBadge />
           <MinigameBadge />
         </div>
-        <div className="translate-y-[10px]" data-tour="logo">
-          <img 
-            src={flipzLogo} 
-            alt={isChristmas ? "FLIPZ Noël" : "FLIPZ Halloween"} 
-            className={`w-80 sm:w-96 max-w-[85vw] mx-auto drop-shadow-[0_0_30px_${
-              isChristmas ? 'rgba(34,197,94,0.45)' : 'rgba(255,102,0,0.5)'
-            }] transition-all duration-300`} 
-          />
-        </div>
-
-        <p className={`${isChristmas ? 'text-emerald-200/90' : 'text-orange-200/80'} text-sm relative z-10 mb-3`}>
-          {t('home.subtitle')}
-        </p>
       </header>
 
       {/* Main Booster Section (Remplace la carte) */}
@@ -271,7 +296,7 @@ export const IndexHalloween = () => {
             <Loader2 className={`w-10 h-10 animate-spin ${isChristmas ? 'text-emerald-400' : 'text-orange-500'}`} />
           </div>
         ) : (
-          <div className="relative mb-4 flex flex-col items-center gap-4">
+          <div className="relative mb-4 flex flex-col items-center gap-3">
             {/* Ambient Halo */}
             <div className={`absolute -inset-10 bg-gradient-radial ${
               isChristmas
@@ -280,7 +305,7 @@ export const IndexHalloween = () => {
             } blur-3xl pointer-events-none`} />
 
             {/* VISUEL MAJESTUEUX DU PACK DE BOOSTER */}
-            <div className="flex flex-col items-center gap-4 animate-in fade-in zoom-in-95 duration-300">
+            <div className="flex flex-col items-center gap-3 animate-in fade-in zoom-in-95 duration-300">
               <div 
                 className={`relative group select-none transition-transform duration-300 ${
                   storedCards > 0 ? 'cursor-pointer active:scale-95 hover:scale-105' : 'opacity-90'
@@ -290,7 +315,7 @@ export const IndexHalloween = () => {
                 <img
                   src={boosterImage}
                   alt={boosterName}
-                  className={`w-72 sm:w-80 md:w-[22rem] max-w-[85vw] h-auto object-contain transition-all duration-300 ${
+                  className={`w-56 sm:w-64 md:w-72 max-w-[72vw] h-auto object-contain transition-all duration-300 ${
                     isChristmas
                       ? "drop-shadow-[0_20px_45px_rgba(34,197,94,0.45)]"
                       : "drop-shadow-[0_20px_45px_rgba(255,102,0,0.6)]"
@@ -300,7 +325,7 @@ export const IndexHalloween = () => {
               </div>
 
               {/* Pastille de stock et cycle déplacée en bas */}
-              <div className="mt-1 mb-1">
+              <div className="mt-1 mb-0.5">
                 <span className={`text-[11px] font-medium px-3.5 py-1 rounded-full border shadow-md ${
                   isChristmas
                     ? "text-amber-200/95 bg-emerald-950/70 border-emerald-500/40"
@@ -341,7 +366,7 @@ export const IndexHalloween = () => {
                   )}
                 </button>
               ) : (
-                <div className="text-center mt-2 space-y-2 flex flex-col items-center">
+                <div className="text-center mt-1 space-y-2 flex flex-col items-center">
                   <p className={`text-xs font-medium px-4 py-1.5 rounded-full border backdrop-blur-sm ${
                     isChristmas
                       ? "text-emerald-200/90 bg-emerald-950/60 border-emerald-500/30"
@@ -366,14 +391,14 @@ export const IndexHalloween = () => {
         packName={boosterName}
       />
 
-      {/* Lottie cat - bottom left */}
-      {catData && (
+      {/* Lottie cat - bottom left (hidden during booster opening) */}
+      {!showPackReveal && catData && (
         <Suspense fallback={null}>
           <div 
-            className="fixed bottom-24 left-4 z-10 cursor-pointer"
+            className="fixed bottom-24 left-3 z-10 cursor-pointer"
             onClick={handleCatClick}
           >
-            <Lottie animationData={catData} loop className="w-28 h-28 sm:w-32 sm:h-32" />
+            <Lottie animationData={catData} loop className="w-20 h-20 sm:w-28 sm:h-28" />
           </div>
 
           {isRunning && catRunData && (
@@ -387,7 +412,7 @@ export const IndexHalloween = () => {
         </Suspense>
       )}
 
-      <Navigation />
+      {!showPackReveal && <Navigation />}
 
       {lostStreak !== null && (
         <StreakLostDialog

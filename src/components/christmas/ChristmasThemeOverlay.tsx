@@ -59,14 +59,14 @@ const ChristmasSnowCanvas = memo(() => {
       motion.removeEventListener('change', sync);
     };
   }, []);
-  return <canvas ref={canvasRef} aria-hidden="true" className="christmas-snowfall fixed inset-0 pointer-events-none z-40 w-full h-full" />;
+  return <canvas ref={canvasRef} aria-hidden="true" className="christmas-snowfall fixed inset-0 pointer-events-none z-30 w-full h-full" />;
 });
 ChristmasSnowCanvas.displayName = 'ChristmasSnowCanvas';
 
 export const ChristmasThemeOverlay = memo(() => (
   <>
     <div className="christmas-world fixed inset-0 pointer-events-none z-[2] overflow-hidden" aria-hidden="true"><img src={midnightImg} alt="" width={1536} height={1024} className="w-full h-full object-cover" /></div>
-    <div className="christmas-frost-edges fixed inset-0 pointer-events-none z-40" aria-hidden="true" />
+    <div className="christmas-frost-edges fixed inset-0 pointer-events-none z-30" aria-hidden="true" />
     <ChristmasSnowCanvas />
   </>
 ));

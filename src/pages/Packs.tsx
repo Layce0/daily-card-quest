@@ -83,22 +83,25 @@ const Packs = () => {
       }>('open-free-pack');
 
       const parsedError = (error as any)?.parsed;
-      const payloadError = parsedError?.error || data?.error;
+      const payloadError = parsedError?.error || data?.error || (error as any)?.message;
       const retryAfter = parsedError?.retryAfter ?? data?.retryAfter ?? 0;
-      const status = (error as any)?.status;
 
-      if (payloadError) {
-        if (parsedError?.code === 'FREE_PACK_RATE_LIMIT' || payloadError.includes('Free pack already claimed today')) {
+      if (error || payloadError) {
+        if (parsedError?.code === 'FREE_PACK_RATE_LIMIT' || payloadError?.includes('Free pack already claimed today')) {
           const hours = Math.max(1, Math.ceil(retryAfter / 3600));
           toast.error(t('packs.alreadyClaimed', { hours }));
           return;
         }
 
-        toast.error(payloadError);
+        toast.error(payloadError || t('packs.serverError'));
         return;
       }
 
       const cards = (data?.cards || []) as GameCard[];
+      if (cards.length === 0) {
+        toast.error(t('packs.serverError'));
+        return;
+      }
       const ownedIds = userCards
         .filter(c => c.count > 0)
         .map(c => c.id);
@@ -248,8 +251,8 @@ const Packs = () => {
     )}>
       {/* Fake Ad Overlay for Web Testing */}
       {showFakeAd && (
-        <div className="fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center">
-          <div className="absolute top-4 right-4 flex items-center gap-2">
+        <div className="fixed inset-0 z-[120] bg-black flex flex-col items-center justify-center">
+          <div className="absolute top-[calc(env(safe-area-inset-top,16px)+0.75rem)] right-4 flex items-center gap-2">
             {fakeAdCountdown <= 0 ? (
               <Button variant="ghost" size="icon" onClick={dismissFakeAd} className="text-white border border-white/30">
                 <X className="w-5 h-5" />
@@ -280,7 +283,7 @@ const Packs = () => {
         onComplete={handlePackAnimationComplete}
       />
 
-      {!isRevealing && (
+      {!isRevealing && !showPackAnimation && !showSummary && (
         <div className="flex flex-wrap items-center justify-center gap-1.5 relative max-w-md mx-auto w-full px-3 pt-2 pb-1 z-20">
           <div className="winter-packs-tabs flex items-center p-1 rounded-full bg-card/90 border border-border shadow-sm backdrop-blur-md" role="group" aria-label="Navigation Packs et Défi">
             <button
@@ -339,11 +342,11 @@ const Packs = () => {
         </div>
       )}
 
-      {view === 'minigame' && !isRevealing ? (
+      {view === 'minigame' && !isRevealing && !showPackAnimation && !showSummary ? (
         <div className="flex-1 px-2 pt-1 pb-20">
           <MinigameSection />
         </div>
-      ) : !isRevealing ? (
+      ) : !isRevealing && !showPackAnimation && !showSummary ? (
         <div className="flex-1 flex flex-col items-center justify-center relative px-4 pb-20 sm:pb-24 pt-1 min-h-0">
           {/* Page title */}
           <div className="winter-pack-heading text-center mb-2 sm:mb-3 z-10 shrink-0">
@@ -371,7 +374,7 @@ const Packs = () => {
 
           {/* Button directly below booster */}
           <div className="flex flex-col items-center z-10 shrink-0 mt-2 sm:mt-3 mb-1">
-            <div className="relative flex h-28 items-center justify-center">
+            <div className="relative flex min-h-14 py-1 items-center justify-center">
               <GlobalGifsOverlay placement="packs-ad" />
               <Button
                 variant={isHalloweenActive ? "halloween" : "gold"}
@@ -414,7 +417,7 @@ const Packs = () => {
           }}
         />
       ) : (
-          <div className="fixed inset-0 z-[60] bg-background flex flex-col items-center justify-center p-4 select-none" style={{ background: isHalloweenActive ? "radial-gradient(ellipse at 50% 60%, #1c0738 0%, #0a0117 60%, #040009 100%)" : "radial-gradient(ellipse at 50% 60%, #13111c 0%, #0a0a0f 60%, #050508 100%)", touchAction: "pan-y" }}
+          <div className="fixed inset-0 z-[110] bg-background flex flex-col items-center justify-center px-4 pt-[calc(env(safe-area-inset-top,16px)+2.5rem)] pb-[calc(env(safe-area-inset-bottom,12px)+4.5rem)] select-none" style={{ background: isHalloweenActive ? "radial-gradient(ellipse at 50% 60%, #1c0738 0%, #0a0117 60%, #040009 100%)" : "radial-gradient(ellipse at 50% 60%, #13111c 0%, #0a0a0f 60%, #050508 100%)", touchAction: "pan-y" }}
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
             onMouseLeave={handleMouseUp}
@@ -423,13 +426,13 @@ const Packs = () => {
               variant="ghost"
               size="icon"
               onClick={handleClose}
-              className="absolute top-4 right-4 z-20 bg-card/80"
+              className="absolute top-[calc(env(safe-area-inset-top,16px)+0.75rem)] right-4 z-30 bg-card/80"
             >
               <X className="w-5 h-5" />
             </Button>
 
             <div
-              className="relative mb-6 cursor-grab active:cursor-grabbing"
+              className="relative mb-4 cursor-grab active:cursor-grabbing"
               onTouchStart={handleTouchStart}
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
@@ -489,7 +492,7 @@ const Packs = () => {
               variant="outline"
               size="sm"
               onClick={() => setShowSummary(true)}
-              className="absolute bottom-6 left-1/2 -translate-x-1/2 gap-2 bg-card/80 backdrop-blur z-20"
+              className="absolute bottom-[calc(env(safe-area-inset-bottom,12px)+1rem)] left-1/2 -translate-x-1/2 gap-2 bg-card/80 backdrop-blur z-30"
             >
               <FastForward className="w-4 h-4" />
               {t('packs.skipReveal')}

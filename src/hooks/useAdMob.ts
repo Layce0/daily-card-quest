@@ -16,8 +16,19 @@ const REWARDED_AD_UNIT_ANDROID = 'ca-app-pub-6710624405927150/1148212433';
 const TEST_REWARDED_AD_UNIT_IOS = 'ca-app-pub-3940256099942544/1712485313';
 const TEST_REWARDED_AD_UNIT_ANDROID = 'ca-app-pub-3940256099942544/5224354917';
 
-const PREPARE_TIMEOUT_MS = 12000;
-const SHOW_TIMEOUT_MS = 60000;
+const PREPARE_TIMEOUT_MS = 8000;
+const SHOW_TIMEOUT_MS = 120000;
+const CONSENT_TIMEOUT_MS = 5000;
+const ATT_TIMEOUT_MS = 8000;
+const INIT_TIMEOUT_MS = 8000;
+
+const withTimeout = <T,>(promise: Promise<T>, ms: number, label: string): Promise<T> =>
+  Promise.race([
+    promise,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error(`[AdMob] ${label} timeout`)), ms)
+    ),
+  ]);
 
 // ---------------------------------------------------------------------------
 // Initialisation (une seule fois par session native)
@@ -30,33 +41,48 @@ const ensureAdMobInitialized = (isTesting: boolean): Promise<boolean> => {
 
   initPromise = (async () => {
     try {
-      // 1. Demande de consentement RGPD / UMP (obligatoire en Europe)
+      // 1. Demande de consentement RGPD / UMP (obligatoire en Europe), bornée dans le temps
       try {
-        const consentInfo = await AdMob.requestConsentInfo();
+        const consentInfo = await withTimeout(
+          AdMob.requestConsentInfo(),
+          CONSENT_TIMEOUT_MS,
+          'requestConsentInfo'
+        );
         if (consentInfo.isConsentFormAvailable && consentInfo.status === AdmobConsentStatus.REQUIRED) {
-          await AdMob.showConsentForm();
+          await withTimeout(
+            AdMob.showConsentForm(),
+            15000,
+            'showConsentForm'
+          );
         }
       } catch (consentError) {
         console.warn('[AdMob] UMP Consent error or not required:', consentError);
       }
 
-      // 2. Sur iOS : Demande de consentement ATT (App Tracking Transparency)
+      // 2. Sur iOS : Demande de consentement ATT séquentielle après UMP (sans collision avec AppDelegate)
       if (Capacitor.getPlatform() === 'ios') {
         try {
-          await AdMob.requestTrackingAuthorization();
+          await withTimeout(
+            AdMob.requestTrackingAuthorization(),
+            ATT_TIMEOUT_MS,
+            'requestTrackingAuthorization'
+          );
         } catch (e) {
           console.warn('[AdMob] ATT request failed or unsupported:', e);
         }
       }
 
       // 3. Initialisation du SDK AdMob avec restriction du contenu publicitaire
-      // Conforme aux règles Google Play / Content Rating (PEGI 3 / Tout Public)
-      await AdMob.initialize({
-        initializeForTesting: isTesting,
-        maxAdContentRating: MaxAdContentRating.General, // Limite strictement aux pubs Tout Public (G / PEGI 3)
-        tagForChildDirectedTreatment: false, // Désactivé : l'application convient à tous les âges mais ne cible pas exclusivement les enfants
-        tagForUnderAgeOfConsent: false,
-      });
+      await withTimeout(
+        AdMob.initialize({
+          initializeForTesting: isTesting,
+          maxAdContentRating: MaxAdContentRating.General,
+          tagForChildDirectedTreatment: false,
+          tagForUnderAgeOfConsent: false,
+        }),
+        INIT_TIMEOUT_MS,
+        'initialize'
+      );
       console.log('[AdMob] Initialized');
       return true;
     } catch (error) {
@@ -69,29 +95,19 @@ const ensureAdMobInitialized = (isTesting: boolean): Promise<boolean> => {
   return initPromise;
 };
 
-const withTimeout = <T,>(promise: Promise<T>, ms: number, label: string): Promise<T> =>
-  Promise.race([
-    promise,
-    new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error(`[AdMob] ${label} timeout`)), ms)
-    ),
-  ]);
-
 // ---------------------------------------------------------------------------
 // Hook
 // ---------------------------------------------------------------------------
 export const useAdMob = () => {
   const [isLoading, setIsLoading] = useState(false);
   const isNative = Capacitor.isNativePlatform();
-  // Mode test actif uniquement en environnement de développement local (Vite dev)
-  // En production sur téléphone, tout le monde (joueurs, modos, admins) reçoit les vraies pubs
   const isTestMode = import.meta.env.DEV;
 
   // État de préchargement de la vidéo récompensée
   const isAdReadyRef = useRef<boolean>(false);
-  // État miroir pour les consommateurs React : une ref seule ne re-déclenche pas de rendu
   const [isAdReady, setIsAdReady] = useState<boolean>(false);
-  const isPreloadingRef = useRef<boolean>(false);
+  const preloadPromiseRef = useRef<Promise<boolean> | null>(null);
+  const retryAttemptRef = useRef<number>(0);
   const preloadRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const getAdOptions = useCallback((): RewardAdOptions => {
@@ -102,42 +118,52 @@ export const useAdMob = () => {
     return { adId, isTesting: isTestMode };
   }, [isTestMode]);
 
-  // Fonction de préchargement automatique en tâche de fond
-  const preloadRewardedAd = useCallback(async () => {
-    if (!isNative || isPreloadingRef.current || isAdReadyRef.current) return;
-    
-    const initialized = await ensureAdMobInitialized(isTestMode);
-    if (!initialized) return;
+  // Fonction de préchargement automatique en tâche de fond (dédupliquée)
+  const preloadRewardedAd = useCallback((): Promise<boolean> => {
+    if (!isNative) return Promise.resolve(false);
+    if (isAdReadyRef.current) return Promise.resolve(true);
+    if (preloadPromiseRef.current) return preloadPromiseRef.current;
 
-    isPreloadingRef.current = true;
-    try {
-      console.log('[AdMob] Preloading rewarded video in background...');
-      await withTimeout(
-        AdMob.prepareRewardVideoAd(getAdOptions()),
-        PREPARE_TIMEOUT_MS,
-        'preloadRewardVideoAd'
-      );
-      isAdReadyRef.current = true;
-      setIsAdReady(true);
-      console.log('[AdMob] Rewarded video successfully preloaded & ready!');
-    } catch (error) {
-      console.warn('[AdMob] Preload failed (retrying in 20s):', error);
-      isAdReadyRef.current = false;
-      setIsAdReady(false);
-      // Retente discrètement dans 20 secondes si le réseau ou AdMob était temporairement indisponible
-      if (preloadRetryTimerRef.current) clearTimeout(preloadRetryTimerRef.current);
-      preloadRetryTimerRef.current = setTimeout(() => {
-        preloadRewardedAd();
-      }, 20_000);
-    } finally {
-      isPreloadingRef.current = false;
-    }
+    const task = (async () => {
+      const initialized = await ensureAdMobInitialized(isTestMode);
+      if (!initialized) return false;
+
+      try {
+        console.log('[AdMob] Preloading rewarded video in background...');
+        await withTimeout(
+          AdMob.prepareRewardVideoAd(getAdOptions()),
+          PREPARE_TIMEOUT_MS,
+          'preloadRewardVideoAd'
+        );
+        isAdReadyRef.current = true;
+        retryAttemptRef.current = 0;
+        setIsAdReady(true);
+        console.log('[AdMob] Rewarded video successfully preloaded & ready!');
+        return true;
+      } catch (error) {
+        retryAttemptRef.current += 1;
+        const retryDelay = Math.min(20_000, 3000 * retryAttemptRef.current);
+        console.warn(`[AdMob] Preload failed (retrying in ${retryDelay / 1000}s):`, error);
+        isAdReadyRef.current = false;
+        setIsAdReady(false);
+        if (preloadRetryTimerRef.current) clearTimeout(preloadRetryTimerRef.current);
+        preloadRetryTimerRef.current = setTimeout(() => {
+          void preloadRewardedAd();
+        }, retryDelay);
+        return false;
+      } finally {
+        preloadPromiseRef.current = null;
+      }
+    })();
+
+    preloadPromiseRef.current = task;
+    return task;
   }, [isNative, isTestMode, getAdOptions]);
 
   // Initialise et lance le préchargement dès l'arrivée sur l'app
   useEffect(() => {
     if (isNative) {
-      preloadRewardedAd();
+      void preloadRewardedAd();
     }
     return () => {
       if (preloadRetryTimerRef.current) {
@@ -185,14 +211,22 @@ export const useAdMob = () => {
   const showNativeRewardedAd = useCallback(async (): Promise<boolean> => {
     const initialized = await ensureAdMobInitialized(isTestMode);
     if (!initialized) {
-      // AdMob non disponible sur cet appareil → pas de pub → pas de récompense
       return false;
+    }
+
+    // Si un préchargement est déjà en cours, l'attendre au lieu de lancer un second prepare en parallèle
+    if (preloadPromiseRef.current) {
+      await preloadPromiseRef.current;
     }
 
     return new Promise<boolean>(async (resolve) => {
       let settled = false;
       let rewardEarned = false;
+      let adShowed = false;
+      let isPreparing = false;
       let dismissTimeout: ReturnType<typeof setTimeout> | null = null;
+      let postRewardFallbackTimer: ReturnType<typeof setTimeout> | null = null;
+      let safetyTimer: ReturnType<typeof setTimeout> | null = null;
       const handles: PluginListenerHandle[] = [];
 
       const cleanup = () => {
@@ -200,9 +234,16 @@ export const useAdMob = () => {
           clearTimeout(dismissTimeout);
           dismissTimeout = null;
         }
+        if (postRewardFallbackTimer) {
+          clearTimeout(postRewardFallbackTimer);
+          postRewardFallbackTimer = null;
+        }
+        if (safetyTimer) {
+          clearTimeout(safetyTimer);
+          safetyTimer = null;
+        }
         handles.forEach((h) => h.remove().catch(() => {}));
         handles.length = 0;
-        clearTimeout(safetyTimer);
       };
 
       const settle = (result: boolean) => {
@@ -210,24 +251,27 @@ export const useAdMob = () => {
         settled = true;
         cleanup();
         setIsLoading(false);
-        // Marque l'annonce comme consommée et lance immédiatement le préchargement de la suivante
         isAdReadyRef.current = false;
         setIsAdReady(false);
-        preloadRewardedAd();
+        void preloadRewardedAd();
         resolve(result);
       };
 
-      // Timer de sécurité : si la pub se bloque, débloque après 60s.
-      // La récompense n'est créditée que si l'événement Rewarded a été reçu —
-      // jamais en cas de simple blocage, sinon la récompense serait gratuite.
-      const safetyTimer = setTimeout(() => {
-        console.warn('[AdMob] show safety timeout — settle with earned reward:', rewardEarned);
-        settle(rewardEarned);
-      }, 60_000);
+      const schedulePostRewardFallback = () => {
+        if (postRewardFallbackTimer || settled) return;
+        // Attend normalement Dismissed pour ne pas démarrer le pack sous la pub encore affichée,
+        // avec filet de sécurité si l'événement Dismissed n'est pas relayé.
+        postRewardFallbackTimer = setTimeout(() => {
+          settle(true);
+        }, 4000);
+      };
 
       // 1. Enregistrement de tous les listeners
       try {
         handles.push(
+          await AdMob.addListener(RewardAdPluginEvents.Showed, () => {
+            adShowed = true;
+          }),
           await AdMob.addListener(RewardAdPluginEvents.Rewarded, (reward) => {
             console.log('[AdMob] User rewarded event received:', reward);
             rewardEarned = true;
@@ -235,6 +279,8 @@ export const useAdMob = () => {
               clearTimeout(dismissTimeout);
               dismissTimeout = null;
               settle(true);
+            } else {
+              schedulePostRewardFallback();
             }
           }),
           await AdMob.addListener(RewardAdPluginEvents.Dismissed, () => {
@@ -243,22 +289,27 @@ export const useAdMob = () => {
               settle(true);
               return;
             }
-            // Période de grâce de 1.2s : laisse le temps au pont Capacitor de transmettre
-            // l'événement Rewarded ou la résolution de showRewardVideoAd avant de trancher.
+            // Période de grâce de 2s pour le pont Capacitor iOS/Android
             if (!dismissTimeout) {
               dismissTimeout = setTimeout(() => {
                 console.log('[AdMob] Dismiss grace timeout ended, rewardEarned:', rewardEarned);
                 settle(rewardEarned);
-              }, 1200);
+              }, 2000);
             }
           }),
           await AdMob.addListener(RewardAdPluginEvents.FailedToLoad, (error) => {
-            console.warn('[AdMob] FailedToLoad — pub non chargée, pas de récompense:', error);
-            settle(false);
+            console.warn('[AdMob] FailedToLoad:', error);
+            if (isPreparing && !adShowed) {
+              settle(false);
+            }
           }),
           await AdMob.addListener(RewardAdPluginEvents.FailedToShow, (error) => {
-            console.warn('[AdMob] FailedToShow — pub non affichée, pas de récompense:', error);
-            settle(false);
+            console.warn('[AdMob] FailedToShow:', error);
+            isAdReadyRef.current = false;
+            setIsAdReady(false);
+            if (!rewardEarned) {
+              settle(false);
+            }
           }),
         );
       } catch (e) {
@@ -267,26 +318,46 @@ export const useAdMob = () => {
         return;
       }
 
-      // 2. Si pas déjà préchargée, on la prépare maintenant
-      if (!isAdReadyRef.current) {
+      const prepareNow = async (): Promise<boolean> => {
+        isPreparing = true;
         try {
-          console.log('[AdMob] Ad was not preloaded, preparing on the fly...');
+          console.log('[AdMob] Preparing reward video ad...');
           await withTimeout(
             AdMob.prepareRewardVideoAd(getAdOptions()),
             PREPARE_TIMEOUT_MS,
             'prepareRewardVideoAd'
           );
+          isAdReadyRef.current = true;
+          setIsAdReady(true);
+          return true;
         } catch (error) {
-          console.warn('[AdMob] prepare failed (no fill / timeout) — pas de récompense:', error);
+          console.warn('[AdMob] prepare failed:', error);
+          isAdReadyRef.current = false;
+          setIsAdReady(false);
+          return false;
+        } finally {
+          isPreparing = false;
+        }
+      };
+
+      // 2. Si pas déjà préchargée, on la prépare maintenant
+      if (!isAdReadyRef.current) {
+        const prepared = await prepareNow();
+        if (!prepared) {
           settle(false);
           return;
         }
       }
 
-      // 3. Affichage immédiat (instantané grâce au preload)
       if (settled) { cleanup(); return; }
 
-      try {
+      // Démarre le timer de sécurité uniquement au moment de l'affichage (120s pour pubs longues iOS)
+      safetyTimer = setTimeout(() => {
+        console.warn('[AdMob] show safety timeout — settle with earned reward:', rewardEarned);
+        settle(rewardEarned);
+      }, SHOW_TIMEOUT_MS);
+
+      const attemptShow = async (): Promise<boolean> => {
         console.log('[AdMob] Showing reward video ad...');
         const rewardItem = await AdMob.showRewardVideoAd();
         console.log('[AdMob] showRewardVideoAd resolved with:', rewardItem);
@@ -295,17 +366,44 @@ export const useAdMob = () => {
           if (dismissTimeout) {
             clearTimeout(dismissTimeout);
             dismissTimeout = null;
+            settle(true);
+          } else {
+            schedulePostRewardFallback();
           }
-          settle(true);
         }
+        return true;
+      };
+
+      // 3. Affichage (avec 1 retry automatique si l'annonce préchargée avait expiré)
+      try {
+        await attemptShow();
       } catch (error) {
-        console.warn('[AdMob] showRewardVideoAd finished / closed:', error);
+        console.warn('[AdMob] showRewardVideoAd error:', error);
         if (rewardEarned) {
           settle(true);
+          return;
+        }
+        if (!adShowed && !settled) {
+          isAdReadyRef.current = false;
+          setIsAdReady(false);
+          const reprepared = await prepareNow();
+          if (reprepared && !settled) {
+            try {
+              await attemptShow();
+              return;
+            } catch (retryErr) {
+              console.warn('[AdMob] retry showRewardVideoAd error:', retryErr);
+            }
+          }
+        }
+        if (rewardEarned) {
+          settle(true);
+        } else if (!adShowed) {
+          settle(false);
         } else if (!dismissTimeout) {
           dismissTimeout = setTimeout(() => {
             settle(rewardEarned);
-          }, 1200);
+          }, 2000);
         }
       }
     });

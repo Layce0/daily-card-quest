@@ -639,7 +639,7 @@ export const useHasCollectedToday = (userId: string | undefined, cardId?: string
     hasCollected = undefined;
     storedCards = 0;
   } else if (query.data) {
-    const cooldownMs = 1 * 60 * 60 * 1000; // 1h
+    const cooldownMs = Math.max(1, cooldownHours) * 60 * 60 * 1000;
     const elapsed = Date.now() - query.data.getTime();
     storedCards = Math.min(2, Math.max(0, Math.floor(elapsed / cooldownMs)));
     hasCollected = storedCards === 0;
