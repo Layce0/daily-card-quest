@@ -167,6 +167,47 @@ Deno.serve(async (req) => {
         );
       }
 
+      // Draw card pool before mutating cooldown so missing/empty pools never consume a booster
+      const effectiveBoosterId = boosterId || CHRISTMAS_BOOSTER_ID;
+      const { data: bcLinks, error: bcErr } = await adminClient
+        .from("booster_cards")
+        .select("card_id, rarity, custom_rarity, drop_rate")
+        .eq("booster_id", effectiveBoosterId);
+      if (bcErr) throw bcErr;
+
+      const bcMap = new Map((bcLinks || []).map((bc: any) => [bc.card_id, bc]));
+      const linkedCardIds = (bcLinks || []).map((bc: any) => bc.card_id).filter(Boolean);
+
+      let poolQuery = adminClient.from("cards").select("*");
+      if (linkedCardIds.length > 0) {
+        poolQuery = poolQuery.or(`booster_id.eq.${effectiveBoosterId},id.in.(${linkedCardIds.join(",")})`);
+      } else if (useChristmas) {
+        poolQuery = poolQuery.or(`booster_id.eq.${effectiveBoosterId},custom_rarity.ilike.%noel%,custom_rarity.ilike.%noël%`);
+      } else {
+        poolQuery = poolQuery.eq("booster_id", effectiveBoosterId);
+      }
+
+      let { data: pool, error: poolErr } = await poolQuery.lte("release_date", today);
+      if (poolErr) throw poolErr;
+
+      if (!pool || pool.length === 0) {
+        const { data: fallbackPool, error: fallbackErr } = await adminClient
+          .from("cards")
+          .select("*")
+          .is("booster_id", null)
+          .lte("release_date", today);
+        if (fallbackErr) throw fallbackErr;
+        pool = fallbackPool || [];
+      }
+
+      if (!pool || pool.length === 0) {
+        return new Response(
+          JSON.stringify({ error: "Aucune carte disponible" }),
+          { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const selectedCards = drawWeightedCards(pool, bcMap, cardCount, booster);
       const nextLastAt =
         storedCards >= 2
           ? new Date(now.getTime() - cooldownMs).toISOString()
@@ -188,47 +229,20 @@ Deno.serve(async (req) => {
         );
       }
 
-      const effectiveBoosterId = boosterId || CHRISTMAS_BOOSTER_ID;
-      const { data: bcLinks } = await adminClient
-        .from("booster_cards")
-        .select("card_id, rarity, custom_rarity, drop_rate")
-        .eq("booster_id", effectiveBoosterId);
-      const bcMap = new Map((bcLinks || []).map((bc: any) => [bc.card_id, bc]));
-      const linkedCardIds = (bcLinks || []).map((bc: any) => bc.card_id).filter(Boolean);
-
-      let poolQuery = adminClient.from("cards").select("*");
-      if (linkedCardIds.length > 0) {
-        poolQuery = poolQuery.or(`booster_id.eq.${effectiveBoosterId},id.in.(${linkedCardIds.join(",")})`);
-      } else if (useChristmas) {
-        poolQuery = poolQuery.or(`booster_id.eq.${effectiveBoosterId},custom_rarity.ilike.%noel%,custom_rarity.ilike.%noël%`);
-      } else {
-        poolQuery = poolQuery.eq("booster_id", effectiveBoosterId);
-      }
-
-      let { data: pool } = await poolQuery.lte("release_date", today);
-      if (!pool || pool.length === 0) {
-        const { data: fallbackPool } = await adminClient
-          .from("cards")
-          .select("*")
-          .is("booster_id", null)
-          .lte("release_date", today);
-        pool = fallbackPool || [];
-      }
-
-      if (!pool || pool.length === 0) {
-        return new Response(
-          JSON.stringify({ error: "Aucune carte disponible" }),
-          { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-
-      const selectedCards = drawWeightedCards(pool, bcMap, cardCount, booster);
       const obtainedAt = now.toISOString();
       const { error: insertErr } = await adminClient
         .from("user_cards")
         .insert(selectedCards.map((c: any) => ({ user_id: userId, card_id: c.id, obtained_at: obtainedAt })));
 
-      if (insertErr) throw insertErr;
+      if (insertErr) {
+        // Restore previous cooldown if card insertion failed so the player never loses their booster
+        await adminClient
+          .from("profiles")
+          .update({ last_daily_card_at: prevLastAt })
+          .eq("id", userId)
+          .eq("last_daily_card_at", nextLastAt);
+        throw insertErr;
+      }
 
       return new Response(
         JSON.stringify({

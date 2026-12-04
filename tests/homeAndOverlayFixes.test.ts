@@ -51,3 +51,12 @@ test('PackOpeningAnimation, PackRevealFlow, and PackSummary sit above safe-area 
   assert.match(reveal, /env\(safe-area-inset-top/);
   assert.match(summary, /z-\[115\]/);
 });
+
+test('collect-daily-card draws booster pool before mutating cooldown and rolls back on insert failure', () => {
+  const src = read('supabase/functions/collect-daily-card/index.ts');
+  const poolIndex = src.indexOf('const selectedCards = drawWeightedCards');
+  const updateIndex = src.indexOf('.update({ last_daily_card_at: nextLastAt })');
+  const insertIndex = src.indexOf('.from("user_cards")');
+  const rollbackIndex = src.indexOf('.update({ last_daily_card_at: prevLastAt })');
+  assert.ok(poolIndex > 0 && updateIndex > poolIndex && insertIndex > updateIndex && rollbackIndex > insertIndex);
+});
