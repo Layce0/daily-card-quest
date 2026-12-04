@@ -52,11 +52,22 @@ test('PackOpeningAnimation, PackRevealFlow, and PackSummary sit above safe-area 
   assert.match(summary, /z-\[115\]/);
 });
 
-test('collect-daily-card draws booster pool before mutating cooldown and rolls back on insert failure', () => {
+test('collect-daily-card delivers the home booster through one atomic service-only RPC', () => {
   const src = read('supabase/functions/collect-daily-card/index.ts');
-  const poolIndex = src.indexOf('const selectedCards = drawWeightedCards');
-  const updateIndex = src.indexOf('.update({ last_daily_card_at: nextLastAt })');
-  const insertIndex = src.indexOf('.from("user_cards")');
-  const rollbackIndex = src.indexOf('.update({ last_daily_card_at: prevLastAt })');
-  assert.ok(poolIndex > 0 && updateIndex > poolIndex && insertIndex > updateIndex && rollbackIndex > insertIndex);
+  const boosterBlock = src.slice(src.indexOf('mode === "christmas_booster" || mode === "event_booster"'), src.indexOf('let cards: any[] = [];'));
+  const draw = boosterBlock.indexOf('const selectedCards = drawWeightedCards');
+  const commit = boosterBlock.indexOf('.rpc("collect_booster_cards"');
+  assert.ok(draw > 0 && commit > draw);
+  // No separate cooldown write or card insert may remain outside the transaction.
+  assert.doesNotMatch(boosterBlock, /\.update\(|\.insert\(/);
+
+  const sql = read('drizzle/migrations/0019_atomic_booster_collect.sql');
+  const lock = sql.indexOf('FROM public.profiles WHERE id = _user_id FOR UPDATE');
+  const cooldown = sql.indexOf("'status', 'cooldown'");
+  const insert = sql.indexOf('INSERT INTO public.user_cards');
+  const update = sql.indexOf('UPDATE public.profiles SET last_daily_card_at');
+  assert.ok(lock > 0 && cooldown > lock && insert > cooldown && update > insert);
+  assert.doesNotMatch(sql, /EXCEPTION\s+WHEN/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.collect_booster_cards\(uuid, uuid\[\], integer\) FROM PUBLIC, anon, authenticated/);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.collect_booster_cards\(uuid, uuid\[\], integer\) TO service_role/);
 });

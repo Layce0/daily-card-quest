@@ -134,6 +134,13 @@
       "when": 1796279598091,
       "tag": "0018_restore_advent_atomic_claim",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796406335252,
+      "tag": "0019_atomic_booster_collect",
+      "breakpoints": true
     }
   ]
 }
