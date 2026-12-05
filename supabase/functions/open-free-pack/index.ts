@@ -122,22 +122,30 @@ Deno.serve(async (req) => {
 
     // Free packs are unlimited — no cooldown
 
-    // Fetch cards
-    const { data: cards, error: cardsError } = await supabaseAdmin.from('cards').select('*').is('booster_id', null);
-    if (cardsError) throw cardsError;
+    // Fetch cards, active boost lookups, challenge boosts, and probability table in parallel
+    const nowIso = new Date().toISOString();
+    const [cardsRes, redemptionsRes, wsClaimsRes, challengeBoosts, probRes] = await Promise.all([
+      supabaseAdmin.from('cards').select('*').is('booster_id', null),
+      supabaseAdmin.from('code_redemptions').select('code_id, boost_expires_at').eq('user_id', userId).gt('boost_expires_at', nowIso),
+      supabaseAdmin.from('winstreak_claims').select('reward_id, boost_expires_at').eq('user_id', userId).gt('boost_expires_at', nowIso),
+      readChallengeBoosts(supabaseAdmin, userId),
+      supabaseAdmin.from('pack_probability_tables').select('*').eq('pack_type', 'free'),
+    ]);
+
+    if (cardsRes.error) throw cardsRes.error;
+    const cards = cardsRes.data;
     if (!cards || cards.length === 0) {
       return new Response(JSON.stringify({ error: 'No cards available' }), {
         status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
     }
+    if (probRes.error) throw probRes.error;
+    const probRows = probRes.data;
 
-    // Check for active boosts (luck + pack) from codes AND winstreak
     let luckMultiplier = 1;
     let bonusCards = 0;
     let cardMultiplier = 1;
-    const nowIso = new Date().toISOString();
 
-    // Helper to process boost entries
     const applyBoost = (rewardType: string, config: Record<string, any>) => {
       if (rewardType === 'boost_luck' && config?.multiplier) {
         luckMultiplier = Math.max(luckMultiplier, config.multiplier);
@@ -148,45 +156,21 @@ Deno.serve(async (req) => {
       }
     };
 
-    // 1. Code redemption boosts
-    const { data: activeRedemptions } = await supabaseAdmin
-      .from('code_redemptions')
-      .select('code_id, boost_expires_at')
-      .eq('user_id', userId)
-      .gt('boost_expires_at', nowIso);
+    const codeIds = (redemptionsRes.data || []).map((r: any) => r.code_id);
+    const rewardIds = (wsClaimsRes.data || []).map((c: any) => c.reward_id);
 
-    if (activeRedemptions && activeRedemptions.length > 0) {
-      const codeIds = activeRedemptions.map((r: any) => r.code_id);
-      const { data: codes } = await supabaseAdmin
-        .from('reward_codes')
-        .select('id, reward_type, reward_config')
-        .in('id', codeIds);
+    const [codesRes, rewardsRes] = await Promise.all([
+      codeIds.length > 0
+        ? supabaseAdmin.from('reward_codes').select('id, reward_type, reward_config').in('id', codeIds)
+        : Promise.resolve({ data: [] as any[] }),
+      rewardIds.length > 0
+        ? supabaseAdmin.from('winstreak_rewards').select('id, reward_type, reward_config').in('id', rewardIds)
+        : Promise.resolve({ data: [] as any[] }),
+    ]);
 
-      (codes || []).forEach((code: any) => {
-        applyBoost(code.reward_type, code.reward_config as Record<string, any>);
-      });
-    }
+    (codesRes.data || []).forEach((code: any) => applyBoost(code.reward_type, code.reward_config as Record<string, any>));
+    (rewardsRes.data || []).forEach((r: any) => applyBoost(r.reward_type, r.reward_config as Record<string, any>));
 
-    // 2. Winstreak boosts
-    const { data: wsClaims } = await supabaseAdmin
-      .from('winstreak_claims')
-      .select('reward_id, boost_expires_at')
-      .eq('user_id', userId)
-      .gt('boost_expires_at', nowIso);
-
-    if (wsClaims && wsClaims.length > 0) {
-      const rewardIds = wsClaims.map((c: any) => c.reward_id);
-      const { data: rewards } = await supabaseAdmin
-        .from('winstreak_rewards')
-        .select('id, reward_type, reward_config')
-        .in('id', rewardIds);
-
-      (rewards || []).forEach((r: any) => {
-        applyBoost(r.reward_type, r.reward_config as Record<string, any>);
-      });
-    }
-
-    const challengeBoosts = await readChallengeBoosts(supabaseAdmin, userId);
     luckMultiplier = Math.max(luckMultiplier, challengeBoosts.luck);
     bonusCards = Math.max(bonusCards, challengeBoosts.bonus);
     cardMultiplier = Math.max(cardMultiplier, challengeBoosts.count);
@@ -194,14 +178,6 @@ Deno.serve(async (req) => {
     // Apply pack boost to card count
     let finalCardCount = 5; // free pack = 5 cards
     finalCardCount = Math.round(finalCardCount * cardMultiplier) + bonusCards;
-
-    // Fetch probability tables from database
-    const { data: probRows, error: probError } = await supabaseAdmin
-      .from('pack_probability_tables')
-      .select('*')
-      .eq('pack_type', 'free');
-
-    if (probError) throw probError;
 
     // Build lookup: { luck_multiplier: { rarity: rate } }
     const dbTable: Record<number, Record<string, number>> = {};

@@ -1347,6 +1347,68 @@
     animation: page-flip-prev 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
     backface-visibility: hidden;
   }
+
+  @keyframes collection-card-land {
+    0% {
+      opacity: 0;
+      transform: translate3d(0, -34px, 0) scale(1.18) rotate(-3deg);
+      filter: brightness(1.35);
+    }
+    58% {
+      opacity: 1;
+      transform: translate3d(0, 4px, 0) scale(0.97) rotate(0.6deg);
+      filter: brightness(1.1);
+    }
+    100% {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+      filter: brightness(1);
+    }
+  }
+
+  @keyframes collection-slot-impact {
+    0% {
+      opacity: 0;
+      transform: scale(0.84);
+    }
+    30% {
+      opacity: 0.92;
+      transform: scale(1.03);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.18);
+    }
+  }
+
+  @keyframes collection-sheen {
+    0% {
+      opacity: 0;
+      transform: translateX(-130%) skewX(-18deg);
+    }
+    20% {
+      opacity: 0.85;
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(190%) skewX(-18deg);
+    }
+  }
+
+  .animate-collection-land {
+    will-change: transform, opacity;
+    animation: collection-card-land 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-collection-impact {
+    will-change: transform, opacity;
+    animation: collection-slot-impact 0.9s ease-out both;
+  }
+
+  .animate-collection-sheen {
+    will-change: transform, opacity;
+    animation: collection-sheen 0.85s ease-out both;
+  }
 }
 
 /* Hide scrollbars utility */

@@ -102,20 +102,26 @@ export const CollectionBook = memo(({ allCards, userCards, collectedCardIds, car
             flipDirection === 'prev' && "animate-page-flip-prev"
           )}
         >
-          {currentCards.map((card) => {
-            const isCollected = collectedCardIds.has(card.id);
-            const count = cardCountMap.get(card.id) || 0;
-            return (
-              <CardSlot 
-                key={card.id} 
-                card={card} 
-                isCollected={isCollected}
-                count={count}
-                isNew={newCardIds?.has(card.id) ?? false}
-                onClick={isCollected ? () => handleCardClick(card, count) : undefined}
-              />
-            );
-          })}
+          {(() => {
+            let newSlotOrder = 0;
+            return currentCards.map((card) => {
+              const isCollected = collectedCardIds.has(card.id);
+              const count = cardCountMap.get(card.id) || 0;
+              const isNew = isCollected && (newCardIds?.has(card.id) ?? false);
+              const delayMs = isNew ? newSlotOrder++ * 110 : 0;
+              return (
+                <CardSlot 
+                  key={card.id} 
+                  card={card} 
+                  isCollected={isCollected}
+                  count={count}
+                  isNew={isNew}
+                  arrivalDelayMs={delayMs}
+                  onClick={isCollected ? () => handleCardClick(card, count) : undefined}
+                />
+              );
+            });
+          })()}
           
           {Array.from({ length: Math.max(0, cardsPerPage - currentCards.length) }).map((_, i) => (
             <EmptySlot key={`empty-${i}`} />
@@ -158,7 +164,7 @@ export const CollectionBook = memo(({ allCards, userCards, collectedCardIds, car
 CollectionBook.displayName = 'CollectionBook';
 
 // Card slot component — memoized
-const CardSlot = memo(({ card, isCollected, count, isNew, onClick }: { card: GameCard; isCollected: boolean; count: number; isNew?: boolean; onClick?: () => void }) => {
+const CardSlot = memo(({ card, isCollected, count, isNew, arrivalDelayMs = 0, onClick }: { card: GameCard; isCollected: boolean; count: number; isNew?: boolean; arrivalDelayMs?: number; onClick?: () => void }) => {
   const { t } = useTranslation();
   const { getTitle } = useLocalizedCard();
   const rarityConfig = RARITY_CONFIG[card.rarity] ?? RARITY_CONFIG['common'];
@@ -182,15 +188,26 @@ const CardSlot = memo(({ card, isCollected, count, isNew, onClick }: { card: Gam
     <div
       className={cn(
         "relative group cursor-pointer",
-        isNew && "animate-in fade-in zoom-in-95 duration-500"
+        isNew && "animate-collection-land"
       )}
+      style={isNew ? { animationDelay: `${arrivalDelayMs}ms` } : undefined}
       onClick={onClick}
     >
+      {isNew && (
+        <div
+          aria-hidden="true"
+          className="absolute -inset-2 rounded-2xl border-2 border-amber-300/90 pointer-events-none animate-collection-impact"
+          style={{
+            animationDelay: `${arrivalDelayMs + 220}ms`,
+            boxShadow: `0 0 22px ${isChristmasCard ? 'rgba(251,191,36,0.75)' : cardDisplayColor(card)}`,
+          }}
+        />
+      )}
       <div 
         className={cn(
           "absolute -inset-1 rounded-xl opacity-50 group-hover:opacity-100 transition-opacity blur-sm",
           card.rarity === 'legendary' && "animate-glow-pulse",
-          isNew && "opacity-90"
+          isNew && "opacity-95"
         )}
         style={{ background: isChristmasCard ? '#991b1b' : cardDisplayColor(card) }}
       />
@@ -199,10 +216,20 @@ const CardSlot = memo(({ card, isCollected, count, isNew, onClick }: { card: Gam
         className={cn(
           "relative rounded-xl overflow-hidden bg-card card-shadow aspect-[3/4] transition-shadow duration-700",
           isChristmasCard ? "christmas-card-double-border" : "border-2",
-          isNew && "ring-2 ring-primary/80 ring-offset-2 ring-offset-background"
+          isNew && "ring-2 ring-amber-300/90 ring-offset-2 ring-offset-background"
         )}
         style={isChristmasCard ? undefined : { borderColor: cardDisplayColor(card) }}
       >
+        {isNew && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-y-0 w-1/2 pointer-events-none z-20 animate-collection-sheen"
+            style={{
+              animationDelay: `${arrivalDelayMs + 260}ms`,
+              background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent)',
+            }}
+          />
+        )}
         {isChristmasCard && <ChristmasCardSnowOverlay />}
         <div className="absolute inset-0 overflow-hidden">
           <img 

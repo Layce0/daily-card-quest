@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -38,6 +39,7 @@ const Packs = () => {
   const { t } = useTranslation();
   const { showRewardedAd, showFakeAd, fakeAdCountdown, dismissFakeAd, isAdReady } = useAdMob();
   const [isWatchingAd, setIsWatchingAd] = useState(false);
+  const [isClaimingPack, setIsClaimingPack] = useState(false);
   const [revealedCards, setRevealedCards] = useState<GameCard[]>([]);
   const [showPackReveal, setShowPackReveal] = useState(false);
   const [ownedSnapshot, setOwnedSnapshot] = useState<Set<string>>(new Set());
@@ -46,7 +48,7 @@ const Packs = () => {
   const { play } = useSfx();
 
   const handleWatchAd = useCallback(async () => {
-    if (isWatchingAd) return;
+    if (isWatchingAd || isClaimingPack) return;
     if (!user) {
       const session = await startGuestSession();
       if (!session?.user) {
@@ -57,12 +59,16 @@ const Packs = () => {
 
     setIsWatchingAd(true);
     const adWatched = await showRewardedAd();
-    setIsWatchingAd(false);
 
     if (!adWatched) {
+      setIsWatchingAd(false);
       toast.error(t('packs.adError'));
       return;
     }
+
+    // Transition immediately into pack stage with zero dead gap while open-free-pack runs
+    setIsClaimingPack(true);
+    setIsWatchingAd(false);
 
     try {
       const { data, error } = await invokeEdgeFunction<{
@@ -103,8 +109,10 @@ const Packs = () => {
       queryClient.invalidateQueries({ queryKey: ['user-card-stats'] });
     } catch {
       toast.error(t('packs.serverError'));
+    } finally {
+      setIsClaimingPack(false);
     }
-  }, [user, startGuestSession, isWatchingAd, showRewardedAd, t, userCards, play, queryClient]);
+  }, [user, startGuestSession, isWatchingAd, isClaimingPack, showRewardedAd, t, userCards, play, queryClient]);
 
   const handleCloseReveal = useCallback(() => {
     if (revealedCards.length > 0) {
@@ -221,6 +229,29 @@ const Packs = () => {
           </div>
         </div>
       )}
+
+      {/* Instant stage transition while fetching pack from server right after ad */}
+      {isClaimingPack && !showPackReveal && (() => {
+        const stage = (
+          <div
+            data-pack-reveal="true"
+            className="fixed inset-0 z-[110] flex flex-col items-center justify-center gap-5 px-4"
+            style={{ background: 'radial-gradient(ellipse at 50% 60%, #1a0535 0%, #0d0019 50%, #060008 100%)' }}
+          >
+            <img
+              src={packBoosterImg}
+              alt="Pack Flipz"
+              className="w-60 sm:w-72 max-h-[42dvh] object-contain animate-pulse drop-shadow-[0_0_32px_hsl(var(--primary)/0.6)]"
+              draggable={false}
+            />
+            <div className="flex items-center gap-2.5 text-amber-200 font-display text-lg">
+              <Loader2 className="w-5 h-5 animate-spin text-primary" />
+              <span>{t('packs.preparingReward')}</span>
+            </div>
+          </div>
+        );
+        return typeof document !== 'undefined' ? createPortal(stage, document.body) : stage;
+      })()}
 
       {/* Full Pack Opening + Card-by-Card Swipe + Summary Flow */}
       <PackRevealFlow

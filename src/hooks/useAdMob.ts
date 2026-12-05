@@ -21,8 +21,8 @@ const SHOW_TIMEOUT_MS = 120000;
 const CONSENT_TIMEOUT_MS = 4500;
 const ATT_TIMEOUT_MS = 7000;
 const INIT_TIMEOUT_MS = 7000;
-const POST_REWARD_FALLBACK_MS = 1200;
-const DISMISS_GRACE_MS = 1200;
+const POST_REWARD_FALLBACK_MS = 600;
+const DISMISS_GRACE_MS = 1000;
 const FAKE_AD_SECONDS = 3;
 
 const withTimeout = <T,>(promise: Promise<T>, ms: number, label: string): Promise<T> =>
@@ -281,7 +281,10 @@ export const useAdMob = () => {
         setSharedLoading(false);
         setIsLoading(false);
         setSharedAdReady(false);
-        void preloadSharedRewardedAd(isTestMode);
+        // Defer next ad preload slightly so pack retrieval & animation run without contention
+        setTimeout(() => {
+          void preloadSharedRewardedAd(isTestMode);
+        }, 1000);
         resolve(result);
       };
 

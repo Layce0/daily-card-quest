@@ -29,6 +29,7 @@ const Collection = () => {
   const { data: boosters = [] } = useBoosters();
   const { data: boosterCards = [] } = useBoosterCards();
   const [activeBooster, setActiveBooster] = useState<string | null>(null);
+  const autoFocusedBoosterRef = useRef(false);
   const ownedIds = useMemo(() => new Set(rawUserCards.map((c: any) => c.id)), [rawUserCards]);
   // Booster categories only appear once the player owns a card created exclusively for that booster
   const visibleBoosters = useMemo(() => {
@@ -82,6 +83,23 @@ const Collection = () => {
   }, [rawUserCards, allCards]);
   const { newCardIds, markAsSeen } = useNewCardIndicator();
   const claimMilestone = useClaimMilestone();
+
+  // If player unlocked event/booster cards (e.g. Christmas) and no base FLIPZ new cards, jump right to that booster view
+  useEffect(() => {
+    if (autoFocusedBoosterRef.current || newCardIds.size === 0 || rawCards.length === 0) return;
+    autoFocusedBoosterRef.current = true;
+    const hasMainNewCard = rawCards.some((c: any) => !c.booster_id && newCardIds.has(c.id));
+    if (hasMainNewCard) return;
+
+    const matchedBooster = visibleBoosters.find((b) => {
+      const bLinks = new Set(boosterCards.filter((bc) => bc.booster_id === b.id).map((bc) => bc.card_id));
+      return rawCards.some((c: any) => (c.booster_id === b.id || bLinks.has(c.id)) && newCardIds.has(c.id));
+    });
+    if (matchedBooster) {
+      setActiveBooster(matchedBooster.id);
+      setActiveRarity('all');
+    }
+  }, [newCardIds, rawCards, visibleBoosters, boosterCards]);
 
   // Milestone logic
   const [claimedMilestones, setClaimedMilestones] = useState<number[]>([]);
@@ -260,7 +278,7 @@ const Collection = () => {
       let rafId = 0;
       const delayTimer = setTimeout(() => {
         const start = performance.now();
-        const duration = 850;
+        const duration = 1050;
         const tick = (now: number) => {
           const tNorm = Math.min(1, (now - start) / duration);
           const eased = 1 - Math.pow(1 - tNorm, 3);
@@ -272,11 +290,11 @@ const Collection = () => {
           }
         };
         rafId = requestAnimationFrame(tick);
-      }, 140);
+      }, 280);
 
       const hideDeltaTimer = setTimeout(() => {
         setArrivalDelta(null);
-      }, 3600);
+      }, 4200);
 
       return () => {
         clearTimeout(delayTimer);
@@ -334,7 +352,11 @@ const Collection = () => {
         </div>
 
         {/* Progress — hero % */}
-        <div className="winter-collection-progress mt-4 mb-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div
+          className={`winter-collection-progress mt-4 mb-5 animate-in fade-in slide-in-from-bottom-4 duration-500 transition-all ${
+            arrivalDelta ? 'ring-1 ring-amber-400/60 shadow-[0_0_26px_rgba(251,191,36,0.22)]' : ''
+          }`}
+        >
           <div className="flex items-end justify-between mb-2">
             <div>
               <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground/70 font-semibold">
@@ -358,22 +380,28 @@ const Collection = () => {
                 <span className="font-display font-bold text-2xl text-primary/80 ml-0.5">%</span>
               </div>
               {arrivalDelta && arrivalDelta.pct > 0 && (
-                <span className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold tabular-nums animate-in fade-in slide-in-from-bottom-1 duration-300">
+                <span className="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[11px] font-bold tabular-nums shadow-[0_0_12px_rgba(16,185,129,0.25)] animate-in fade-in slide-in-from-bottom-1 duration-300">
                   +{formatFrenchPercent(arrivalDelta.pct)}% · +{arrivalDelta.count} ajoutée{arrivalDelta.count > 1 ? 's' : ''}
                 </span>
               )}
             </div>
           </div>
-          <div className="h-2.5 rounded-full bg-muted/40 overflow-hidden border border-primary/10">
+          <div className="h-3 rounded-full bg-muted/40 overflow-hidden border border-primary/15 relative">
             <div
               className="h-full rounded-full relative"
               style={{
                 width: `${Math.min(100, Math.max(0, displayedPercent))}%`,
-                background: 'linear-gradient(90deg, hsl(45 90% 55%), hsl(35 90% 50%))',
-                boxShadow: '0 0 16px hsl(45 90% 55% / 0.55)',
+                background: 'linear-gradient(90deg, hsl(45 90% 55%), hsl(38 95% 60%), hsl(35 90% 50%))',
+                boxShadow: '0 0 18px hsl(45 95% 60% / 0.65)',
               }}
             >
-              <div className="absolute inset-0 shimmer opacity-40" />
+              <div className="absolute inset-0 shimmer opacity-50" />
+              {arrivalDelta && (
+                <span
+                  aria-hidden="true"
+                  className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-amber-100 shadow-[0_0_12px_rgba(255,245,200,0.95)]"
+                />
+              )}
             </div>
           </div>
         </div>
