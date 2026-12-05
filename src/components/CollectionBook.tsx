@@ -97,7 +97,8 @@ export const CollectionBook = memo(({ allCards, userCards, collectedCardIds, car
         <div
           key={currentPage}
           className={cn(
-            "grid grid-cols-2 gap-4 relative z-10 [transform-style:preserve-3d]",
+            "grid grid-cols-2 gap-4 relative z-10",
+            flipDirection && "[transform-style:preserve-3d]",
             flipDirection === 'next' && "animate-page-flip-next",
             flipDirection === 'prev' && "animate-page-flip-prev"
           )}
@@ -221,14 +222,21 @@ const CardSlot = memo(({ card, isCollected, count, isNew, arrivalDelayMs = 0, on
         style={isChristmasCard ? undefined : { borderColor: cardDisplayColor(card) }}
       >
         {isNew && (
-          <div
-            aria-hidden="true"
-            className="absolute inset-y-0 w-1/2 pointer-events-none z-20 animate-collection-sheen"
-            style={{
-              animationDelay: `${arrivalDelayMs + 260}ms`,
-              background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent)',
-            }}
-          />
+          <>
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 pointer-events-none z-20 bg-amber-100/50 animate-collection-flash"
+              style={{ animationDelay: `${arrivalDelayMs}ms` }}
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-y-0 w-1/2 pointer-events-none z-20 animate-collection-sheen"
+              style={{
+                animationDelay: `${arrivalDelayMs + 220}ms`,
+                background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent)',
+              }}
+            />
+          </>
         )}
         {isChristmasCard && <ChristmasCardSnowOverlay />}
         <div className="absolute inset-0 overflow-hidden">
@@ -236,7 +244,7 @@ const CardSlot = memo(({ card, isCollected, count, isNew, arrivalDelayMs = 0, on
             src={card.image_url} 
             alt={getTitle(card)}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-            loading="lazy"
+            loading={isNew ? "eager" : "lazy"}
             decoding="async"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-card via-card/20 to-transparent" />

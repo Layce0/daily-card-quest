@@ -1351,63 +1351,77 @@
   @keyframes collection-card-land {
     0% {
       opacity: 0;
-      transform: translate3d(0, -34px, 0) scale(1.18) rotate(-3deg);
-      filter: brightness(1.35);
+      transform: translate3d(0, -26px, 0) scale3d(1.13, 1.13, 1);
     }
-    58% {
+    62% {
       opacity: 1;
-      transform: translate3d(0, 4px, 0) scale(0.97) rotate(0.6deg);
-      filter: brightness(1.1);
+      transform: translate3d(0, 2px, 0) scale3d(0.985, 0.985, 1);
     }
     100% {
       opacity: 1;
-      transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-      filter: brightness(1);
+      transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
     }
   }
 
   @keyframes collection-slot-impact {
     0% {
       opacity: 0;
-      transform: scale(0.84);
+      transform: scale3d(0.88, 0.88, 1);
     }
     30% {
       opacity: 0.92;
-      transform: scale(1.03);
+      transform: scale3d(1.03, 1.03, 1);
     }
     100% {
       opacity: 0;
-      transform: scale(1.18);
+      transform: scale3d(1.16, 1.16, 1);
     }
   }
 
   @keyframes collection-sheen {
     0% {
       opacity: 0;
-      transform: translateX(-130%) skewX(-18deg);
+      transform: translate3d(-130%, 0, 0) skewX(-16deg);
     }
-    20% {
+    22% {
       opacity: 0.85;
     }
     100% {
       opacity: 0;
-      transform: translateX(190%) skewX(-18deg);
+      transform: translate3d(210%, 0, 0) skewX(-16deg);
+    }
+  }
+
+  @keyframes collection-flash {
+    0% {
+      opacity: 0.55;
+    }
+    100% {
+      opacity: 0;
     }
   }
 
   .animate-collection-land {
     will-change: transform, opacity;
-    animation: collection-card-land 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+    backface-visibility: hidden;
+    animation: collection-card-land 0.68s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
   .animate-collection-impact {
     will-change: transform, opacity;
-    animation: collection-slot-impact 0.9s ease-out both;
+    backface-visibility: hidden;
+    animation: collection-slot-impact 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
   .animate-collection-sheen {
     will-change: transform, opacity;
-    animation: collection-sheen 0.85s ease-out both;
+    backface-visibility: hidden;
+    animation: collection-sheen 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .animate-collection-flash {
+    will-change: opacity;
+    animation: collection-flash 0.55s ease-out both;
   }
 }
 

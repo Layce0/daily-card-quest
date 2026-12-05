@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Navigation } from '@/components/Navigation';
 import { CollectionBook } from '@/components/CollectionBook';
+import { CollectionProgressHero } from '@/components/CollectionProgressHero';
 import { RarityTabs, RarityTabItem } from '@/components/RarityTabs';
 import { Layers, Star, Gem, Sparkles, Crown } from 'lucide-react';
 import { GameCard, Rarity, RARITY_CONFIG } from '@/types/card';
@@ -240,12 +241,6 @@ const Collection = () => {
     return tabs;
   }, [activeBooster, boosters, allCards, userCards]);
 
-  const formatFrenchPercent = (value: number) => {
-    if (value <= 0) return '0';
-    if (value >= 100) return '100';
-    return value.toFixed(1).replace('.', ',');
-  };
-
   const progressExact = useMemo(
     () => (allCards.length > 0 ? Math.min(100, (userCards.length / allCards.length) * 100) : 0),
     [allCards.length, userCards.length]
@@ -261,50 +256,6 @@ const Collection = () => {
     if (allCards.length === 0 || newVisibleCount === 0) return progressExact;
     return Math.max(0, ((userCards.length - newVisibleCount) / allCards.length) * 100);
   }, [allCards.length, userCards.length, newVisibleCount, progressExact]);
-
-  const [displayedPercent, setDisplayedPercent] = useState(progressExact);
-  const [arrivalDelta, setArrivalDelta] = useState<{ pct: number; count: number } | null>(null);
-  const arrivalAnimatedRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (cardsLoading || userCardsLoading || allCards.length === 0) return;
-
-    const categoryKey = `${activeBooster ?? 'main'}:${newVisibleCount}`;
-    if (newVisibleCount > 0 && progressExact > previousPercent && arrivalAnimatedRef.current !== categoryKey) {
-      arrivalAnimatedRef.current = categoryKey;
-      setDisplayedPercent(previousPercent);
-      setArrivalDelta({ pct: progressExact - previousPercent, count: newVisibleCount });
-
-      let rafId = 0;
-      const delayTimer = setTimeout(() => {
-        const start = performance.now();
-        const duration = 1050;
-        const tick = (now: number) => {
-          const tNorm = Math.min(1, (now - start) / duration);
-          const eased = 1 - Math.pow(1 - tNorm, 3);
-          setDisplayedPercent(previousPercent + (progressExact - previousPercent) * eased);
-          if (tNorm < 1) {
-            rafId = requestAnimationFrame(tick);
-          } else {
-            setDisplayedPercent(progressExact);
-          }
-        };
-        rafId = requestAnimationFrame(tick);
-      }, 280);
-
-      const hideDeltaTimer = setTimeout(() => {
-        setArrivalDelta(null);
-      }, 4200);
-
-      return () => {
-        clearTimeout(delayTimer);
-        clearTimeout(hideDeltaTimer);
-        if (rafId) cancelAnimationFrame(rafId);
-      };
-    }
-
-    setDisplayedPercent(progressExact);
-  }, [cardsLoading, userCardsLoading, allCards.length, activeBooster, newVisibleCount, progressExact, previousPercent]);
 
   const availableMilestones = useMemo(() => {
     const milestones = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
@@ -352,59 +303,17 @@ const Collection = () => {
         </div>
 
         {/* Progress — hero % */}
-        <div
-          className={`winter-collection-progress mt-4 mb-5 animate-in fade-in slide-in-from-bottom-4 duration-500 transition-all ${
-            arrivalDelta ? 'ring-1 ring-amber-400/60 shadow-[0_0_26px_rgba(251,191,36,0.22)]' : ''
-          }`}
-        >
-          <div className="flex items-end justify-between mb-2">
-            <div>
-              <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground/70 font-semibold">
-                Progression{activeBooster ? ` · ${boosters.find(b => b.id === activeBooster)?.name ?? ''}` : ''}
-              </p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {t('collection.uniqueCards', { collected: userCards.length, total: allCards.length, totalCount: totalCardsCollected })}
-              </p>
-            </div>
-            <div className="text-right leading-none flex flex-col items-end">
-              <div className="flex items-baseline">
-                <span
-                  className="font-display font-black text-4xl sm:text-5xl bg-clip-text text-transparent tabular-nums"
-                  style={{
-                    backgroundImage: 'linear-gradient(135deg, hsl(45 95% 65%), hsl(35 90% 50%))',
-                    filter: 'drop-shadow(0 0 12px hsl(45 90% 55% / 0.35))',
-                  }}
-                >
-                  {formatFrenchPercent(displayedPercent)}
-                </span>
-                <span className="font-display font-bold text-2xl text-primary/80 ml-0.5">%</span>
-              </div>
-              {arrivalDelta && arrivalDelta.pct > 0 && (
-                <span className="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[11px] font-bold tabular-nums shadow-[0_0_12px_rgba(16,185,129,0.25)] animate-in fade-in slide-in-from-bottom-1 duration-300">
-                  +{formatFrenchPercent(arrivalDelta.pct)}% · +{arrivalDelta.count} ajoutée{arrivalDelta.count > 1 ? 's' : ''}
-                </span>
-              )}
-            </div>
-          </div>
-          <div className="h-3 rounded-full bg-muted/40 overflow-hidden border border-primary/15 relative">
-            <div
-              className="h-full rounded-full relative"
-              style={{
-                width: `${Math.min(100, Math.max(0, displayedPercent))}%`,
-                background: 'linear-gradient(90deg, hsl(45 90% 55%), hsl(38 95% 60%), hsl(35 90% 50%))',
-                boxShadow: '0 0 18px hsl(45 95% 60% / 0.65)',
-              }}
-            >
-              <div className="absolute inset-0 shimmer opacity-50" />
-              {arrivalDelta && (
-                <span
-                  aria-hidden="true"
-                  className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-amber-100 shadow-[0_0_12px_rgba(255,245,200,0.95)]"
-                />
-              )}
-            </div>
-          </div>
-        </div>
+        <CollectionProgressHero
+          activeBoosterKey={activeBooster ?? 'main'}
+          activeBoosterName={activeBooster ? boosters.find(b => b.id === activeBooster)?.name ?? null : null}
+          collectedCount={userCards.length}
+          totalCount={allCards.length}
+          uniqueCardsLabel={t('collection.uniqueCards', { collected: userCards.length, total: allCards.length, totalCount: totalCardsCollected })}
+          progressExact={progressExact}
+          previousPercent={previousPercent}
+          newVisibleCount={newVisibleCount}
+          isReady={!cardsLoading && !userCardsLoading && allCards.length > 0}
+        />
 
 
 

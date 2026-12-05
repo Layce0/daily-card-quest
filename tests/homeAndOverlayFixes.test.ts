@@ -105,8 +105,11 @@ test('App launches into silent guest auth + offline cache without login redirect
 test('OnboardingTutorial is streamlined and Collection shows French comma decimal progress', () => {
   const tour = read('src/components/OnboardingTutorial.tsx');
   const col = read('src/pages/Collection.tsx');
+  const hero = read('src/components/CollectionProgressHero.tsx');
   assert.doesNotMatch(tour, /rarityCommonTitle/);
   assert.doesNotMatch(tour, /langTitle/);
-  assert.match(col, /toFixed\(1\)\.replace\('\.', ','\)/);
+  assert.match(col, /CollectionProgressHero/);
   assert.match(col, /newVisibleCount/);
+  assert.match(hero, /toFixed\(1\)\.replace\('\.', ','\)/);
+  assert.match(hero, /translate3d\(/);
 });
