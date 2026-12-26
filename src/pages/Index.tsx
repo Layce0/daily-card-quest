@@ -131,10 +131,10 @@ const Index = () => {
   const [catData, setCatData] = useState<any>(null);
   const [catRunData, setCatRunData] = useState<any>(null);
   const [lostStreak, setLostStreak] = useState<number | null>(null);
+  const { user, isLoading: authLoading, startGuestSession } = useAuth();
   const [revealedCard, setRevealedCard] = useState<GameCard | null>(() => readLastDrawn(user?.id));
   const [cardNonce, setCardNonce] = useState(0);
   const drawingRef = useRef(false);
-  const { user, isLoading: authLoading, startGuestSession } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { play } = useSfx();

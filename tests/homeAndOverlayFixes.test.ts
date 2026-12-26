@@ -4,6 +4,13 @@ import { readFileSync } from 'node:fs';
 
 const read = (rel: string) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
 
+test('Home initializes the auth user before restoring the last drawn card', () => {
+  const src = read('src/pages/Index.tsx');
+  const auth = src.indexOf('const { user, isLoading: authLoading, startGuestSession } = useAuth();');
+  const restore = src.indexOf('useState<GameCard | null>(() => readLastDrawn(user?.id))');
+  assert.ok(auth >= 0 && restore > auth, 'The lazy state initializer must not read user in its temporal dead zone');
+});
+
 test('GlobalGifsOverlay filters placeholder Cliquez ici, Badge, and unlinked (Copie) placeholders and caps z-index', () => {
   const src = read('src/components/GlobalGifsOverlay.tsx');
   assert.match(src, /item\.element_type === 'button'/);
