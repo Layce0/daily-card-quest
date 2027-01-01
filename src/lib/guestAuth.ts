@@ -117,27 +117,45 @@ export const markExplicitSignOut = (signedOut: boolean): void => {
   }
 };
 
-export const ensureGuestSession = async (): Promise<Session | null> => {
+let pendingGuestSession: Promise<Session | null> | null = null;
+
+const createGuestSession = async (): Promise<Session | null> => {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return null;
   }
 
   let creds = await getOrCreateGuestCredentials(false);
+  const occupiedCodes = new Set<string>();
 
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     try {
       const { data, error } = await supabase.functions.invoke('guest-auth', {
         body: { guestCode: creds.guestCode, guestSecret: creds.guestSecret },
       });
 
-      if (error) {
-        const status = (error as any)?.context?.status ?? (error as any)?.status;
-        if (status === 409 && attempt === 0) {
-          creds = await getOrCreateGuestCredentials(true);
-          continue;
-        }
-        throw error;
+      // Also support older deployed functions that report the result as HTTP 409.
+      let code = data?.code;
+      if (error && !code) {
+        try {
+          code = (await (error as { context?: Response }).context?.clone().json())?.code;
+        } catch { /* transport errors are not number collisions */ }
       }
+      if (code === 'CODE_TAKEN') {
+        if (attempt === 4) return null;
+        occupiedCodes.add(creds.guestCode);
+        let nextCode = generateGuestCode();
+        // Even if RNG repeats, do not retry any previously occupied number.
+        while (occupiedCodes.has(nextCode)) {
+          nextCode = String(100000 + ((Number(nextCode) - 100000 + 1) % 900000));
+        }
+        creds = {
+          ...creds,
+          guestCode: nextCode,
+        };
+        await saveGuestCredentials(creds);
+        continue;
+      }
+      if (error || data?.success === false) return null;
 
       if (data?.session?.access_token && data?.session?.refresh_token) {
         const { data: setRes, error: setErr } = await supabase.auth.setSession({
@@ -152,26 +170,18 @@ export const ensureGuestSession = async (): Promise<Session | null> => {
       }
       break;
     } catch {
-      // Fallback to native Supabase anonymous auth if guest-auth Edge Function isn't deployed yet
-      if (attempt === 1 || creds) {
-        try {
-          const { data: anonData, error: anonError } = await supabase.auth.signInAnonymously({
-            options: {
-              data: { is_guest: true, guest_code: creds.guestCode },
-            },
-          });
-          if (!anonError && anonData.session) {
-            await syncSessionToNativeStorage(anonData.session);
-            markExplicitSignOut(false);
-            return anonData.session;
-          }
-        } catch {
-          /* ignore offline or disabled anonymous auth */
-        }
-        break;
-      }
+      // Keep the saved credentials on outages; never silently create another identity.
+      return null;
     }
   }
 
   return null;
+};
+
+export const ensureGuestSession = (): Promise<Session | null> => {
+  // Bootstrap, a pack claim and the login button must share the same attempt.
+  if (!pendingGuestSession) {
+    pendingGuestSession = createGuestSession().finally(() => { pendingGuestSession = null; });
+  }
+  return pendingGuestSession;
 };

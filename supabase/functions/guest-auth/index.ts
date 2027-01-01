@@ -1,10 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers':
-    'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
-};
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 
 const CREATE_WINDOW_MS = 10 * 60 * 1000;
 const CREATE_MAX_PER_IP = 5;
@@ -116,7 +111,9 @@ Deno.serve(async (req) => {
     if (createError) {
       const msg = createError.message.toLowerCase();
       if (msg.includes('already') || msg.includes('registered') || msg.includes('exists') || createError.status === 422) {
-        return json({ code: 'CODE_TAKEN', error: 'Ce numéro invité est déjà attribué' }, 409);
+        // A random-number collision is a recoverable result, not an application crash.
+        // Never change the password or return the session belonging to this number.
+        return json({ success: false, code: 'CODE_TAKEN', error: 'Ce numéro invité est déjà attribué' });
       }
       console.error('guest-auth createUser failed:', createError.message);
       return json({ error: 'Impossible de créer le compte invité' }, 500);
